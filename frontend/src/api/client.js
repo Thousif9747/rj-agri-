@@ -61,3 +61,64 @@ export function patch(endpoint, body) {
 export function del(endpoint) {
   return request(`/api${endpoint}`, { method: 'DELETE' })
 }
+
+/**
+ * Download a file from an API endpoint as a blob with JWT auth headers.
+ * Uses a programmatic download to avoid the auth redirect that plain <a> tags cause.
+ * Extracts filename from Content-Disposition header, falls back to defaultName.
+ */
+export async function downloadFile(endpoint, defaultName = 'download.pdf') {
+  try {
+    const token = localStorage.getItem('access_token')
+    const res = await fetch(`${BASE}/api${endpoint}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+
+    if (res.status === 401) {
+      // Try token refresh
+      const refresh = localStorage.getItem('refresh_token')
+      if (refresh) {
+        const r = await fetch(`${BASE}/api/auth/refresh/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh }),
+        })
+        if (r.ok) {
+          const d = await r.json()
+          localStorage.setItem('access_token', d.access)
+          // Retry with new token
+          return downloadFile(endpoint, defaultName)
+        }
+      }
+      localStorage.removeItem('access_token')
+      localStorage.removeItem('refresh_token')
+      window.location.href = '/login'
+      return
+    }
+
+    if (!res.ok) {
+      const text = await res.text()
+      console.error('Download failed:', text)
+      return
+    }
+
+    const blob = await res.blob()
+    const disposition = res.headers.get('Content-Disposition')
+    let filename = defaultName
+    if (disposition) {
+      const match = disposition.match(/filename="?(.+?)"?$/)
+      if (match) filename = match[1]
+    }
+
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  } catch (err) {
+    console.error('Download error:', err)
+  }
+}

@@ -1,6 +1,7 @@
 from rest_framework import viewsets, permissions
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from django.db.models import Q
+import uuid
 from .models import Category, Product, Offer
 from .serializers import CategorySerializer, ProductSerializer, OfferSerializer
 
@@ -8,8 +9,18 @@ from .serializers import CategorySerializer, ProductSerializer, OfferSerializer
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.filter(is_active=True)
     serializer_class = CategorySerializer
-    permission_classes = [permissions.AllowAny]
     lookup_field = 'slug'
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_permissions(self):
+        if self.action in ('create', 'update', 'partial_update', 'destroy'):
+            return [permissions.IsAdminUser()]
+        return [permissions.AllowAny()]
+
+    def get_queryset(self):
+        if self.action == 'list' and self.request.query_params.get('all'):
+            return Category.objects.all()
+        return Category.objects.filter(is_active=True)
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -23,14 +34,23 @@ class ProductViewSet(viewsets.ModelViewSet):
         queryset = Product.objects.select_related('category').prefetch_related('images')
         params = self.request.query_params
 
+        if self.action in {'retrieve', 'update', 'partial_update', 'destroy'}:
+            return queryset
+
         if params.get('all') not in {'1', 'true', 'True'}:
             queryset = queryset.filter(is_active=True, is_available=True)
 
         category = params.get('category')
         if category:
-            queryset = queryset.filter(
-                Q(category__slug=category) | Q(category__id=category)
-            )
+            category = category.strip()
+            category_filters = Q(category__slug=category)
+            try:
+                category_uuid = uuid.UUID(category)
+            except (ValueError, TypeError):
+                category_uuid = None
+            if category_uuid:
+                category_filters |= Q(category__id=category_uuid)
+            queryset = queryset.filter(category_filters)
 
         search = params.get('search')
         if search:

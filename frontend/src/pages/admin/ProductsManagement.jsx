@@ -31,12 +31,8 @@ export default function ProductsManagement() {
     slug: '',
     description: '',
     base_price: '',
-    stock: '0',
     category: '',
     unit_label: '',
-    is_available: true,
-    is_active: true,
-    is_featured: false,
     image: null,
     imagePreview: '',
   })
@@ -57,12 +53,8 @@ export default function ProductsManagement() {
       slug: '',
       description: '',
       base_price: '',
-      stock: '0',
       category: '',
       unit_label: '',
-      is_available: true,
-      is_active: true,
-      is_featured: false,
       image: null,
       imagePreview: '',
     })
@@ -76,12 +68,8 @@ export default function ProductsManagement() {
       slug: product.slug,
       description: product.description || '',
       base_price: product.base_price,
-      stock: String(product.stock ?? 0),
       category: typeof product.category === 'object' ? product.category?.id || '' : product.category || '',
       unit_label: product.unit_label || '',
-      is_available: product.is_available ?? true,
-      is_active: product.is_active ?? true,
-      is_featured: product.is_featured ?? false,
       image: null,
       imagePreview: product.image_url || '',
     })
@@ -96,12 +84,8 @@ export default function ProductsManagement() {
     payload.append('slug', slugify(form.slug || form.name))
     payload.append('description', form.description)
     payload.append('base_price', String(parseFloat(form.base_price)))
-    payload.append('stock', String(parseInt(form.stock || '0', 10)))
     payload.append('category', form.category)
     payload.append('unit_label', form.unit_label)
-    payload.append('is_available', String(form.is_available))
-    payload.append('is_active', String(form.is_active))
-    payload.append('is_featured', String(form.is_featured))
     if (form.image) {
       payload.append('image', form.image)
     }
@@ -259,50 +243,6 @@ export default function ProductsManagement() {
                   </option>
                 ))}
               </select>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-beige-200 bg-beige-50 p-4 space-y-4">
-            <div>
-              <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Inventory</p>
-              <h3 className="mt-1 text-base font-semibold text-eco-900">Stock management</h3>
-            </div>
-            <Input label="Stock" name="stock" type="number" min="0" step="1" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} required />
-          </section>
-
-          <section className="rounded-2xl border border-beige-200 bg-white p-4 space-y-4">
-            <div>
-              <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Visibility</p>
-              <h3 className="mt-1 text-base font-semibold text-eco-900">Publish controls</h3>
-            </div>
-            <div className="grid grid-cols-1 gap-3">
-              <label className="flex items-center gap-3 text-sm text-eco-800">
-                <input
-                  type="checkbox"
-                  checked={form.is_active}
-                  onChange={e => setForm({ ...form, is_active: e.target.checked })}
-                  className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                />
-                Active
-              </label>
-              <label className="flex items-center gap-3 text-sm text-eco-800">
-                <input
-                  type="checkbox"
-                  checked={form.is_available}
-                  onChange={e => setForm({ ...form, is_available: e.target.checked })}
-                  className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                />
-                Available
-              </label>
-              <label className="flex items-center gap-3 text-sm text-eco-800">
-                <input
-                  type="checkbox"
-                  checked={form.is_featured}
-                  onChange={e => setForm({ ...form, is_featured: e.target.checked })}
-                  className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                />
-                Featured
-              </label>
             </div>
           </section>
 

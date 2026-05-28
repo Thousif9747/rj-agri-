@@ -1,17 +1,23 @@
 from rest_framework import serializers
-from .models import Payment, PaymentProof, PaymentStatusHistory
+from .models import Payment, PaymentProof, PaymentStatusHistory, Receipt
 
 
 class PaymentProofSerializer(serializers.ModelSerializer):
     class Meta:
         model = PaymentProof
-        fields = ['id', 'payment', 'image_url', 'file_size_bytes', 'uploaded_by', 'is_current', 'uploaded_at']
-        read_only_fields = ['uploaded_by', 'uploaded_at']
+        fields = ['id', 'payment', 'file', 'original_filename', 'file_type', 'customer_notes', 'file_size_bytes', 'uploaded_by', 'is_current', 'uploaded_at']
+        read_only_fields = ['uploaded_by', 'uploaded_at', 'file_size_bytes', 'original_filename', 'file_type']
 
 
 class PaymentStatusHistorySerializer(serializers.ModelSerializer):
     class Meta:
         model = PaymentStatusHistory
+        fields = '__all__'
+
+
+class ReceiptSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Receipt
         fields = '__all__'
 
 
@@ -23,4 +29,4 @@ class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
         fields = '__all__'
-        read_only_fields = ['current_status', 'qr_reference', 'created_at', 'updated_at', 'reviewed_at']
+        read_only_fields = ['current_status', 'qr_reference', 'qr_code_image', 'upi_id', 'payment_details', 'created_at', 'updated_at', 'reviewed_at']

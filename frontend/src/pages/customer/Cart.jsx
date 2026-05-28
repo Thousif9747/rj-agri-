@@ -15,7 +15,7 @@ export default function Cart() {
 
   if (items.length === 0) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-20">
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-20">
         <EmptyState emoji="🛒" title="Your cart is empty" description="Looks like you haven't added anything yet. Start shopping!">
           <Link to="/products"><Button>Browse Products</Button></Link>
         </EmptyState>
@@ -27,7 +27,7 @@ export default function Cart() {
   const grandTotal = totalAmount + shipping
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-8">
       <h1 className="text-2xl font-bold text-gray-900 mb-8">Shopping Cart</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

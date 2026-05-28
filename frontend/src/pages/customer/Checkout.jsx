@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { post } from '../../api/client'
+import { useState, useEffect } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import { get, post } from '../../api/client'
 import { useCart } from '../../context/CartContext'
+import { useAuth } from '../../context/AuthContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
+import Spinner from '../../components/ui/Spinner'
 import Input from '../../components/ui/Input'
 import EmptyState from '../../components/ui/EmptyState'
 import { formatPrice } from '../../utils/formatters'
@@ -11,10 +13,14 @@ import { SHIPPING_COST, FREE_SHIPPING_MIN } from '../../utils/constants'
 
 export default function Checkout() {
   const { items, totalAmount, clearCart } = useCart()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [placedOrder, setPlacedOrder] = useState(null)
   const [address, setAddress] = useState({
+    full_name: '',
+    phone: '',
     street: '',
     city: '',
     state: '',
@@ -22,7 +28,22 @@ export default function Checkout() {
     country: 'India',
   })
 
-  if (items.length === 0 && !submitting) {
+  // Pre-fill shipping address from user profile when it loads
+  useEffect(() => {
+    if (user?.address_line1) {
+      setAddress({
+        full_name: user.full_name || user.name || '',
+        phone: user.phone || '',
+        street: user.address_line1 || '',
+        city: user.city || '',
+        state: user.state || '',
+        zip: user.postal_code || '',
+        country: 'India',
+      })
+    }
+  }, [user])
+
+  if (items.length === 0 && !placedOrder && !submitting) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20">
         <EmptyState emoji="🛒" title="Your cart is empty" description="Add some items before checking out.">
@@ -38,82 +59,311 @@ export default function Checkout() {
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
-    if (!address.street || !address.city || !address.state || !address.zip) {
+    if (!address.full_name || !address.street || !address.city || !address.state || !address.zip) {
       setError('Please fill in all address fields')
       return
     }
     setSubmitting(true)
-    const res = await post('/orders/', {
-      items: items.map(i => ({ product: i.product, quantity: i.quantity })),
-      shipping_address: `${address.street}, ${address.city}, ${address.state}, ${address.zip}, ${address.country}`,
-    })
-    if (res.ok) {
-      clearCart()
-      navigate(`/orders/${res.data.id}`)
-    } else {
-      setError(res.data?.detail || 'Failed to place order. Please try again.')
+    try {
+      const res = await post('/orders/', {
+        items: items.map(i => ({ product: i.product, quantity: i.quantity })),
+        shipping_full_name: address.full_name,
+        shipping_phone: address.phone,
+        shipping_address_line1: address.street,
+        shipping_address_line2: '',
+        shipping_city: address.city,
+        shipping_state: address.state,
+        shipping_postal_code: address.zip,
+        shipping_country: address.country,
+      })
+      if (res.ok) {
+        clearCart()
+        setPlacedOrder(res.data)
+      } else {
+        setError(res.data?.detail || 'Failed to place order. Please try again.')
+        setSubmitting(false)
+      }
+    } catch (err) {
+      setError('Failed to place order. Please try again.')
       setSubmitting(false)
     }
   }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <h1 className="text-2xl font-bold text-gray-900 mb-8">Checkout</h1>
+      {!placedOrder ? (
+        <>
+          <h1 className="text-2xl font-bold text-gray-900 mb-8">Checkout</h1>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2">
+              <Card className="p-6">
+                <h2 className="text-lg font-semibold mb-4">Shipping Address</h2>
+                {error && (
+                  <div className="text-sm p-3 rounded-lg mb-4 bg-red-50 text-red-600">{error}</div>
+                )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-          <Card className="p-6">
-            <h2 className="text-lg font-semibold mb-4">Shipping Address</h2>
-            {error && (
-              <div className="text-sm p-3 rounded-lg mb-4 bg-red-50 text-red-600">{error}</div>
-            )}
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <Input label="Street Address" name="street" value={address.street} onChange={e => setAddress({ ...address, street: e.target.value })} />
-              <div className="grid grid-cols-2 gap-4">
-                <Input label="City" name="city" value={address.city} onChange={e => setAddress({ ...address, city: e.target.value })} />
-                <Input label="State" name="state" value={address.state} onChange={e => setAddress({ ...address, state: e.target.value })} />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <Input label="ZIP Code" name="zip" value={address.zip} onChange={e => setAddress({ ...address, zip: e.target.value })} />
-                <Input label="Country" name="country" value={address.country} disabled />
-              </div>
-              <Button type="submit" className="w-full" disabled={submitting}>
-                {submitting ? 'Placing Order...' : `Place Order - ${formatPrice(grandTotal)}`}
-              </Button>
-            </form>
-          </Card>
-        </div>
+                <form onSubmit={handleSubmit}>
+                  {/* Saved Address Card */}
+                  {address.street && (
+                    <div className="border-2 border-primary-500 bg-primary-50/30 rounded-xl p-4 mb-4">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="w-5 h-5 rounded-full border-2 border-primary-500 flex items-center justify-center">
+                            <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />
+                          </div>
+                          <span className="text-sm font-semibold text-primary-700">Deliver to this address</span>
+                        </div>
+                        <svg className="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <div className="ml-7 mt-2 text-sm text-gray-700 space-y-0.5">
+                        {address.full_name && <p className="font-medium">{address.full_name}</p>}
+                        {address.phone && <p className="text-gray-400">{address.phone}</p>}
+                        <p>{address.street}</p>
+                        <p>{[address.city, address.state, address.zip].filter(Boolean).join(', ')}</p>
+                        <p>{address.country}</p>
+                      </div>
+                    </div>
+                  )}
 
-        <div className="lg:col-span-1">
-          <Card className="p-6 sticky top-24">
-            <h2 className="text-lg font-semibold mb-4">Order Summary</h2>
-            <div className="space-y-3 text-sm">
-              {items.map(item => (
-                <div key={item.id || item.product} className="flex justify-between">
-                  <span className="text-gray-600 truncate">{item.product_name} x{item.quantity}</span>
-                  <span className="font-medium">{formatPrice(item.line_total || ((item.product_price || item.base_price) * item.quantity))}</span>
-                </div>
-              ))}
-              <hr className="border-gray-200" />
-              <div className="flex justify-between">
-                <span className="text-gray-600">Subtotal</span>
-                <span className="font-medium">{formatPrice(totalAmount)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Shipping</span>
-                <span className={shipping === 0 ? 'text-green-600 font-medium' : 'font-medium'}>
-                  {shipping === 0 ? 'FREE' : formatPrice(shipping)}
-                </span>
-              </div>
-              <hr className="border-gray-200" />
-              <div className="flex justify-between text-base">
-                <span className="font-semibold">Total</span>
-                <span className="font-bold text-primary-600">{formatPrice(grandTotal)}</span>
-              </div>
+                  {/* Collapsible edit fields */}
+                  <details className="group mb-4">
+                    <summary className="text-xs text-primary-600 cursor-pointer hover:text-primary-700 font-medium select-none list-none flex items-center gap-1">
+                      <svg className="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                      Edit address
+                    </summary>
+                    <div className="mt-3 space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <Input label="Full Name" name="full_name" value={address.full_name} onChange={e => setAddress({ ...address, full_name: e.target.value })} />
+                        <Input label="Phone" name="phone" value={address.phone} onChange={e => setAddress({ ...address, phone: e.target.value })} />
+                      </div>
+                      <Input label="Street Address" name="street" value={address.street} onChange={e => setAddress({ ...address, street: e.target.value })} />
+                      <div className="grid grid-cols-2 gap-4">
+                        <Input label="City" name="city" value={address.city} onChange={e => setAddress({ ...address, city: e.target.value })} />
+                        <Input label="State" name="state" value={address.state} onChange={e => setAddress({ ...address, state: e.target.value })} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <Input label="ZIP Code" name="zip" value={address.zip} onChange={e => setAddress({ ...address, zip: e.target.value })} />
+                        <Input label="Country" name="country" value={address.country} disabled />
+                      </div>
+                    </div>
+                  </details>
+
+                  <Button type="submit" className="w-full" disabled={submitting}>
+                    {submitting ? 'Placing Order...' : `Place Order - ${formatPrice(grandTotal)}`}
+                  </Button>
+                </form>
+              </Card>
             </div>
-          </Card>
+
+            <div className="lg:col-span-1">
+              <Card className="p-6 sticky top-24">
+                <h2 className="text-lg font-semibold mb-4">Order Summary</h2>
+                <div className="space-y-3 text-sm">
+                  {items.map(item => (
+                    <div key={item.id || item.product} className="flex justify-between">
+                      <span className="text-gray-600 truncate">{item.product_name} x{item.quantity}</span>
+                      <span className="font-medium">{formatPrice(item.line_total || ((item.product_price || item.base_price) * item.quantity))}</span>
+                    </div>
+                  ))}
+                  <hr className="border-gray-200" />
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Subtotal</span>
+                    <span className="font-medium">{formatPrice(totalAmount)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Shipping</span>
+                    <span className={shipping === 0 ? 'text-green-600 font-medium' : 'font-medium'}>
+                      {shipping === 0 ? 'FREE' : formatPrice(shipping)}
+                    </span>
+                  </div>
+                  <hr className="border-gray-200" />
+                  <div className="flex justify-between text-base">
+                    <span className="font-semibold">Total</span>
+                    <span className="font-bold text-primary-600">{formatPrice(grandTotal)}</span>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="max-w-3xl mx-auto">
+          <PaymentSection orderId={placedOrder.id} paymentId={placedOrder.payment?.id} />
         </div>
-      </div>
+      )}
     </div>
+  )
+}
+
+function PaymentSection({ orderId, paymentId }) {
+  const [config, setConfig] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [uploading, setUploading] = useState(false)
+  const [file, setFile] = useState(null)
+  const [notes, setNotes] = useState('')
+  const [selectedMethod, setSelectedMethod] = useState('')
+  const [uploaded, setUploaded] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    get('/payments/config/')
+      .then(res => {
+        if (res.ok) setConfig(res.data)
+      })
+      .finally(() => setLoading(false))
+      .catch(() => setLoading(false))
+  }, [])
+
+  async function handleUpload(e) {
+    e.preventDefault()
+    if (!file) return setError('Please select a file')
+    setUploading(true)
+    setError('')
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('customer_notes', notes)
+      formData.append('chosen_method', selectedMethod)
+      const res = await post(`/payments/${paymentId}/upload_proof/`, formData)
+      if (res.ok) {
+        setUploaded(true)
+      } else {
+        const m = Object.values(res.data || {}).flat().join(', ')
+        setError(m || 'Upload failed')
+      }
+    } catch (err) {
+      setError('Upload failed. Please try again.')
+    }
+    setUploading(false)
+  }
+
+  if (loading) return <Card className="p-6 mt-8"><Spinner /></Card>
+  if (uploaded) {
+    return (
+      <Card className="p-6 mt-8 text-center">
+        <h2 className="text-lg font-semibold text-green-700 mb-2">Payment Proof Submitted!</h2>
+        <p className="text-sm text-gray-600 mb-4">Your payment proof has been uploaded. The admin will verify it shortly.</p>
+        <Link to={`/orders/${orderId}`}><Button>View Order</Button></Link>
+      </Card>
+    )
+  }
+
+  function parseBankDetails(details) {
+    if (!details) return null
+    const map = {}
+    details.split('\n').forEach(line => {
+      const [key, ...rest] = line.split(':')
+      map[key.trim().toLowerCase()] = rest.join(':').trim()
+    })
+    return map.bank || map['account holder'] || map.account || map.ifsc ? map : null
+  }
+
+  return (
+    <Card className="p-6 mt-8">
+      <h2 className="text-lg font-semibold text-gray-900 mb-4">Make Payment</h2>
+      <p className="text-sm text-gray-500 mb-5">Choose any one of the following methods to pay, then upload the proof below.</p>
+
+      {/* Payment Methods - 3 Independent Options */}
+      <div className="space-y-4 mb-6">
+        {/* Option 1: QR Code */}
+        {config?.qr_code_image && (
+          <div className="border-l-4 border-blue-500 bg-white rounded-xl shadow-sm p-5 flex items-start gap-5">
+            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 text-sm font-bold flex items-center justify-center shrink-0 mt-1">1</div>
+            <div className="flex-1">
+              <h3 className="text-base font-semibold text-gray-900 mb-2">Pay via QR Code</h3>
+              <div className="text-center sm:text-left">
+                <img src={config.qr_code_image} alt="QR" className="max-w-[130px] rounded-lg shadow-sm border border-gray-100 inline-block" />
+              </div>
+              <p className="text-xs text-gray-400 mt-2">Open any UPI app and scan this QR code to pay.</p>
+            </div>
+          </div>
+        )}
+
+        {/* Option 2: UPI ID */}
+        {config?.upi_id && (
+          <div className="border-l-4 border-green-500 bg-white rounded-xl shadow-sm p-5 flex items-start gap-5">
+            <div className="w-10 h-10 rounded-full bg-green-100 text-green-700 text-sm font-bold flex items-center justify-center shrink-0 mt-1">2</div>
+            <div className="flex-1">
+              <h3 className="text-base font-semibold text-gray-900 mb-2">Pay via UPI ID</h3>
+              <div className="bg-gray-50 rounded-lg px-4 py-3 text-sm font-mono font-semibold text-gray-800 border border-gray-200 inline-block">
+                {config.upi_id}
+              </div>
+              <p className="text-xs text-gray-400 mt-2">Send payment directly to this UPI ID from any UPI app.</p>
+            </div>
+          </div>
+        )}
+
+        {/* Option 3: Bank Transfer */}
+        {parseBankDetails(config?.payment_details) && (
+          <div className="border-l-4 border-purple-500 bg-white rounded-xl shadow-sm p-5 flex items-start gap-5">
+            <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-700 text-sm font-bold flex items-center justify-center shrink-0 mt-1">3</div>
+            <div className="flex-1">
+              <h3 className="text-base font-semibold text-gray-900 mb-2">Pay via Bank Transfer</h3>
+              <div className="text-xs space-y-1 text-gray-600 bg-gray-50 rounded-lg p-3 border border-gray-100">
+                {parseBankDetails(config.payment_details).bank && (
+                  <p><span className="text-gray-400">Bank:</span> {parseBankDetails(config.payment_details).bank}</p>
+                )}
+                {parseBankDetails(config.payment_details)['account holder'] && (
+                  <p><span className="text-gray-400">A/c Holder:</span> {parseBankDetails(config.payment_details)['account holder']}</p>
+                )}
+                {parseBankDetails(config.payment_details).account && (
+                  <p><span className="text-gray-400">A/c No:</span> {parseBankDetails(config.payment_details).account}</p>
+                )}
+                {parseBankDetails(config.payment_details).ifsc && (
+                  <p><span className="text-gray-400">IFSC:</span> {parseBankDetails(config.payment_details).ifsc}</p>
+                )}
+              </div>
+              <p className="text-xs text-gray-400 mt-2">NEFT / IMPS / RTGS transfer.</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <hr className="my-4 border-gray-200" />
+      <h3 className="text-sm font-medium text-gray-900 mb-3">Upload Payment Proof</h3>
+      <p className="text-xs text-gray-400 mb-3">After making the payment via any method above, upload the screenshot or transaction receipt here.</p>
+
+      <form onSubmit={handleUpload} className="space-y-4">
+        {error && <div className="text-sm p-3 rounded-lg bg-red-50 text-red-600">{error}</div>}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Select Payment Method <span className="text-red-500">*</span></label>
+          <select
+            value={selectedMethod}
+            onChange={e => setSelectedMethod(e.target.value)}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+            required
+          >
+            <option value="">-- Choose a payment method --</option>
+            {config?.qr_code_image && <option value="qr_code">QR Code</option>}
+            {config?.upi_id && <option value="upi_id">UPI ID</option>}
+            {config?.payment_details && <option value="bank_transfer">Bank Transfer</option>}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Screenshot / PDF *</label>
+          <input
+            type="file"
+            accept="image/*,.pdf"
+            onChange={e => setFile(e.target.files[0])}
+            className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+          <textarea
+            rows={2}
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            placeholder="Any additional info..."
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          />
+        </div>
+        <Button type="submit" disabled={uploading}>{uploading ? 'Uploading...' : 'Submit Proof'}</Button>
+      </form>
+    </Card>
   )
 }

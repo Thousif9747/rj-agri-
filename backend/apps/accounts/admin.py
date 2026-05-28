@@ -11,6 +11,7 @@ class UserProfileInline(admin.StackedInline):
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     inlines = [UserProfileInline]
+    readonly_fields = ('last_login', 'date_joined')
     list_display = ['email', 'role', 'profile_full_name', 'is_active', 'email_verified', 'date_joined']
     list_filter = ['role', 'is_active', 'email_verified']
     search_fields = ['email', 'profile__full_name', 'profile__phone']

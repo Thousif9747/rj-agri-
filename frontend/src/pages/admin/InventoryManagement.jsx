@@ -9,6 +9,9 @@ import EmptyState from '../../components/ui/EmptyState'
 import Badge from '../../components/ui/Badge'
 import { formatPrice } from '../../utils/formatters'
 
+const LOW_STOCK_THRESHOLD = 50
+const CRITICAL_STOCK_THRESHOLD = 10
+
 function productImage(product) {
   return product.image_url || product.image || `https://placehold.co/120x120/f5e6d3/1a3d1f?text=${product.name?.charAt(0) || 'G'}`
 }
@@ -21,14 +24,14 @@ function getStockStatus(stock) {
       dot: 'bg-red-500',
     }
   }
-  if (stock < 10) {
+  if (stock < CRITICAL_STOCK_THRESHOLD) {
     return {
       label: 'Critical',
       className: 'bg-orange-100 text-orange-700 border-orange-200',
       dot: 'bg-orange-500',
     }
   }
-  if (stock < 50) {
+  if (stock < LOW_STOCK_THRESHOLD) {
     return {
       label: 'Low',
       className: 'bg-amber-100 text-amber-700 border-amber-200',
@@ -61,8 +64,9 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
   async function handleSave(e) {
     e.preventDefault()
     if (!product) return
+
     setSaving(true)
-    const adjustment = parseInt(delta || '0', 10)
+    const adjustment = parseInt(delta || '0', 10) || 0
     const nextStock = Math.max(0, (product.stock || 0) + adjustment)
     const res = await patch(`/catalog/products/${product.slug}/`, {
       stock: nextStock,
@@ -70,6 +74,7 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
       is_available: available,
       is_featured: featured,
     })
+
     if (res.ok) {
       onSaved?.(res.data)
       onClose()
@@ -156,37 +161,128 @@ export default function InventoryManagement() {
   const [loading, setLoading] = useState(true)
   const [restockProduct, setRestockProduct] = useState(null)
   const [filter, setFilter] = useState('all')
+  const [selectedIds, setSelectedIds] = useState([])
+  const [bulkSaving, setBulkSaving] = useState(false)
+  const [bulkForm, setBulkForm] = useState({
+    stockDelta: '',
+    active: 'keep',
+    available: 'keep',
+    featured: 'keep',
+  })
 
   useEffect(() => {
-    get('/catalog/products/', { all: 1, ordering: '-stock' })
-      .then(res => {
-        if (res.ok) setProducts(res.data.results || res.data)
-      })
-      .finally(() => setLoading(false))
+    loadProducts()
   }, [])
 
+  async function loadProducts() {
+    setLoading(true)
+    const res = await get('/catalog/products/', { all: 1, ordering: '-stock' })
+    if (res.ok) setProducts(res.data.results || res.data)
+    setLoading(false)
+  }
+
   const summary = useMemo(() => {
-    const total = products.reduce((sum, p) => sum + (p.stock || 0), 0)
-    const low = products.filter(p => (p.stock || 0) > 0 && (p.stock || 0) < 50).length
+    const totalProducts = products.length
+    const low = products.filter(p => (p.stock || 0) > 0 && (p.stock || 0) < LOW_STOCK_THRESHOLD).length
     const out = products.filter(p => (p.stock || 0) <= 0).length
     const value = products.reduce((sum, p) => sum + (parseFloat(p.base_price || 0) * (p.stock || 0)), 0)
-    return { total, low, out, value }
+    const stockTotal = products.reduce((sum, p) => sum + (p.stock || 0), 0)
+    return { totalProducts, low, out, value, stockTotal }
   }, [products])
 
   const lowStockProducts = useMemo(
-    () => products.filter(p => (p.stock || 0) > 0 && (p.stock || 0) < 50),
+    () => products.filter(p => (p.stock || 0) > 0 && (p.stock || 0) < LOW_STOCK_THRESHOLD),
     [products]
   )
 
   const filteredProducts = useMemo(() => {
-    if (filter === 'low') return products.filter(p => (p.stock || 0) > 0 && (p.stock || 0) < 50)
+    if (filter === 'low') return products.filter(p => (p.stock || 0) > 0 && (p.stock || 0) < LOW_STOCK_THRESHOLD)
     if (filter === 'out') return products.filter(p => (p.stock || 0) <= 0)
-    if (filter === 'healthy') return products.filter(p => (p.stock || 0) >= 50)
+    if (filter === 'healthy') return products.filter(p => (p.stock || 0) >= LOW_STOCK_THRESHOLD)
     return products
   }, [filter, products])
 
+  const visibleIds = useMemo(() => filteredProducts.map(p => p.id), [filteredProducts])
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(id => selectedIds.includes(id))
+  const selectedProducts = useMemo(
+    () => products.filter(product => selectedIds.includes(product.id)),
+    [products, selectedIds]
+  )
+
   function handleSaved(updatedProduct) {
     setProducts(prev => prev.map(product => product.id === updatedProduct.id ? updatedProduct : product))
+  }
+
+  function toggleSelected(productId) {
+    setSelectedIds(prev => (
+      prev.includes(productId)
+        ? prev.filter(id => id !== productId)
+        : [...prev, productId]
+    ))
+  }
+
+  function toggleVisibleSelection() {
+    setSelectedIds(prev => (
+      allVisibleSelected
+        ? prev.filter(id => !visibleIds.includes(id))
+        : Array.from(new Set([...prev, ...visibleIds]))
+    ))
+  }
+
+  function clearSelection() {
+    setSelectedIds([])
+  }
+
+  function handleCardFilter(nextFilter) {
+    setFilter(nextFilter)
+    clearSelection()
+  }
+
+  async function applyBulkChanges(e) {
+    e.preventDefault()
+    if (selectedProducts.length === 0) return
+
+    setBulkSaving(true)
+    const delta = parseInt(bulkForm.stockDelta || '0', 10) || 0
+    const hasStockChange = bulkForm.stockDelta !== '' && delta !== 0
+    const hasVisibilityChange = bulkForm.active !== 'keep' || bulkForm.available !== 'keep' || bulkForm.featured !== 'keep'
+
+    if (!hasStockChange && !hasVisibilityChange) {
+      setBulkSaving(false)
+      return
+    }
+
+    const updates = selectedProducts.map(product => {
+      const payload = {}
+
+      if (hasStockChange) {
+        payload.stock = Math.max(0, (product.stock || 0) + delta)
+      }
+      if (bulkForm.active !== 'keep') {
+        payload.is_active = bulkForm.active === 'active'
+      }
+      if (bulkForm.available !== 'keep') {
+        payload.is_available = bulkForm.available === 'available'
+      }
+      if (bulkForm.featured !== 'keep') {
+        payload.is_featured = bulkForm.featured === 'featured'
+      }
+
+      return patch(`/catalog/products/${product.slug}/`, payload)
+    })
+
+    const results = await Promise.all(updates)
+    if (results.every(res => res?.ok)) {
+      await loadProducts()
+      clearSelection()
+      setBulkForm({
+        stockDelta: '',
+        active: 'keep',
+        available: 'keep',
+        featured: 'keep',
+      })
+    }
+    setBulkSaving(false)
   }
 
   if (loading) return <Spinner />
@@ -199,28 +295,40 @@ export default function InventoryManagement() {
           <div className="max-w-2xl">
             <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Inventory Management</p>
             <h1 className="font-display text-4xl md:text-5xl">Stock</h1>
-            <p className="mt-3 text-gray-700 max-w-xl">Track stock levels, spot low inventory, and update quantities from one dedicated section.</p>
+            <p className="mt-3 text-gray-700 max-w-xl">Manage stock and publish controls across multiple products from one dedicated section.</p>
           </div>
         </div>
       </section>
 
       <div className="grid gap-4 md:grid-cols-4">
-        <Card className="p-5 bg-white/90 border-beige-200">
-          <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Total stock</p>
-          <p className="mt-2 text-3xl font-bold text-eco-900">{summary.total}</p>
-        </Card>
-        <Card className="p-5 bg-white/90 border-beige-200">
-          <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Low stock</p>
-          <p className="mt-2 text-3xl font-bold text-eco-900">{summary.low}</p>
-        </Card>
-        <Card className="p-5 bg-white/90 border-beige-200">
-          <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Out of stock</p>
-          <p className="mt-2 text-3xl font-bold text-eco-900">{summary.out}</p>
-        </Card>
-        <Card className="p-5 bg-white/90 border-beige-200">
-          <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Inventory value</p>
-          <p className="mt-2 text-3xl font-bold text-eco-900">{formatPrice(summary.value)}</p>
-        </Card>
+        <button type="button" onClick={() => handleCardFilter('all')} className="text-left">
+          <Card className={`p-5 bg-white/90 border-beige-200 transition-all ${filter === 'all' ? 'ring-2 ring-primary-300 shadow-card-hover' : 'hover:shadow-card-hover'}`}>
+            <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Total products</p>
+            <p className="mt-2 text-3xl font-bold text-eco-900">{summary.totalProducts}</p>
+            <p className="mt-2 text-xs text-gray-500">{summary.stockTotal} total units</p>
+          </Card>
+        </button>
+        <button type="button" onClick={() => handleCardFilter('low')} className="text-left">
+          <Card className={`p-5 bg-white/90 border-beige-200 transition-all ${filter === 'low' ? 'ring-2 ring-primary-300 shadow-card-hover' : 'hover:shadow-card-hover'}`}>
+            <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Low stock</p>
+            <p className="mt-2 text-3xl font-bold text-eco-900">{summary.low}</p>
+            <p className="mt-2 text-xs text-gray-500">Click to view low-stock products</p>
+          </Card>
+        </button>
+        <button type="button" onClick={() => handleCardFilter('out')} className="text-left">
+          <Card className={`p-5 bg-white/90 border-beige-200 transition-all ${filter === 'out' ? 'ring-2 ring-primary-300 shadow-card-hover' : 'hover:shadow-card-hover'}`}>
+            <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Out of stock</p>
+            <p className="mt-2 text-3xl font-bold text-eco-900">{summary.out}</p>
+            <p className="mt-2 text-xs text-gray-500">Click to view zero-stock products</p>
+          </Card>
+        </button>
+        <button type="button" onClick={() => handleCardFilter('all')} className="text-left">
+          <Card className={`p-5 bg-white/90 border-beige-200 transition-all ${filter === 'all' ? 'ring-2 ring-primary-300 shadow-card-hover' : 'hover:shadow-card-hover'}`}>
+            <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Inventory value</p>
+            <p className="mt-2 text-3xl font-bold text-eco-900">{formatPrice(summary.value)}</p>
+            <p className="mt-2 text-xs text-gray-500">Based on current stock levels</p>
+          </Card>
+        </button>
       </div>
 
       {lowStockProducts.length > 0 && (
@@ -251,31 +359,86 @@ export default function InventoryManagement() {
         </Card>
       )}
 
-      <Card className="p-4 bg-white/90 border-beige-200">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-sm font-medium text-gray-700">Filter:</span>
-          {[
-            { key: 'all', label: 'All' },
-            { key: 'healthy', label: 'Healthy' },
-            { key: 'low', label: 'Low Stock' },
-            { key: 'out', label: 'Out of Stock' },
-          ].map(item => (
-            <button
-              key={item.key}
-              onClick={() => setFilter(item.key)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${filter === item.key ? 'bg-primary-500 text-white' : 'bg-beige-100 text-gray-600 hover:bg-beige-200'}`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </Card>
+      {selectedProducts.length > 0 && (
+        <Card className="p-5 bg-white/90 border-beige-200 shadow-card">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Bulk actions</p>
+              <h2 className="text-lg font-semibold text-eco-900">{selectedProducts.length} product(s) selected</h2>
+              <p className="text-sm text-gray-600">Apply stock and publish changes to multiple products at once.</p>
+            </div>
+            <Button variant="outline" onClick={clearSelection}>Clear selection</Button>
+          </div>
+
+          <form onSubmit={applyBulkChanges} className="mt-4 grid gap-4 lg:grid-cols-5">
+            <div className="lg:col-span-1">
+              <Input
+                label="Stock adjustment"
+                type="number"
+                step="1"
+                value={bulkForm.stockDelta}
+                onChange={e => setBulkForm({ ...bulkForm, stockDelta: e.target.value })}
+                placeholder="0"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-eco-800 mb-1">Active</label>
+              <select
+                value={bulkForm.active}
+                onChange={e => setBulkForm({ ...bulkForm, active: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border border-beige-300 bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              >
+                <option value="keep">Keep as is</option>
+                <option value="active">Set active</option>
+                <option value="inactive">Set inactive</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-eco-800 mb-1">Available</label>
+              <select
+                value={bulkForm.available}
+                onChange={e => setBulkForm({ ...bulkForm, available: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border border-beige-300 bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              >
+                <option value="keep">Keep as is</option>
+                <option value="available">Set available</option>
+                <option value="unavailable">Set unavailable</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-eco-800 mb-1">Featured</label>
+              <select
+                value={bulkForm.featured}
+                onChange={e => setBulkForm({ ...bulkForm, featured: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border border-beige-300 bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              >
+                <option value="keep">Keep as is</option>
+                <option value="featured">Set featured</option>
+                <option value="not_featured">Unset featured</option>
+              </select>
+            </div>
+            <div className="flex items-end">
+              <Button type="submit" className="w-full" disabled={bulkSaving}>
+                {bulkSaving ? 'Applying...' : 'Apply to Selected'}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
 
       <Card className="overflow-hidden bg-white/90 border-beige-200 shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-beige-50 text-left text-gray-500 uppercase tracking-[0.18em] text-[11px]">
+                <th className="px-4 py-4 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={toggleVisibleSelection}
+                    className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                  />
+                </th>
                 <th className="px-4 py-4 font-medium">Product</th>
                 <th className="px-4 py-4 font-medium">Category</th>
                 <th className="px-4 py-4 font-medium">Price</th>
@@ -288,8 +451,17 @@ export default function InventoryManagement() {
             <tbody>
               {filteredProducts.length > 0 ? filteredProducts.map(product => {
                 const status = getStockStatus(product.stock || 0)
+                const selected = selectedIds.includes(product.id)
                 return (
-                  <tr key={product.id} className="border-b border-beige-100 hover:bg-beige-50/70 transition-colors">
+                  <tr key={product.id} className={`border-b border-beige-100 hover:bg-beige-50/70 transition-colors ${selected ? 'bg-primary-50/40' : ''}`}>
+                    <td className="px-4 py-3 align-top">
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => toggleSelected(product.id)}
+                        className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                      />
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <img src={productImage(product)} alt={product.name} className="h-11 w-11 rounded-xl object-cover border border-beige-200" />
@@ -330,9 +502,9 @@ export default function InventoryManagement() {
                 )
               }) : (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12">
+                  <td colSpan={8} className="px-4 py-12">
                     <EmptyState
-                      emoji="📦"
+                      emoji="BOX"
                       title="No products found"
                       description="Try another stock filter."
                     />

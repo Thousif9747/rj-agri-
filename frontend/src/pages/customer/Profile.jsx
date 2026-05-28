@@ -9,12 +9,24 @@ import Input from '../../components/ui/Input'
 export default function Profile() {
   const { user, fetchProfile } = useAuth()
   const [editing, setEditing] = useState(false)
-  const [form, setForm] = useState({ full_name: '', phone: '' })
+  const [form, setForm] = useState({
+    full_name: '', phone: '', address_line1: '', address_line2: '',
+    city: '', state: '', postal_code: '', country: '',
+  })
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState({ type: '', text: '' })
 
   function startEdit() {
-    setForm({ full_name: user?.full_name || '', phone: user?.phone || '' })
+    setForm({
+      full_name: user?.full_name || '',
+      phone: user?.phone || '',
+      address_line1: user?.address_line1 || '',
+      address_line2: user?.address_line2 || '',
+      city: user?.city || '',
+      state: user?.state || '',
+      postal_code: user?.postal_code || '',
+      country: user?.country || '',
+    })
     setEditing(true)
     setMessage({ type: '', text: '' })
   }
@@ -67,9 +79,23 @@ export default function Profile() {
 
             {editing ? (
               <form onSubmit={handleSave} className="space-y-4 pt-2">
-                <Input label="Full Name" name="full_name" value={form.full_name} onChange={e => setForm({ ...form, full_name: e.target.value })} />
-                <Input label="Email" value={user.email} disabled />
-                <Input label="Phone" name="phone" type="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input label="Full Name" name="full_name" value={form.full_name} onChange={e => setForm({ ...form, full_name: e.target.value })} />
+                  <Input label="Phone" name="phone" type="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+                  <div className="sm:col-span-2">
+                    <Input label="Email" value={user.email} disabled />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input label="Address Line 1" name="address_line1" value={form.address_line1} onChange={e => setForm({ ...form, address_line1: e.target.value })} />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input label="Address Line 2" name="address_line2" value={form.address_line2} onChange={e => setForm({ ...form, address_line2: e.target.value })} />
+                  </div>
+                  <Input label="City" name="city" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} />
+                  <Input label="State" name="state" value={form.state} onChange={e => setForm({ ...form, state: e.target.value })} />
+                  <Input label="Postal Code" name="postal_code" value={form.postal_code} onChange={e => setForm({ ...form, postal_code: e.target.value })} />
+                  <Input label="Country" name="country" value={form.country} onChange={e => setForm({ ...form, country: e.target.value })} />
+                </div>
                 <div className="flex gap-3 pt-2">
                   <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</Button>
                   <Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
@@ -77,14 +103,15 @@ export default function Profile() {
               </form>
             ) : (
               <div className="space-y-3 pt-4">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Email</span>
-                  <span className="font-medium">{user.email}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Phone</span>
-                  <span className="font-medium">{user.phone || 'Not provided'}</span>
-                </div>
+                <DetailRow label="Email" value={user.email} />
+                <DetailRow label="Full Name" value={user.full_name} />
+                <DetailRow label="Phone" value={user.phone} />
+                <DetailRow label="Address Line 1" value={user.address_line1} />
+                <DetailRow label="Address Line 2" value={user.address_line2} />
+                <DetailRow label="City" value={user.city} />
+                <DetailRow label="State" value={user.state} />
+                <DetailRow label="Postal Code" value={user.postal_code} />
+                <DetailRow label="Country" value={user.country} />
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">Role</span>
                   <span className="font-medium">{user.role === 'ADM' ? 'Admin' : 'Customer'}</span>
@@ -97,6 +124,15 @@ export default function Profile() {
           </div>
         </Card>
       </motion.div>
+    </div>
+  )
+}
+
+function DetailRow({ label, value }) {
+  return (
+    <div className="flex justify-between text-sm">
+      <span className="text-gray-500">{label}</span>
+      <span className="font-medium text-right max-w-[60%] truncate">{value || 'Not provided'}</span>
     </div>
   )
 }

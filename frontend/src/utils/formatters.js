@@ -35,6 +35,13 @@ export function getStatusColor(status) {
     CANCELLED: 'bg-red-100 text-red-800',
     REFUNDED: 'bg-gray-100 text-gray-800',
     COMPLETED: 'bg-green-100 text-green-800',
+    PAYMENT_UPLOADED: 'bg-blue-100 text-blue-800',
+    PAYMENT_APPROVED: 'bg-green-100 text-green-800',
+    PAYMENT_REJECTED: 'bg-red-100 text-red-800',
+    INITIATED: 'bg-yellow-100 text-yellow-800',
+    PROOF_UPLOADED: 'bg-indigo-100 text-indigo-800',
+    APPROVED: 'bg-green-100 text-green-800',
+    REJECTED: 'bg-red-100 text-red-800',
   }
   return map[status] || 'bg-gray-100 text-gray-800'
 }
