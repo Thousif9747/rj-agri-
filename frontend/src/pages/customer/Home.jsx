@@ -198,9 +198,15 @@ export default function Home() {
               >
                 <Link to={`/products?category=${cat.slug}`}>
                   <Card hover className="p-6 text-center h-full">
-                    <div className="w-14 h-14 mx-auto bg-primary-100 rounded-2xl flex items-center justify-center mb-4 text-lg font-semibold text-eco-800">
-                      {cat.icon || (cat.name?.charAt(0) || 'C')}
-                    </div>
+                    {cat.image ? (
+                      <div className="w-20 h-20 mx-auto rounded-2xl overflow-hidden mb-4">
+                        <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
+                      </div>
+                    ) : (
+                      <div className="w-14 h-14 mx-auto bg-primary-100 rounded-2xl flex items-center justify-center mb-4 text-lg font-semibold text-eco-800">
+                        {cat.name?.charAt(0) || 'C'}
+                      </div>
+                    )}
                     <h3 className="font-medium text-eco-900">{cat.name}</h3>
                   </Card>
                 </Link>
