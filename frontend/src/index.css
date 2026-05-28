@@ -1,40 +1,128 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
+  --color-eco-50: #f0f7f0;
+  --color-eco-100: #dcecdc;
+  --color-eco-200: #b9d9b9;
+  --color-eco-300: #8fc08f;
+  --color-eco-400: #5fa05f;
+  --color-eco-500: #3A7D44;
+  --color-eco-600: #2e6637;
+  --color-eco-700: #235029;
+  --color-eco-800: #1a3d1f;
+  --color-eco-900: #0f2614;
 
-  --color-accent-50: #fdf4ff;
-  --color-accent-100: #fae8ff;
-  --color-accent-200: #f5d0fe;
-  --color-accent-300: #f0abfc;
-  --color-accent-400: #e879f9;
-  --color-accent-500: #d946ef;
-  --color-accent-600: #c026d3;
-  --color-accent-700: #a21caf;
-  --color-accent-800: #86198f;
-  --color-accent-900: #701a75;
+  --color-beige-50: #fefbf8;
+  --color-beige-100: #fdf5ed;
+  --color-beige-200: #faede0;
+  --color-beige-300: #f5e0cc;
+  --color-beige-400: #f0d1b3;
+  --color-beige-500: #F5E6D3;
+  --color-beige-600: #d4b896;
+  --color-beige-700: #b89a72;
+  --color-beige-800: #9a7d58;
+  --color-beige-900: #7d6343;
 
-  --color-surface: #f8fafc;
+  --color-gold-50: #fdf8ed;
+  --color-gold-100: #f9edce;
+  --color-gold-200: #f3db9d;
+  --color-gold-300: #edc96c;
+  --color-gold-400: #e3b754;
+  --color-gold-500: #D9A441;
+  --color-gold-600: #b88830;
+  --color-gold-700: #976d22;
+  --color-gold-800: #7a5719;
+  --color-gold-900: #5e4212;
+
+  --color-cream: #FAF8F2;
+
+  --color-primary-50: #f0f7f0;
+  --color-primary-100: #dcecdc;
+  --color-primary-200: #b9d9b9;
+  --color-primary-300: #8fc08f;
+  --color-primary-400: #5fa05f;
+  --color-primary-500: #3A7D44;
+  --color-primary-600: #2e6637;
+  --color-primary-700: #235029;
+  --color-primary-800: #1a3d1f;
+  --color-primary-900: #0f2614;
+
+  --color-accent-50: #fdf8ed;
+  --color-accent-100: #f9edce;
+  --color-accent-200: #f3db9d;
+  --color-accent-300: #edc96c;
+  --color-accent-400: #e3b754;
+  --color-accent-500: #D9A441;
+  --color-accent-600: #b88830;
+  --color-accent-700: #976d22;
+  --color-accent-800: #7a5719;
+  --color-accent-900: #5e4212;
+
+  --color-surface: #FAF8F2;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-card-hover: 0 10px 25px rgba(0, 0, 0, 0.08), 0 4px 10px rgba(0, 0, 0, 0.04);
+  --shadow-dropdown: 0 10px 40px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-modal: 0 25px 60px rgba(0, 0, 0, 0.12);
+  --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.06);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  font-family: Inter, system-ui, sans-serif;
-  background: var(--color-surface);
-  color: #1e293b;
+  font-family: var(--font-sans);
+  background-color: var(--color-surface);
+  color: #1a1a1a;
   margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.text-eco-800,
+.text-eco-900,
+.text-eco-700,
+.text-eco-600,
+.text-eco-500 {
+  text-wrap: pretty;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c4c4c4;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a0a0a0;
 }
 
 .glass {
   background: rgba(255, 255, 255, 0.7);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
+  border-radius: 2px;
 }

@@ -63,29 +63,33 @@ export default function ProductListing() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Products</h1>
-          {search && <p className="text-sm text-gray-500 mt-1">Search results for "{search}"</p>}
+      <section className="relative overflow-hidden rounded-[2rem] glass-strong p-8 lg:p-12 mb-10">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(58,125,68,0.08),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.08),transparent_30%)]" />
+        <div className="relative flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+          <div>
+            <Badge variant="gold" className="mb-4">Collections</Badge>
+            <h1 className="font-display text-4xl md:text-5xl text-eco-800">Products</h1>
+            {search && <p className="text-sm text-gray-500 mt-2">Search results for "{search}"</p>}
+          </div>
+          <div className="flex items-center gap-3">
+            <select
+              value={ordering}
+              onChange={e => updateParam('ordering', e.target.value)}
+              className="px-4 py-3 rounded-full border border-beige-300 bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+            >
+              {sortOptions.map(o => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <select
-            value={ordering}
-            onChange={e => updateParam('ordering', e.target.value)}
-            className="px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            {sortOptions.map(o => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        </div>
-      </div>
+      </section>
 
       <div className="flex flex-wrap gap-2 mb-8">
         <button
           onClick={() => updateParam('category', '')}
-          className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
-            !category ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+            !category ? 'bg-primary-500 text-white' : 'bg-beige-100 text-gray-600 hover:bg-beige-200'
           }`}
         >
           All
@@ -94,8 +98,8 @@ export default function ProductListing() {
           <button
             key={cat.slug}
             onClick={() => updateParam('category', cat.slug)}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
-              category === cat.slug ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+              category === cat.slug ? 'bg-primary-500 text-white' : 'bg-beige-100 text-gray-600 hover:bg-beige-200'
             }`}
           >
             {cat.name}
@@ -106,7 +110,7 @@ export default function ProductListing() {
       {loading ? (
         <div className="py-20"><Spinner /></div>
       ) : products.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
           <AnimatePresence mode="popLayout">
             {products.map((product, i) => (
               <motion.div
@@ -117,24 +121,24 @@ export default function ProductListing() {
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ delay: i * 0.03 }}
               >
-                <Card className="overflow-hidden h-full flex flex-col">
+                <Card hover className="overflow-hidden h-full flex flex-col group">
                   <Link to={`/products/${product.slug}`}>
-                    <div className="aspect-square bg-gray-100 overflow-hidden">
+                    <div className="aspect-square bg-beige-100 overflow-hidden">
                       <img
                         src={product.image_url || `https://placehold.co/300x300/f1f5f9/64748b?text=${product.name?.charAt(0)}`}
                         alt={product.name}
-                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     </div>
                   </Link>
                   <div className="p-4 flex-1 flex flex-col">
                     {product.category_name && (
-                      <Badge className="bg-primary-50 text-primary-700 self-start mb-2">
+                      <Badge variant="eco" className="self-start mb-2">
                         {product.category_name}
                       </Badge>
                     )}
                     <Link to={`/products/${product.slug}`}>
-                      <h3 className="font-medium text-gray-900 text-sm line-clamp-2 hover:text-primary-600 transition-colors">
+                      <h3 className="font-medium text-eco-900 text-sm line-clamp-2 group-hover:text-primary-600 transition-colors">
                         {product.name}
                       </h3>
                     </Link>
@@ -144,7 +148,7 @@ export default function ProductListing() {
                     <div className="mt-auto pt-3">
                       <Button
                         size="sm"
-                        className="w-full"
+                        className="w-full rounded-full"
                         onClick={() => handleAdd(product)}
                         disabled={adding === product.id}
                       >

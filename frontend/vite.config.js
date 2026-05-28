@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/*.png'],
+      includeAssets: ['icons/*.svg'],
       manifest: {
         name: 'GNS Platform',
         short_name: 'GNS',
@@ -18,15 +18,15 @@ export default defineConfig({
         background_color: '#f8fafc',
         display: 'standalone',
         icons: [
-          { src: 'icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-192x192.svg', sizes: '192x192', type: 'image/svg+xml' },
+          { src: 'icons/icon-512x512.svg', sizes: '512x512', type: 'image/svg+xml' },
         ],
       },
     }),
   ],
   server: {
     host: '0.0.0.0',
-    port: 5173,
+    port: 5174,
     proxy: { '/api': 'http://backend:8000' },
   },
   build: { outDir: 'dist', sourcemap: false },

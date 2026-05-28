@@ -51,14 +51,14 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-accent-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[radial-gradient(circle_at_top_right,rgba(58,125,68,0.08),transparent_30%),linear-gradient(180deg,#faf8f2_0%,#f7f2e7_100%)] p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-md"
       >
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-primary-700">GNS</h1>
+          <h1 className="font-display text-4xl font-bold text-eco-800">GNS</h1>
           <p className="text-gray-500 mt-1">Shop Smarter, Live Better</p>
         </div>
 
@@ -69,7 +69,7 @@ export default function Login() {
                 key={t}
                 onClick={() => { setTab(t); setError(''); setErrors({}) }}
                 className={`flex-1 py-3 text-sm font-medium text-center transition-colors ${
-                  tab === t ? 'text-primary-600 border-b-2 border-primary-600 bg-primary-50/50' : 'text-gray-500 hover:text-gray-700'
+                  tab === t ? 'text-primary-600 border-b-2 border-primary-500 bg-primary-50/50' : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
                 {t === 'login' ? 'Login' : 'Register'}
