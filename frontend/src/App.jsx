@@ -1,0 +1,62 @@
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { AuthProvider, useAuth } from './context/AuthContext'
+import { CartProvider } from './context/CartContext'
+import MainLayout from './components/layout/MainLayout'
+import AdminLayout from './components/layout/AdminLayout'
+import Spinner from './components/ui/Spinner'
+import Login from './pages/Login'
+import Home from './pages/customer/Home'
+import ProductListing from './pages/customer/ProductListing'
+import ProductDetails from './pages/customer/ProductDetails'
+import Cart from './pages/customer/Cart'
+import Checkout from './pages/customer/Checkout'
+import MyOrders from './pages/customer/MyOrders'
+import OrderTracking from './pages/customer/OrderTracking'
+import Profile from './pages/customer/Profile'
+import Dashboard from './pages/admin/Dashboard'
+import OrdersManagement from './pages/admin/OrdersManagement'
+import ProductsManagement from './pages/admin/ProductsManagement'
+import UsersManagement from './pages/admin/UsersManagement'
+
+function ProtectedRoute({ children, adminOnly = false }) {
+  const { user, loading } = useAuth()
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
+  if (!user) return <Navigate to="/login" replace />
+  if (adminOnly && user.role !== 'ADM') return <Navigate to="/" replace />
+  return children
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<MainLayout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/products" element={<ProductListing />} />
+        <Route path="/products/:slug" element={<ProductDetails />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+        <Route path="/orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
+        <Route path="/orders/:id" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+      </Route>
+      <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
+        <Route index element={<Dashboard />} />
+        <Route path="orders" element={<OrdersManagement />} />
+        <Route path="products" element={<ProductsManagement />} />
+        <Route path="users" element={<UsersManagement />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <CartProvider>
+        <AppRoutes />
+      </CartProvider>
+    </AuthProvider>
+  )
+}

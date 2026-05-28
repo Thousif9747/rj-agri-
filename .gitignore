@@ -1,0 +1,15 @@
+.env
+*.pyc
+__pycache__/
+node_modules/
+dist/
+staticfiles/
+staticfiles_dev/
+media/
+.DS_Store
+*.log
+
+# Django migrations
+**/migrations/
+!**/migrations/__init__.py
+!**/migrations/__pycache__/

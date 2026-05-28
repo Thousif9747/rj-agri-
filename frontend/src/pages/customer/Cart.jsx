@@ -1,0 +1,137 @@
+import { Link } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useCart } from '../../context/CartContext'
+import Card from '../../components/ui/Card'
+import Button from '../../components/ui/Button'
+import EmptyState from '../../components/ui/EmptyState'
+import Spinner from '../../components/ui/Spinner'
+import { formatPrice } from '../../utils/formatters'
+import { SHIPPING_COST, FREE_SHIPPING_MIN } from '../../utils/constants'
+
+export default function Cart() {
+  const { items, loading, updateQuantity, removeItem, totalAmount } = useCart()
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
+
+  if (items.length === 0) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-20">
+        <EmptyState emoji="🛒" title="Your cart is empty" description="Looks like you haven't added anything yet. Start shopping!">
+          <Link to="/products"><Button>Browse Products</Button></Link>
+        </EmptyState>
+      </div>
+    )
+  }
+
+  const shipping = totalAmount >= FREE_SHIPPING_MIN ? 0 : SHIPPING_COST
+  const grandTotal = totalAmount + shipping
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <h1 className="text-2xl font-bold text-gray-900 mb-8">Shopping Cart</h1>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-4">
+          <AnimatePresence mode="popLayout">
+            {items.map(item => (
+              <motion.div
+                key={item.id || item.product}
+                layout
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20, height: 0, marginBottom: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <Card className="flex gap-4 p-4">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gray-100 rounded-lg overflow-hidden shrink-0">
+                    <img
+                      src={item.product_image || `https://placehold.co/200x200/f1f5f9/64748b?text=${(item.product_name || 'P')?.charAt(0)}`}
+                      alt={item.product_name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <Link to={`/products/${item.product_slug || ''}`}>
+                      <h3 className="font-medium text-gray-900 text-sm truncate hover:text-primary-600">
+                        {item.product_name}
+                      </h3>
+                    </Link>
+                    <p className="text-sm font-semibold text-primary-600 mt-1">
+                      {formatPrice(item.product_price || item.base_price)}
+                    </p>
+                    <div className="flex items-center justify-between mt-3">
+                      <div className="flex items-center border border-gray-300 rounded-lg">
+                        <button
+                          onClick={() => updateQuantity(item.product || item.id, (item.quantity || 1) - 1)}
+                          className="px-2.5 py-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-50 text-sm transition-colors"
+                        >
+                          -
+                        </button>
+                        <span className="px-3 py-1.5 text-sm font-medium min-w-[2.5rem] text-center">
+                          {item.quantity}
+                        </span>
+                        <button
+                          onClick={() => updateQuantity(item.product || item.id, (item.quantity || 1) + 1)}
+                          className="px-2.5 py-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-50 text-sm transition-colors"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-semibold text-gray-900">
+                          {formatPrice(item.line_total || ((item.product_price || item.base_price) * item.quantity))}
+                        </span>
+                        <button
+                          onClick={() => removeItem(item.product || item.id)}
+                          className="p-1 text-gray-400 hover:text-red-500 transition-colors"
+                        >
+                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+
+        <div className="lg:col-span-1">
+          <Card className="p-6 sticky top-24">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Subtotal</span>
+                <span className="font-medium">{formatPrice(totalAmount)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Shipping</span>
+                <span className={shipping === 0 ? 'text-green-600 font-medium' : 'font-medium'}>
+                  {shipping === 0 ? 'FREE' : formatPrice(shipping)}
+                </span>
+              </div>
+              {totalAmount < FREE_SHIPPING_MIN && (
+                <p className="text-xs text-gray-500">
+                  Add {formatPrice(FREE_SHIPPING_MIN - totalAmount)} more for free shipping!
+                </p>
+              )}
+              <hr className="border-gray-200" />
+              <div className="flex justify-between text-base">
+                <span className="font-semibold">Total</span>
+                <span className="font-bold text-primary-600">{formatPrice(grandTotal)}</span>
+              </div>
+            </div>
+            <Link to="/checkout" className="block mt-6">
+              <Button className="w-full">Proceed to Checkout</Button>
+            </Link>
+            <Link to="/products" className="block mt-3 text-center text-sm text-primary-600 hover:text-primary-700">
+              Continue Shopping
+            </Link>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
