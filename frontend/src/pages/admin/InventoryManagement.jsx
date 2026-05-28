@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { get, patch } from '../../api/client'
+import { get, patch, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -160,7 +160,7 @@ export default function InventoryManagement() {
   useEffect(() => {
     get('/catalog/products/', { all: 1, ordering: '-stock' })
       .then(res => {
-        if (res.ok) setProducts(res.data.results || res.data)
+        if (res.ok) setProducts(extractList(res.data))
       })
       .finally(() => setLoading(false))
   }, [])

@@ -46,7 +46,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/app
-      - shared_storage:/app/media
+      - ./backend/media:/app/media
       - backend_static:/app/staticfiles
 
   frontend:
@@ -70,11 +70,10 @@ services:
       - frontend
     volumes:
       - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
-      - shared_storage:/usr/share/nginx/media:ro
+      - ./backend/media:/usr/share/nginx/media:ro
       - backend_static:/usr/share/nginx/static:ro
 
 volumes:
   postgres_data:
   redis_data:
-  shared_storage:
   backend_static:

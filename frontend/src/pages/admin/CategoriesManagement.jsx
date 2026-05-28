@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { get, post } from '../../api/client'
+import { get, post, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -19,12 +19,13 @@ export default function CategoriesManagement() {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [form, setForm] = useState({ name: '', slug: '', description: '' })
+  const [form, setForm] = useState({ name: '', slug: '', description: '', image: null })
+  const [imagePreview, setImagePreview] = useState('')
 
   useEffect(() => {
     get('/catalog/categories/')
       .then(res => {
-        if (res.ok) setCategories(res.data.results || res.data)
+        if (res.ok) setCategories(extractList(res.data))
       })
       .finally(() => setLoading(false))
   }, [])
@@ -33,16 +34,17 @@ export default function CategoriesManagement() {
     e.preventDefault()
     setSaving(true)
 
-    const payload = {
-      name: form.name,
-      slug: slugify(form.slug || form.name),
-      description: form.description,
-    }
+    const fd = new FormData()
+    fd.append('name', form.name)
+    fd.append('slug', slugify(form.slug || form.name))
+    fd.append('description', form.description)
+    if (form.image) fd.append('image', form.image)
 
-    const res = await post('/catalog/categories/', payload)
+    const res = await post('/catalog/categories/', fd)
     if (res.ok) {
       setCategories(prev => [...prev, res.data])
-      setForm({ name: '', slug: '', description: '' })
+      setForm({ name: '', slug: '', description: '', image: null })
+      setImagePreview('')
     }
 
     setSaving(false)
@@ -74,6 +76,24 @@ export default function CategoriesManagement() {
             />
           </div>
           <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-eco-800 mb-1">Image</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={e => {
+                const file = e.target.files?.[0]
+                if (file) {
+                  setForm({ ...form, image: file })
+                  setImagePreview(URL.createObjectURL(file))
+                }
+              }}
+              className="w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
+            />
+            {imagePreview && (
+              <img src={imagePreview} alt="Preview" className="mt-2 h-24 w-24 rounded-xl object-cover border border-beige-200" />
+            )}
+          </div>
+          <div className="md:col-span-2">
             <Button type="submit" disabled={saving}>{saving ? 'Creating...' : 'Create Category'}</Button>
           </div>
         </form>
@@ -85,6 +105,7 @@ export default function CategoriesManagement() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-gray-50 text-left text-gray-500">
+                  <th className="px-4 py-3 font-medium">Image</th>
                   <th className="px-4 py-3 font-medium">Name</th>
                   <th className="px-4 py-3 font-medium">Slug</th>
                   <th className="px-4 py-3 font-medium">Description</th>
@@ -93,6 +114,15 @@ export default function CategoriesManagement() {
               <tbody>
                 {categories.map(category => (
                   <tr key={category.id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <td className="px-4 py-3">
+                      {category.image_url ? (
+                        <img src={category.image_url} alt={category.name} className="h-10 w-10 rounded-xl object-cover border border-beige-200" />
+                      ) : (
+                        <div className="h-10 w-10 rounded-xl bg-beige-100 flex items-center justify-center text-gray-400 text-sm">
+                          {category.name.charAt(0)}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-4 py-3 font-medium">{category.name}</td>
                     <td className="px-4 py-3 text-gray-500">{category.slug}</td>
                     <td className="px-4 py-3 text-gray-500">{category.description || '-'}</td>

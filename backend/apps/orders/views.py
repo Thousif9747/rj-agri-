@@ -30,6 +30,27 @@ class OrderViewSet(viewsets.ModelViewSet):
             return qs
         return qs.filter(user=self.request.user)
 
+    def _resolve_shipping_address(self, request):
+        address_id = request.data.get('address_id')
+        if address_id:
+            profile = request.user.profile
+            for a in profile.addresses:
+                if a.get('id') == address_id:
+                    return {
+                        'shipping_address_line1': a.get('address', ''),
+                        'shipping_city': a.get('city', ''),
+                        'shipping_state': a.get('state', ''),
+                        'shipping_postal_code': a.get('postal_code', ''),
+                        'shipping_country': a.get('country', 'India'),
+                    }
+        return {
+            'shipping_address_line1': request.data.get('shipping_address', ''),
+            'shipping_city': request.data.get('shipping_city', ''),
+            'shipping_state': request.data.get('shipping_state', ''),
+            'shipping_postal_code': request.data.get('shipping_postal_code', ''),
+            'shipping_country': request.data.get('shipping_country', 'India'),
+        }
+
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         cart_items = CartItem.objects.filter(user=request.user).select_related('product')
@@ -39,6 +60,7 @@ class OrderViewSet(viewsets.ModelViewSet):
         subtotal = sum(item.product.base_price * item.quantity for item in cart_items)
         total_amount = subtotal
         order_number = generate_order_number()
+        addr = self._resolve_shipping_address(request)
 
         order = Order.objects.create(
             user=request.user,
@@ -46,14 +68,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             current_status='PENDING',
             subtotal=subtotal,
             total_amount=total_amount,
-            shipping_full_name=request.data.get('shipping_full_name', ''),
-            shipping_phone=request.data.get('shipping_phone', ''),
-            shipping_address_line1=request.data.get('shipping_address_line1', ''),
-            shipping_address_line2=request.data.get('shipping_address_line2', ''),
-            shipping_city=request.data.get('shipping_city', ''),
-            shipping_state=request.data.get('shipping_state', ''),
-            shipping_postal_code=request.data.get('shipping_postal_code', ''),
-            shipping_country=request.data.get('shipping_country', 'India'),
+            **addr,
         )
 
         for cart_item in cart_items:

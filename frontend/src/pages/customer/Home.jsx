@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { get } from '../../api/client'
+import { get, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
@@ -20,8 +20,8 @@ export default function Home() {
         get('/catalog/categories/'),
         get('/catalog/products/', { is_featured: true }),
       ])
-      if (catRes.ok) setCategories(catRes.data.results || catRes.data)
-      if (prodRes.ok) setFeatured(prodRes.data.results || prodRes.data)
+      if (catRes.ok) setCategories(extractList(catRes.data))
+      if (prodRes.ok) setFeatured(extractList(prodRes.data))
       setLoading(false)
     }
     load()
@@ -128,8 +128,12 @@ export default function Home() {
               >
                 <Link to={`/products?category=${cat.slug}`}>
                   <Card hover className="p-6 text-center h-full">
-                    <div className="w-14 h-14 mx-auto bg-primary-100 rounded-2xl flex items-center justify-center mb-4 text-2xl">
-                      <span>{cat.icon || '🛍️'}</span>
+                    <div className="w-14 h-14 mx-auto bg-primary-100 rounded-2xl overflow-hidden mb-4">
+                      {cat.image_url ? (
+                        <img src={cat.image_url} alt={cat.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-2xl">🛍️</div>
+                      )}
                     </div>
                     <h3 className="font-medium text-eco-900">{cat.name}</h3>
                   </Card>

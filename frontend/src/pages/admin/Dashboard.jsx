@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { get } from '../../api/client'
+import { get, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Spinner from '../../components/ui/Spinner'
 import { formatPrice } from '../../utils/formatters'
@@ -15,7 +15,7 @@ export default function Dashboard() {
         get('/orders/', { page_size: 5 }),
       ])
       if (ordersRes.ok) {
-        const orders = ordersRes.data.results || ordersRes.data
+        const orders = extractList(ordersRes.data)
         setRecentOrders(orders)
         const totalRev = orders.reduce((s, o) => s + parseFloat(o.total_amount || o.total || 0), 0)
         setStats({
@@ -76,13 +76,13 @@ export default function Dashboard() {
                     <td className="py-3 font-medium">#{order.id}</td>
                     <td className="py-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                        order.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
-                        order.status === 'PROCESSING' ? 'bg-blue-100 text-blue-800' :
-                        order.status === 'SHIPPED' ? 'bg-purple-100 text-purple-800' :
-                        order.status === 'DELIVERED' ? 'bg-green-100 text-green-800' :
+                        order.current_status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
+                        order.current_status === 'PROCESSING' ? 'bg-blue-100 text-blue-800' :
+                        order.current_status === 'SHIPPED' ? 'bg-purple-100 text-purple-800' :
+                        order.current_status === 'DELIVERED' ? 'bg-green-100 text-green-800' :
                         'bg-gray-100 text-gray-800'
                       }`}>
-                        {order.status}
+                        {order.current_status}
                       </span>
                     </td>
                     <td className="py-3 font-medium">{formatPrice(order.total_amount || order.total)}</td>

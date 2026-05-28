@@ -10,6 +10,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
     serializer_class = CategorySerializer
     permission_classes = [permissions.AllowAny]
     lookup_field = 'slug'
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
 
 class ProductViewSet(viewsets.ModelViewSet):

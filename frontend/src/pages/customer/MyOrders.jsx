@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { get } from '../../api/client'
+import { get, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
@@ -16,7 +16,7 @@ export default function MyOrders() {
   useEffect(() => {
     get('/orders/')
       .then(res => {
-        if (res.ok) setOrders(res.data.results || res.data)
+        if (res.ok) setOrders(extractList(res.data))
       })
       .finally(() => setLoading(false))
   }, [])
@@ -42,7 +42,7 @@ export default function MyOrders() {
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-sm font-semibold text-gray-900">#{order.id}</span>
-                        <Badge className={getStatusColor(order.status)}>{order.status}</Badge>
+                        <Badge className={getStatusColor(order.current_status)}>{order.current_status}</Badge>
                       </div>
                       <p className="text-xs text-gray-500">
                         Placed on {formatDate(order.created_at)}

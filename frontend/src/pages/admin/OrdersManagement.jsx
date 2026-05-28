@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { get, patch } from '../../api/client'
+import { get, patch, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
@@ -19,7 +19,7 @@ export default function OrdersManagement() {
   useEffect(() => {
     get('/orders/')
       .then(res => {
-        if (res.ok) setOrders(res.data.results || res.data)
+        if (res.ok) setOrders(extractList(res.data))
       })
       .finally(() => setLoading(false))
   }, [])
@@ -28,8 +28,8 @@ export default function OrdersManagement() {
     setUpdating(id)
     const res = await patch(`/orders/${id}/update_status/`, { status })
     if (res.ok) {
-      setOrders(prev => prev.map(o => o.id === id ? { ...o, status } : o))
-      if (selected?.id === id) setSelected({ ...selected, status })
+      setOrders(prev => prev.map(o => o.id === id ? { ...o, current_status: status } : o))
+      if (selected?.id === id) setSelected({ ...selected, current_status: status })
     }
     setUpdating(null)
   }
@@ -63,7 +63,7 @@ export default function OrdersManagement() {
                     <td className="px-4 py-3">{order.items?.length || 0}</td>
                     <td className="px-4 py-3 font-medium">{formatPrice(order.total_amount || order.total)}</td>
                     <td className="px-4 py-3">
-                      <Badge className={getStatusColor(order.status)}>{order.status}</Badge>
+                      <Badge className={getStatusColor(order.current_status)}>{order.current_status}</Badge>
                     </td>
                     <td className="px-4 py-3 text-gray-500">{formatDate(order.created_at)}</td>
                     <td className="px-4 py-3">
