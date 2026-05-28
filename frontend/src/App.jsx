@@ -14,8 +14,10 @@ import MyOrders from './pages/customer/MyOrders'
 import OrderTracking from './pages/customer/OrderTracking'
 import Profile from './pages/customer/Profile'
 import Dashboard from './pages/admin/Dashboard'
+import CategoriesManagement from './pages/admin/CategoriesManagement'
 import OrdersManagement from './pages/admin/OrdersManagement'
 import ProductsManagement from './pages/admin/ProductsManagement'
+import InventoryManagement from './pages/admin/InventoryManagement'
 import UsersManagement from './pages/admin/UsersManagement'
 
 function ProtectedRoute({ children, adminOnly = false }) {
@@ -42,8 +44,10 @@ function AppRoutes() {
       </Route>
       <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
         <Route index element={<Dashboard />} />
+        <Route path="categories" element={<CategoriesManagement />} />
         <Route path="orders" element={<OrdersManagement />} />
         <Route path="products" element={<ProductsManagement />} />
+        <Route path="inventory" element={<InventoryManagement />} />
         <Route path="users" element={<UsersManagement />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,4 +1,4 @@
-const BASE = ''
+const BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
 function getToken() {
   return localStorage.getItem('access_token')
@@ -6,7 +6,8 @@ function getToken() {
 
 async function request(endpoint, options = {}) {
   const token = getToken()
-  const headers = { 'Content-Type': 'application/json', ...options.headers }
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
+  const headers = isFormData ? { ...options.headers } : { 'Content-Type': 'application/json', ...options.headers }
   if (token) headers['Authorization'] = `Bearer ${token}`
 
   const res = await fetch(`${BASE}${endpoint}`, { ...options, headers })
@@ -46,14 +47,14 @@ export function get(endpoint, params) {
 export function post(endpoint, body) {
   return request(`/api${endpoint}`, {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: body instanceof FormData ? body : JSON.stringify(body),
   })
 }
 
 export function patch(endpoint, body) {
   return request(`/api${endpoint}`, {
     method: 'PATCH',
-    body: JSON.stringify(body),
+    body: body instanceof FormData ? body : JSON.stringify(body),
   })
 }
 
