@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { get, post, extractList } from '../../api/client'
+import { useState, useEffect } from 'react'
+import { get, post, extractList, patch } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
+import Modal from '../../components/ui/Modal'
 
 function slugify(value) {
   return value
@@ -20,31 +21,104 @@ export default function CategoriesManagement() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ name: '', slug: '', description: '', image: null })
-  const [imagePreview, setImagePreview] = useState('')
+  const [editingId, setEditingId] = useState(null)
+  const [editingSlug, setEditingSlug] = useState(null)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [categoryToDelete, setCategoryToDelete] = useState(null)
+  const [preview, setPreview] = useState(null)
 
   useEffect(() => {
-    get('/catalog/categories/')
+    get('/catalog/categories/?all=1')
       .then(res => {
         if (res.ok) setCategories(extractList(res.data))
       })
       .finally(() => setLoading(false))
   }, [])
 
+  function handleNameChange(e) {
+    const name = e.target.value
+    if (!editingSlug) {
+      setForm(prev => ({ ...prev, name, slug: slugify(name) }))
+    } else {
+      setForm(prev => ({ ...prev, name }))
+    }
+  }
+
+  function handleImageChange(e) {
+    const file = e.target.files[0]
+    if (file) {
+      setForm(prev => ({ ...prev, image: file }))
+      setPreview(URL.createObjectURL(file))
+    }
+  }
+
+  function handleEdit(category) {
+    setForm({
+      name: category.name,
+      slug: category.slug,
+      description: category.description || '',
+      image: null,
+    })
+    setEditingId(category.id)
+    setEditingSlug(category.slug)
+    setPreview(category.image || null)
+  }
+
+  function handleCancelEdit() {
+    setForm({ name: '', slug: '', description: '', image: null })
+    setEditingId(null)
+    setEditingSlug(null)
+    setPreview(null)
+  }
+
+  function handleDeleteClick(category) {
+    setCategoryToDelete(category)
+    setShowDeleteModal(true)
+  }
+
+  async function handleDeleteConfirm() {
+    if (!categoryToDelete) return
+    setSaving(true)
+    try {
+      const res = await fetch(`/api/catalog/categories/${categoryToDelete.slug}/`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': 'Bearer ' + localStorage.getItem('access_token'),
+        },
+      })
+      if (res.ok) {
+        setCategories(prev => prev.filter(c => c.id !== categoryToDelete.id))
+      }
+    } catch (err) {
+      console.error('Delete failed', err)
+    }
+    setSaving(false)
+    setShowDeleteModal(false)
+    setCategoryToDelete(null)
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setSaving(true)
 
-    const fd = new FormData()
-    fd.append('name', form.name)
-    fd.append('slug', slugify(form.slug || form.name))
-    fd.append('description', form.description)
-    if (form.image) fd.append('image', form.image)
+    const formData = new FormData()
+    formData.append('name', form.name)
+    formData.append('slug', slugify(form.slug || form.name))
+    formData.append('description', form.description)
+    if (form.image) formData.append('image', form.image)
 
-    const res = await post('/catalog/categories/', fd)
-    if (res.ok) {
-      setCategories(prev => [...prev, res.data])
-      setForm({ name: '', slug: '', description: '', image: null })
-      setImagePreview('')
+    if (editingSlug) {
+      const res = await patch(`/catalog/categories/${editingSlug}/`, formData)
+      if (res.ok) {
+        setCategories(prev => prev.map(c => c.id === editingId ? res.data : c))
+        handleCancelEdit()
+      }
+    } else {
+      const res = await post('/catalog/categories/', formData)
+      if (res.ok) {
+        setCategories(prev => [...prev, res.data])
+        handleCancelEdit()
+      }
     }
 
     setSaving(false)
@@ -63,15 +137,27 @@ export default function CategoriesManagement() {
 
       <Card className="p-6">
         <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
-          <Input label="Category Name" name="name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value, slug: form.slug || slugify(e.target.value) })} required />
-          <Input label="Category Slug" name="slug" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} required />
+          <Input
+            label="Category Name"
+            name="name"
+            value={form.name}
+            onChange={handleNameChange}
+            required
+          />
+          <Input
+            label="Category Slug"
+            name="slug"
+            value={form.slug}
+            onChange={e => setForm(prev => ({ ...prev, slug: e.target.value }))}
+            required
+          />
           <div className="md:col-span-2">
             <label className="block text-sm font-medium text-eco-800 mb-1">Description</label>
             <textarea
               name="description"
               rows={4}
               value={form.description}
-              onChange={e => setForm({ ...form, description: e.target.value })}
+              onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
               className="w-full px-3 py-2.5 rounded-lg border border-beige-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
             />
           </div>
@@ -109,6 +195,7 @@ export default function CategoriesManagement() {
                   <th className="px-4 py-3 font-medium">Name</th>
                   <th className="px-4 py-3 font-medium">Slug</th>
                   <th className="px-4 py-3 font-medium">Description</th>
+                  <th className="px-4 py-3 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -126,6 +213,22 @@ export default function CategoriesManagement() {
                     <td className="px-4 py-3 font-medium">{category.name}</td>
                     <td className="px-4 py-3 text-gray-500">{category.slug}</td>
                     <td className="px-4 py-3 text-gray-500">{category.description || '-'}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleEdit(category)}
+                          className="text-sm text-primary-600 hover:text-primary-700 font-medium"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDeleteClick(category)}
+                          className="text-sm text-red-600 hover:text-red-700 font-medium"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -135,6 +238,21 @@ export default function CategoriesManagement() {
       ) : (
         <EmptyState emoji="🗂️" title="No categories" description="Create the first category to start organizing products." />
       )}
+
+      <Modal open={showDeleteModal} onClose={() => setShowDeleteModal(false)}>
+        <div className="p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Category</h3>
+          <p className="text-sm text-gray-500 mb-4">
+            Are you sure you want to delete <strong>{categoryToDelete?.name}</strong>? This action cannot be undone.
+          </p>
+          <div className="flex items-center justify-end gap-3">
+            <Button variant="outline" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
+            <Button onClick={handleDeleteConfirm} disabled={saving}>
+              {saving ? 'Deleting...' : 'Delete'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }
