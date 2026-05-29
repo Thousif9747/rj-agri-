@@ -31,7 +31,7 @@ export default function Navbar() {
 
   return (
     <header className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${scrolled ? 'glass shadow-glass' : 'bg-white/85'}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2 shrink-0">
           <span className="text-2xl font-display font-bold tracking-tight">
             <span className="text-primary-500">GNS</span>

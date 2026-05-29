@@ -15,7 +15,10 @@ const emptyAddress = {
 export default function Profile() {
   const { user, fetchProfile } = useAuth()
   const [editing, setEditing] = useState(false)
-  const [form, setForm] = useState({ full_name: '', phone: '' })
+  const [form, setForm] = useState({
+    full_name: '', phone: '', address_line1: '', address_line2: '',
+    city: '', state: '', postal_code: '', country: '',
+  })
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState({ type: '', text: '' })
 
@@ -33,7 +36,16 @@ export default function Profile() {
   }
 
   function startEdit() {
-    setForm({ full_name: user?.full_name || '', phone: user?.phone || '' })
+    setForm({
+      full_name: user?.full_name || '',
+      phone: user?.phone || '',
+      address_line1: user?.address_line1 || '',
+      address_line2: user?.address_line2 || '',
+      city: user?.city || '',
+      state: user?.state || '',
+      postal_code: user?.postal_code || '',
+      country: user?.country || '',
+    })
     setEditing(true)
     setMessage({ type: '', text: '' })
   }
@@ -228,7 +240,7 @@ export default function Profile() {
           )}
         </Card>
       </motion.div>
-
+      
       <Modal isOpen={addressModal} onClose={() => setAddressModal(false)} title={editingAddress ? 'Edit Address' : 'Add Address'}>
         <form onSubmit={handleSaveAddress} className="space-y-4">
           <Input label="Address" value={addressForm.address} onChange={e => setAddressForm({ ...addressForm, address: e.target.value })} required />
@@ -249,6 +261,14 @@ export default function Profile() {
           </Button>
         </form>
       </Modal>
+    </div>
+  )
+}
+function DetailRow({ label, value }) {
+  return (
+    <div className="flex justify-between text-sm">
+      <span className="text-gray-500">{label}</span>
+      <span className="font-medium text-right max-w-[60%] truncate">{value || 'Not provided'}</span>
     </div>
   )
 }

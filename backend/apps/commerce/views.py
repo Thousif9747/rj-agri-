@@ -1,4 +1,4 @@
-from rest_framework import viewsets, permissions, status
+from rest_framework import serializers, viewsets, permissions, status
 from rest_framework.response import Response
 from .models import CartItem, WishlistItem
 from .serializers import CartItemSerializer, WishlistItemSerializer

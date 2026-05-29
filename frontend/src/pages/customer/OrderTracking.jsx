@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { get } from '../../api/client'
+import { get, post, downloadFile } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
@@ -16,6 +16,14 @@ export default function OrderTracking() {
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [payment, setPayment] = useState(null)
+  const [paymentLoading, setPaymentLoading] = useState(true)
+  const [uploading, setUploading] = useState(false)
+  const [file, setFile] = useState(null)
+  const [notes, setNotes] = useState('')
+  const [uploadError, setUploadError] = useState('')
+  const [uploadSuccess, setUploadSuccess] = useState(false)
+  const [selectedMethod, setSelectedMethod] = useState('')
 
   useEffect(() => {
     get(`/orders/${id}/`)
@@ -23,26 +31,80 @@ export default function OrderTracking() {
         if (res.ok) setOrder(res.data)
         else if (res.status === 404) setNotFound(true)
       })
+      .catch(() => setNotFound(true))
       .finally(() => setLoading(false))
   }, [id])
 
+  useEffect(() => {
+    if (order?.id) {
+      get('/payments/')
+        .then(res => {
+          if (res.ok) {
+            const allPayments = res.data.results || res.data
+            const p = allPayments.find(pay => pay.order === order.id)
+            if (p) setPayment(p)
+          }
+        })
+        .catch(() => {})
+        .finally(() => setPaymentLoading(false))
+    } else {
+      setPaymentLoading(false)
+    }
+  }, [order?.id])
+
+  async function handleUpload(e) {
+    e.preventDefault()
+    if (!file) return setUploadError('Please select a file')
+    setUploading(true)
+    setUploadError('')
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('customer_notes', notes)
+      formData.append('chosen_method', selectedMethod)
+      const res = await post(`/payments/${payment.id}/upload_proof/`, formData)
+      if (res.ok) {
+        setUploadSuccess(true)
+        setPayment(prev => ({ ...prev, current_status: 'PROOF_UPLOADED' }))
+      } else {
+        const m = Object.values(res.data || {}).flat().join(', ')
+        setUploadError(m || 'Upload failed')
+      }
+    } catch (err) {
+      setUploadError('Upload failed. Please try again.')
+    }
+    setUploading(false)
+  }
+
+  function parseBankDetails(details) {
+    if (!details) return null
+    const map = {}
+    details.split('\n').forEach(line => {
+      const [key, ...rest] = line.split(':')
+      map[key.trim().toLowerCase()] = rest.join(':').trim()
+    })
+    return map.bank || map['account holder'] || map.account || map.ifsc ? map : null
+  }
+
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
-  if (notFound) return <div className="max-w-4xl mx-auto px-4 py-20"><EmptyState emoji="404" title="Order not found"><Link to="/orders"><Button variant="outline">Back to Orders</Button></Link></EmptyState></div>
+  if (notFound) return <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-20"><Card className="p-8 sm:p-12 bg-white/90 border-beige-200 shadow-card"><EmptyState emoji="404" title="Order not found"><Link to="/orders"><Button variant="outline">Back to Orders</Button></Link></EmptyState></Card></div>
 
   const currentStep = statusIndex(order.current_status)
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-8">
       <Link to="/orders" className="text-sm text-primary-600 hover:text-primary-700 mb-4 inline-block">&larr; Back to Orders</Link>
 
-      <div className="flex items-center justify-between mb-8">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Order #{order.id}</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Order #{order.order_number || order.id}</h1>
           <p className="text-sm text-gray-500 mt-1">Placed on {formatDateTime(order.created_at)}</p>
         </div>
         <Badge className={`text-sm px-3 py-1 ${getStatusColor(order.current_status)}`}>{order.current_status}</Badge>
       </div>
 
+      {/* Order Progress */}
       <Card className="p-6 mb-8">
         <h2 className="text-lg font-semibold mb-6">Order Status</h2>
         <div className="relative">
@@ -72,45 +134,225 @@ export default function OrderTracking() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card className="p-6">
-          <h2 className="text-lg font-semibold mb-4">Items</h2>
-          <div className="space-y-3">
-            {(order.items || []).map(item => (
-              <div key={item.id || item.product} className="flex justify-between text-sm">
-                <span className="text-gray-600">{item.product_name || `Product #${item.product}`} x{item.quantity}</span>
-                <span className="font-medium">{formatPrice(item.line_total || 0)}</span>
-              </div>
-            ))}
-          </div>
-          <hr className="my-3 border-gray-200" />
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-600">Total</span>
-            <span className="font-bold text-primary-600">{formatPrice(order.total_amount || order.total || 0)}</span>
-          </div>
-        </Card>
+      {/* Receipt Card */}
+      <Card className="p-6 mb-8">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-semibold text-gray-900">Order Receipt</h2>
+          <span className="text-xs text-gray-400">Receipt #{order.order_number || order.id}</span>
+        </div>
 
-        <Card className="p-6">
-          <h2 className="text-lg font-semibold mb-4">Shipping Address</h2>
-          <div className="text-sm text-gray-600 space-y-1">
-            {order.shipping_full_name && <p className="font-medium text-gray-900">{order.shipping_full_name}</p>}
-            {order.shipping_phone && <p>{order.shipping_phone}</p>}
-            <p>{order.shipping_address_line1}</p>
-            <p>{[order.shipping_city, order.shipping_state, order.shipping_postal_code].filter(Boolean).join(', ')}</p>
-            {order.shipping_country && <p>{order.shipping_country}</p>}
+        {/* Shipping Address + Payment Method */}
+        <div className="grid sm:grid-cols-2 gap-6 mb-6">
+          <div>
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Shipping Address</h3>
+            <div className="text-sm text-gray-700 space-y-0.5">
+              {order.shipping_full_name && <p className="font-medium">{order.shipping_full_name}</p>}
+              {order.shipping_phone && <p className="text-gray-400">{order.shipping_phone}</p>}
+              {order.shipping_address_line1 && <p>{order.shipping_address_line1}</p>}
+              {order.shipping_address_line2 && <p>{order.shipping_address_line2}</p>}
+              {(order.shipping_city || order.shipping_state || order.shipping_postal_code) && (
+                <p>{[order.shipping_city, order.shipping_state, order.shipping_postal_code].filter(Boolean).join(', ')}</p>
+              )}
+              {order.shipping_country && <p>{order.shipping_country}</p>}
+            </div>
           </div>
-          {order.payment_status && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Payment</span>
-                <Badge className={order.payment_status === 'PAID' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
-                  {order.payment_status}
-                </Badge>
+          <div>
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Payment Method</h3>
+            <div className="text-sm text-gray-700 space-y-1">
+              {payment?.chosen_method === 'qr_code' && payment?.qr_code_image && (
+                <div className="border-l-4 border-blue-500 pl-3 py-1">
+                  <p className="text-xs font-medium text-gray-800">QR Code</p>
+                  <img src={payment.qr_code_image} alt="QR" className="max-w-[80px] rounded mt-1 border border-gray-200" />
+                </div>
+              )}
+              {payment?.chosen_method === 'upi_id' && payment?.upi_id && (
+                <div className="border-l-4 border-green-500 pl-3 py-1">
+                  <p className="text-xs font-medium text-gray-800">UPI ID</p>
+                  <p className="text-sm font-mono text-gray-600">{payment.upi_id}</p>
+                </div>
+              )}
+              {payment?.chosen_method === 'bank_transfer' && payment?.payment_details && (() => {
+                try {
+                  const bd = {}
+                  payment.payment_details.split('\n').forEach(line => {
+                    const [k, ...rest] = line.split(':')
+                    bd[k.trim().toLowerCase()] = rest.join(':').trim()
+                  })
+                  return bd.bank || bd['account holder'] ? (
+                    <div className="border-l-4 border-purple-500 pl-3 py-1">
+                      <p className="text-xs font-medium text-gray-800">Bank Transfer</p>
+                      <div className="text-xs text-gray-500 space-y-0.5">
+                        {bd.bank && <p>Bank: {bd.bank}</p>}
+                        {bd['account holder'] && <p>A/c Holder: {bd['account holder']}</p>}
+                      </div>
+                    </div>
+                  ) : null
+                } catch(e) { return null }
+              })()}
+              {!payment?.chosen_method && (
+                <p className="text-gray-400 italic">Not selected yet</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <hr className="border-gray-200 mb-4" />
+
+        {/* Items */}
+        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Items</h3>
+        <div className="space-y-2 mb-4">
+          {(order.items || []).map((item, idx) => (
+            <div key={item.id || idx} className="flex items-center justify-between text-sm py-2 border-b border-gray-50 last:border-0">
+              <div className="flex-1 min-w-0">
+                <p className="text-gray-900 truncate">{item.product_name || `Product #${item.product}`}</p>
+                <p className="text-xs text-gray-400">Qty: {item.quantity} &times; {formatPrice(item.unit_price || item.price || item.line_total / item.quantity)}</p>
               </div>
+              <p className="font-medium text-gray-900 ml-4">{formatPrice(item.line_total || 0)}</p>
+            </div>
+          ))}
+        </div>
+
+        <hr className="border-gray-200 mb-4" />
+
+        {/* Totals */}
+        <div className="max-w-xs ml-auto space-y-1.5 text-sm">
+          <div className="flex justify-between text-gray-500">
+            <span>Subtotal</span>
+            <span>{formatPrice(order.subtotal || order.total_amount || 0)}</span>
+          </div>
+          <div className="flex justify-between text-gray-500">
+            <span>Shipping</span>
+            <span className="text-green-600 font-medium">FREE</span>
+          </div>
+          <div className="flex justify-between font-bold text-gray-900 text-base border-t border-gray-200 pt-2">
+            <span>Total</span>
+            <span className="text-primary-600">{formatPrice(order.total_amount || order.total || 0)}</span>
+          </div>
+        </div>
+      </Card>
+
+      {/* Payment Section */}
+      {payment && !paymentLoading && (
+        <Card className="p-6">
+          <h2 className="text-lg font-semibold mb-4">Payment</h2>
+
+          <div className="flex items-center gap-2 mb-4">
+            <span className="text-sm text-gray-500">Status:</span>
+            <Badge className={getStatusColor(payment.current_status)}>
+              {payment.current_status}
+            </Badge>
+          </div>
+
+          {/* Show payment methods + upload for pending/rejected payments */}
+          {(payment.current_status === 'INITIATED' || payment.current_status === 'REJECTED') && !uploadSuccess && (
+            <>
+              <p className="text-sm text-gray-500 mb-4">Choose any method below to pay, then upload the proof.</p>
+
+              <div className="space-y-4 mb-6">
+                {payment?.qr_code_image && (
+                  <div className="border-l-4 border-blue-500 bg-white rounded-xl shadow-sm p-5 flex items-start gap-5">
+                    <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 text-sm font-bold flex items-center justify-center shrink-0 mt-1">1</div>
+                    <div className="flex-1">
+                      <h3 className="text-base font-semibold text-gray-900 mb-2">Pay via QR Code</h3>
+                      <img src={payment.qr_code_image} alt="QR" className="max-w-[130px] rounded-lg shadow-sm border border-gray-100" />
+                      <p className="text-xs text-gray-400 mt-2">Open any UPI app and scan this QR code to pay.</p>
+                    </div>
+                  </div>
+                )}
+                {payment?.upi_id && (
+                  <div className="border-l-4 border-green-500 bg-white rounded-xl shadow-sm p-5 flex items-start gap-5">
+                    <div className="w-10 h-10 rounded-full bg-green-100 text-green-700 text-sm font-bold flex items-center justify-center shrink-0 mt-1">2</div>
+                    <div className="flex-1">
+                      <h3 className="text-base font-semibold text-gray-900 mb-2">Pay via UPI ID</h3>
+                      <div className="bg-gray-50 rounded-lg px-4 py-3 text-sm font-mono font-semibold text-gray-800 border border-gray-200 inline-block">
+                        {payment.upi_id}
+                      </div>
+                      <p className="text-xs text-gray-400 mt-2">Send payment directly to this UPI ID from any UPI app.</p>
+                    </div>
+                  </div>
+                )}
+                {parseBankDetails(payment?.payment_details) && (() => {
+                  const bd = parseBankDetails(payment.payment_details)
+                  return (
+                    <div className="border-l-4 border-purple-500 bg-white rounded-xl shadow-sm p-5 flex items-start gap-5">
+                      <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-700 text-sm font-bold flex items-center justify-center shrink-0 mt-1">3</div>
+                      <div className="flex-1">
+                        <h3 className="text-base font-semibold text-gray-900 mb-2">Pay via Bank Transfer</h3>
+                        <div className="text-xs space-y-1 text-gray-600 bg-gray-50 rounded-lg p-3 border border-gray-100">
+                          {bd.bank && <p><span className="text-gray-400">Bank:</span> {bd.bank}</p>}
+                          {bd['account holder'] && <p><span className="text-gray-400">A/c Holder:</span> {bd['account holder']}</p>}
+                          {bd.account && <p><span className="text-gray-400">A/c No:</span> {bd.account}</p>}
+                          {bd.ifsc && <p><span className="text-gray-400">IFSC:</span> {bd.ifsc}</p>}
+                        </div>
+                        <p className="text-xs text-gray-400 mt-2">NEFT / IMPS / RTGS transfer.</p>
+                      </div>
+                    </div>
+                  )
+                })()}
+              </div>
+
+              {payment.admin_remarks && payment.current_status === 'REJECTED' && (
+                <div className="mb-4 p-3 bg-red-50 rounded-lg text-sm text-red-700">
+                  Admin remarks: {payment.admin_remarks}
+                </div>
+              )}
+              <hr className="my-4 border-gray-200" />
+              <h3 className="text-sm font-medium text-gray-900 mb-3">Upload Payment Proof</h3>
+              <p className="text-xs text-gray-400 mb-3">Upload screenshot or transaction receipt after paying.</p>
+              <form onSubmit={handleUpload} className="space-y-4">
+                {uploadError && <div className="text-sm p-3 rounded-lg bg-red-50 text-red-600">{uploadError}</div>}
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Select Payment Method <span className="text-red-500">*</span></label>
+                  <select
+                    value={selectedMethod}
+                    onChange={e => setSelectedMethod(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                    required
+                  >
+                    <option value="">-- Choose a payment method --</option>
+                    {payment?.qr_code_image && <option value="qr_code">QR Code</option>}
+                    {payment?.upi_id && <option value="upi_id">UPI ID</option>}
+                    {payment?.payment_details && <option value="bank_transfer">Bank Transfer</option>}
+                  </select>
+                </div>
+                <input type="file" accept="image/*,.pdf" onChange={e => setFile(e.target.files[0])} className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100" />
+                <textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Notes (optional)" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent" />
+                <Button type="submit" disabled={uploading}>{uploading ? 'Uploading...' : 'Submit Proof'}</Button>
+              </form>
+            </>
+          )}
+
+          {uploadSuccess && (
+            <div className="p-4 bg-green-50 rounded-lg text-sm text-green-700">
+              ✅ Payment proof uploaded! Admin will verify it shortly.
+            </div>
+          )}
+
+          {payment.current_status === 'PROOF_UPLOADED' && !uploadSuccess && (
+            <div className="p-4 bg-yellow-50 rounded-lg text-sm text-yellow-700">
+              ⏳ Payment proof submitted. Waiting for admin verification.
+            </div>
+          )}
+
+          {payment.current_status === 'APPROVED' && (
+            <div>
+              <div className="p-4 bg-green-50 rounded-lg text-sm text-green-700">
+                ✅ Payment approved by admin.
+              </div>
+              <Button
+                onClick={() => downloadFile(`/payments/${payment.id}/download_receipt/`, `receipt_${order.order_number}.pdf`)}
+                className="mt-3"
+                size="sm"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Download Receipt
+              </Button>
             </div>
           )}
         </Card>
-      </div>
+      )}
     </div>
   )
 }

@@ -4,6 +4,7 @@ from . import views
 
 router = DefaultRouter()
 router.register('', views.PaymentViewSet)
+router.register('proofs', views.PaymentProofViewSet)
 
 urlpatterns = [
     path('', include(router.urls)),

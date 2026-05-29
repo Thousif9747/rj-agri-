@@ -15,7 +15,7 @@ class CategorySerializer(serializers.ModelSerializer):
             request = self.context.get('request')
             url = obj.image.url
             return request.build_absolute_uri(url) if request else url
-        return obj.image_url or ''
+        return ''
 
 
 class ProductImageSerializer(serializers.ModelSerializer):

@@ -9,6 +9,7 @@ const sidebarLinks = [
   { to: '/admin/products', label: 'Products', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4' },
   { to: '/admin/inventory', label: 'Inventory', icon: 'M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2m4-2v4m-3 4h6m-6 4h6m-6 4h6' },
   { to: '/admin/users', label: 'Users', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
+  { to: '/admin/payment-settings', label: 'Payment Settings', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
 ]
 
 export default function AdminLayout() {
@@ -17,8 +18,8 @@ export default function AdminLayout() {
   if (!user || user.role !== 'ADM') return <Navigate to="/" replace />
 
   return (
-    <div className="min-h-screen bg-cream flex">
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-200 ${mobileSidebar ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static lg:inset-auto`} style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(250,248,242,0.98) 100%)' }}>
+    <div className="h-screen overflow-hidden bg-cream flex">
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-200 overflow-y-auto ${mobileSidebar ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static lg:inset-auto`} style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(250,248,242,0.98) 100%)' }}>
         <div className="flex items-center justify-between h-16 px-4 border-b border-beige-200/80">
           <span className="text-lg font-bold text-primary-700">GNS Admin</span>
           <button className="lg:hidden p-1 text-gray-500 hover:text-eco-800" onClick={() => setMobileSidebar(false)}>
@@ -60,7 +61,7 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <header className="sticky top-0 z-30 glass h-16 flex items-center px-4 lg:px-6 border-b border-beige-200/80">
           <button className="lg:hidden p-2 mr-3 text-gray-600 hover:text-eco-800" onClick={() => setMobileSidebar(true)}>
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -72,7 +73,7 @@ export default function AdminLayout() {
             <span className="bg-primary-100 text-primary-700 text-xs font-medium px-2 py-0.5 rounded-full border border-primary-200">Admin</span>
           </div>
         </header>
-        <main className="p-4 lg:p-6">
+        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
           <Outlet />
         </main>
       </div>

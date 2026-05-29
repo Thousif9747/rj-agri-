@@ -8,6 +8,7 @@ from .models import Order, OrderItem, OrderStatusHistory
 from .serializers import OrderSerializer
 from apps.commerce.models import CartItem
 from apps.payments.models import Payment
+from apps.catalog.models import Product
 
 
 def generate_order_number():
@@ -23,11 +24,24 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = Order.objects.all().prefetch_related('items', 'status_history')
+
+        status_filter = self.request.query_params.get('status')
+        if status_filter:
+            qs = qs.filter(current_status=status_filter)
+
+        date_from = self.request.query_params.get('date_from')
+        if date_from:
+            qs = qs.filter(created_at__gte=date_from)
+        date_to = self.request.query_params.get('date_to')
+        if date_to:
+            qs = qs.filter(created_at__lte=date_to)
+
         if self.request.user.role == 'ADM':
-            status_filter = self.request.query_params.get('status')
-            if status_filter:
-                qs = qs.filter(current_status=status_filter)
+            customer = self.request.query_params.get('customer')
+            if customer:
+                qs = qs.filter(user__email__icontains=customer)
             return qs
+
         return qs.filter(user=self.request.user)
 
     def _resolve_shipping_address(self, request):
@@ -62,13 +76,21 @@ class OrderViewSet(viewsets.ModelViewSet):
         order_number = generate_order_number()
         addr = self._resolve_shipping_address(request)
 
+        profile = getattr(request.user, 'profile', None)
         order = Order.objects.create(
             user=request.user,
             order_number=order_number,
             current_status='PENDING',
             subtotal=subtotal,
             total_amount=total_amount,
-            **addr,
+            shipping_full_name=request.data.get('shipping_full_name', profile.full_name if profile else ''),
+            shipping_phone=request.data.get('shipping_phone', profile.phone if profile else ''),
+            shipping_address_line1=addr.get('shipping_address_line1', ''),
+            shipping_address_line2=addr.get('shipping_address_line2', ''),
+            shipping_city=addr.get('shipping_city', ''),
+            shipping_state=addr.get('shipping_state', ''),
+            shipping_postal_code=addr.get('shipping_postal_code', ''),
+            shipping_country=addr.get('shipping_country', 'India'),
         )
 
         for cart_item in cart_items:
@@ -89,12 +111,20 @@ class OrderViewSet(viewsets.ModelViewSet):
             remarks='Order placed',
         )
 
-        Payment.objects.create(
+        payment = Payment.objects.create(
             order=order,
             expected_amount=total_amount,
             qr_reference=f'QR-{uuid.uuid4().hex[:8].upper()}',
             expires_at=datetime.now(),
         )
+
+        # Snapshot current payment config into the order's payment record
+        config_payment = Payment.objects.filter(order__isnull=True).first()
+        if config_payment:
+            payment.qr_code_image = config_payment.qr_code_image
+            payment.upi_id = config_payment.upi_id
+            payment.payment_details = config_payment.payment_details
+            payment.save()
 
         cart_items.delete()
 
@@ -110,6 +140,19 @@ class OrderViewSet(viewsets.ModelViewSet):
 
         old_status = order.current_status
         order.current_status = new_status
+
+        # Reduce stock when order moves to PROCESSING (admin confirms the order)
+        if new_status == 'PROCESSING' and old_status != 'PROCESSING':
+            for item in order.items.all():
+                product = Product.objects.select_for_update().get(id=item.product_id)
+                if product.stock < item.quantity:
+                    return Response(
+                        {'detail': f'Insufficient stock for "{product.name}". Available: {product.stock}, required: {item.quantity}'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                product.stock -= item.quantity
+                product.save(update_fields=['stock'])
+
         order.save()
 
         OrderStatusHistory.objects.create(

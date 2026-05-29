@@ -19,6 +19,7 @@ import OrdersManagement from './pages/admin/OrdersManagement'
 import ProductsManagement from './pages/admin/ProductsManagement'
 import InventoryManagement from './pages/admin/InventoryManagement'
 import UsersManagement from './pages/admin/UsersManagement'
+import PaymentSettings from './pages/admin/PaymentSettings'
 
 function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth()
@@ -34,7 +35,6 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
-        <Route path="/products" element={<ProductListing />} />
         <Route path="/products/:slug" element={<ProductDetails />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
@@ -42,6 +42,7 @@ function AppRoutes() {
         <Route path="/orders/:id" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       </Route>
+      <Route path="/products" element={<ProductListing />} />
       <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
         <Route index element={<Dashboard />} />
         <Route path="categories" element={<CategoriesManagement />} />
@@ -49,6 +50,7 @@ function AppRoutes() {
         <Route path="products" element={<ProductsManagement />} />
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="users" element={<UsersManagement />} />
+        <Route path="payment-settings" element={<PaymentSettings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -3,7 +3,7 @@ import { SITE_NAME } from '../../utils/constants'
 export default function Footer() {
   return (
     <footer className="bg-white/80 text-gray-300 mt-auto border-t border-beige-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-14">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
           <div className="col-span-2 md:col-span-1">
             <h3 className="text-2xl font-display font-bold tracking-tight text-eco-800 mb-3">{SITE_NAME}</h3>

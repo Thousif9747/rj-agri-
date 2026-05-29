@@ -6,7 +6,6 @@ import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import Badge from '../../components/ui/Badge'
 import Modal from '../../components/ui/Modal'
-import Input from '../../components/ui/Input'
 import { formatDate } from '../../utils/formatters'
 
 export default function UsersManagement() {
@@ -34,6 +33,18 @@ export default function UsersManagement() {
     setSaving(false)
   }
 
+  function getUserName(user) {
+    return user.full_name || user.profile?.full_name || user.email || '-'
+  }
+
+  function getUserPhone(user) {
+    return user.phone || user.profile?.phone || '-'
+  }
+
+  function getJoinedDate(user) {
+    return user.date_joined || user.created_at
+  }
+
   if (loading) return <Spinner />
 
   return (
@@ -57,15 +68,15 @@ export default function UsersManagement() {
               <tbody>
                 {users.map(user => (
                   <tr key={user.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium">{user.full_name || '-'}</td>
+                    <td className="px-4 py-3 font-medium">{getUserName(user)}</td>
                     <td className="px-4 py-3 text-gray-600">{user.email}</td>
-                    <td className="px-4 py-3 text-gray-600">{user.phone || '-'}</td>
+                    <td className="px-4 py-3 text-gray-600">{getUserPhone(user)}</td>
                     <td className="px-4 py-3">
                       <Badge className={user.role === 'ADM' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800'}>
                         {user.role === 'ADM' ? 'Admin' : 'Customer'}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-gray-500">{formatDate(user.created_at)}</td>
+                    <td className="px-4 py-3 text-gray-500">{formatDate(getJoinedDate(user))}</td>
                     <td className="px-4 py-3">
                       <Button size="sm" variant="outline" onClick={() => setSelected(user)}>Manage</Button>
                     </td>
@@ -79,7 +90,7 @@ export default function UsersManagement() {
         <EmptyState emoji="👥" title="No users found" />
       )}
 
-      <Modal isOpen={!!selected} onClose={() => setSelected(null)} title={`User: ${selected?.full_name || selected?.email}`}>
+      <Modal isOpen={!!selected} onClose={() => setSelected(null)} title={`User: ${selected ? getUserName(selected) : 'User'}`}>
         {selected && (
           <div className="space-y-4">
             <div className="flex justify-between text-sm">
@@ -88,7 +99,11 @@ export default function UsersManagement() {
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-500">Phone</span>
-              <span className="font-medium">{selected.phone || '-'}</span>
+              <span className="font-medium">{getUserPhone(selected)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-gray-500">Full name</span>
+              <span className="font-medium">{getUserName(selected)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-500">Role</span>
