@@ -34,6 +34,9 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
-    list_display = ['user', 'full_name', 'phone', 'city', 'country']
+    list_display = ['user', 'full_name', 'phone', 'address_count']
     search_fields = ['full_name', 'phone', 'user__email']
-    list_filter = ['country']
+
+    def address_count(self, obj):
+        return len(obj.addresses or [])
+    address_count.short_description = 'Addresses'

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '../../context/AuthContext'
@@ -10,11 +10,23 @@ export default function Navbar() {
   const { totalItems } = useCart()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const accountRef = useRef(null)
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50)
     window.addEventListener('scroll', handleScroll)
     return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  useEffect(() => {
+    function handleClick(e) {
+      if (accountRef.current && !accountRef.current.contains(e.target)) {
+        setAccountOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
   return (
@@ -40,28 +52,52 @@ export default function Navbar() {
           ))}
         </div>
 
-        <div className="flex items-center gap-4">
-          <NavLink to="/cart" className="relative text-gray-600 hover:text-primary-500 transition-colors">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="9" cy="21" r="1" />
-              <circle cx="20" cy="21" r="1" />
-              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-            </svg>
-            {totalItems > 0 && (
-              <span className="absolute -top-2 -right-2 bg-primary-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full font-semibold">
-                {totalItems > 99 ? '99+' : totalItems}
-              </span>
-            )}
+        <div className="flex items-center gap-5">
+          <NavLink to="/cart" className="flex items-center gap-1.5 text-gray-600 hover:text-primary-500 transition-colors">
+            <span className="relative">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+              {totalItems > 0 && (
+                <span className="absolute -top-2 -right-2 bg-primary-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full font-semibold">
+                  {totalItems > 99 ? '99+' : totalItems}
+                </span>
+              )}
+            </span>
+            <span className="text-sm font-medium hidden sm:inline">Cart</span>
           </NavLink>
 
           {user ? (
-            <div className="hidden md:flex items-center gap-3">
-              <Link to="/profile" className="text-sm font-medium text-gray-700 hover:text-primary-500 transition-colors">
-                {user.full_name || user.email}
-              </Link>
-              <button onClick={logout} className="text-sm text-gray-500 hover:text-red-600 transition-colors">
-                Logout
+            <div className="relative" ref={accountRef}>
+              <button
+                onClick={() => setAccountOpen(!accountOpen)}
+                className="flex items-center justify-center w-9 h-9 rounded-full border border-beige-300 text-gray-600 hover:text-primary-600 hover:border-primary-300 transition-colors"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
               </button>
+              {accountOpen && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-lg border border-beige-200 py-2 z-50">
+                  <Link
+                    to="/profile"
+                    onClick={() => setAccountOpen(false)}
+                    className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-beige-50 transition-colors"
+                  >
+                    View Profile
+                  </Link>
+                  <hr className="my-1 border-beige-200" />
+                  <button
+                    onClick={() => { logout(); setAccountOpen(false) }}
+                    className="block w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <Link
@@ -111,10 +147,10 @@ export default function Navbar() {
               {user ? (
                 <>
                   <Link to="/profile" onClick={() => setMobileOpen(false)} className="block px-3 py-2 text-sm text-gray-700 hover:bg-beige-50 rounded-xl">
-                    {user.full_name || user.email}
+                    View Profile
                   </Link>
                   <button onClick={() => { logout(); setMobileOpen(false) }} className="block w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-xl">
-                    Logout
+                    Sign Out
                   </button>
                 </>
               ) : (

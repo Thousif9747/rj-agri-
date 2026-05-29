@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { get } from '../../api/client'
+import { get, extractList } from '../../api/client'
 import { useCart } from '../../context/CartContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -30,7 +30,7 @@ export default function ProductDetails() {
           if (res.data.category) {
             get('/catalog/products/', { category: typeof res.data.category === 'object' ? res.data.category.slug : res.data.category, page_size: 5 })
               .then(r => {
-                if (r.ok) setRelated((r.data.results || r.data).filter(p => p.slug !== slug).slice(0, 4))
+                if (r.ok) setRelated(extractList(r.data).filter(p => p.slug !== slug).slice(0, 4))
               })
           }
         } else if (res.status === 404) setNotFound(true)

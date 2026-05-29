@@ -39,6 +39,11 @@ async function request(endpoint, options = {}) {
   }
 }
 
+export function extractList(data) {
+  if (Array.isArray(data)) return data
+  return data?.results ?? []
+}
+
 export function get(endpoint, params) {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request(`/api${endpoint}${qs}`)

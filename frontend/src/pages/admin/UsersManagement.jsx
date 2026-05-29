@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { get, patch } from '../../api/client'
+import { get, patch, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
@@ -18,7 +18,7 @@ export default function UsersManagement() {
   useEffect(() => {
     get('/auth/users/')
       .then(res => {
-        if (res.ok) setUsers(res.data.results || res.data)
+        if (res.ok) setUsers(extractList(res.data))
       })
       .finally(() => setLoading(false))
   }, [])

@@ -4,11 +4,45 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .models import User, UserProfile
 
 
+def validate_address(value):
+    if not isinstance(value, dict):
+        raise serializers.ValidationError('Address must be an object.')
+    required = ['address_line1', 'city', 'state', 'postal_code']
+    for field in required:
+        if not value.get(field):
+            raise serializers.ValidationError(f'{field} is required.')
+    return value
+
+
+class AddressSerializer(serializers.Serializer):
+    id = serializers.UUIDField(read_only=True)
+    address = serializers.CharField(max_length=255)
+    city = serializers.CharField(max_length=100)
+    state = serializers.CharField(max_length=100)
+    postal_code = serializers.CharField(max_length=20)
+    country = serializers.CharField(max_length=100, default='India')
+    is_primary = serializers.BooleanField(default=False)
+
+    def validate(self, attrs):
+        if not attrs.get('country'):
+            attrs['country'] = 'India'
+        return attrs
+
+
 class UserProfileSerializer(serializers.ModelSerializer):
+    avatar_url = serializers.SerializerMethodField()
+
     class Meta:
         model = UserProfile
-        fields = ['full_name', 'phone', 'address_line1', 'address_line2',
-                  'city', 'state', 'postal_code', 'country']
+        fields = ['full_name', 'phone', 'avatar', 'avatar_url', 'addresses']
+        extra_kwargs = { 'avatar': { 'write_only': True } }
+
+    def get_avatar_url(self, obj):
+        if obj.avatar:
+            request = self.context.get('request')
+            url = obj.avatar.url
+            return request.build_absolute_uri(url) if request else url
+        return ''
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -84,10 +118,19 @@ class LoginSerializer(serializers.Serializer):
 
 
 class ProfileSerializer(serializers.ModelSerializer):
+    avatar_url = serializers.SerializerMethodField()
+
     class Meta:
         model = UserProfile
-        fields = ['full_name', 'phone', 'address_line1', 'address_line2',
-                  'city', 'state', 'postal_code', 'country']
+        fields = ['full_name', 'phone', 'avatar', 'avatar_url', 'addresses']
+        extra_kwargs = { 'avatar': { 'write_only': True } }
+
+    def get_avatar_url(self, obj):
+        if obj.avatar:
+            request = self.context.get('request')
+            url = obj.avatar.url
+            return request.build_absolute_uri(url) if request else url
+        return ''
 
 
 class AdminUserSerializer(serializers.ModelSerializer):

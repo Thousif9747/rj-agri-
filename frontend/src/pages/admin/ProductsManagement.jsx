@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { get, post, patch } from '../../api/client'
+import { get, post, patch, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -44,8 +44,8 @@ export default function ProductsManagement() {
   useEffect(() => {
     Promise.all([get('/catalog/products/', { all: 1 }), get('/catalog/categories/')])
       .then(([productsRes, categoriesRes]) => {
-        if (productsRes.ok) setProducts(productsRes.data.results || productsRes.data)
-        if (categoriesRes.ok) setCategories(categoriesRes.data.results || categoriesRes.data)
+        if (productsRes.ok) setProducts(extractList(productsRes.data))
+        if (categoriesRes.ok) setCategories(extractList(categoriesRes.data))
       })
       .finally(() => setLoading(false))
   }, [])
@@ -113,7 +113,7 @@ export default function ProductsManagement() {
     }
     if (res.ok) {
       get('/catalog/products/', { all: 1 }).then(r => {
-        if (r.ok) setProducts(r.data.results || r.data)
+        if (r.ok) setProducts(extractList(r.data))
       })
       setModalOpen(false)
     }

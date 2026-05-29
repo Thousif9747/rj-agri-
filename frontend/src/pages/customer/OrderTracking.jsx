@@ -29,7 +29,7 @@ export default function OrderTracking() {
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
   if (notFound) return <div className="max-w-4xl mx-auto px-4 py-20"><EmptyState emoji="404" title="Order not found"><Link to="/orders"><Button variant="outline">Back to Orders</Button></Link></EmptyState></div>
 
-  const currentStep = statusIndex(order.status)
+  const currentStep = statusIndex(order.current_status)
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -40,7 +40,7 @@ export default function OrderTracking() {
           <h1 className="text-2xl font-bold text-gray-900">Order #{order.id}</h1>
           <p className="text-sm text-gray-500 mt-1">Placed on {formatDateTime(order.created_at)}</p>
         </div>
-        <Badge className={`text-sm px-3 py-1 ${getStatusColor(order.status)}`}>{order.status}</Badge>
+        <Badge className={`text-sm px-3 py-1 ${getStatusColor(order.current_status)}`}>{order.current_status}</Badge>
       </div>
 
       <Card className="p-6 mb-8">
@@ -92,9 +92,13 @@ export default function OrderTracking() {
 
         <Card className="p-6">
           <h2 className="text-lg font-semibold mb-4">Shipping Address</h2>
-          <p className="text-sm text-gray-600 whitespace-pre-line">
-            {order.shipping_address || 'Address not available'}
-          </p>
+          <div className="text-sm text-gray-600 space-y-1">
+            {order.shipping_full_name && <p className="font-medium text-gray-900">{order.shipping_full_name}</p>}
+            {order.shipping_phone && <p>{order.shipping_phone}</p>}
+            <p>{order.shipping_address_line1}</p>
+            <p>{[order.shipping_city, order.shipping_state, order.shipping_postal_code].filter(Boolean).join(', ')}</p>
+            {order.shipping_country && <p>{order.shipping_country}</p>}
+          </div>
           {order.payment_status && (
             <div className="mt-4 pt-4 border-t border-gray-200">
               <div className="flex justify-between text-sm">

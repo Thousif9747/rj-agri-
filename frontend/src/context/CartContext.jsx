@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { useAuth } from './AuthContext'
-import { get, post, del } from '../api/client'
+import { get, post, del, extractList } from '../api/client'
 
 const CartContext = createContext(null)
 
@@ -13,7 +13,7 @@ export function CartProvider({ children }) {
     if (!user) { setItems([]); return }
     setLoading(true)
     const res = await get('/commerce/cart-items/')
-    if (res.ok) setItems(res.data.results || res.data)
+    if (res.ok) setItems(extractList(res.data))
     setLoading(false)
   }, [user])
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { get } from '../../api/client'
+import { get, extractList } from '../../api/client'
 import { useCart } from '../../context/CartContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -31,7 +31,7 @@ export default function ProductListing() {
 
   useEffect(() => {
     get('/catalog/categories/').then(res => {
-      if (res.ok) setCategories(res.data.results || res.data)
+      if (res.ok) setCategories(extractList(res.data))
     })
   }, [])
 
@@ -42,7 +42,7 @@ export default function ProductListing() {
     if (search) params.search = search
     get('/catalog/products/', params)
       .then(res => {
-        if (res.ok) setProducts(res.data.results || res.data)
+        if (res.ok) setProducts(extractList(res.data))
         else setProducts([])
       })
       .finally(() => setLoading(false))

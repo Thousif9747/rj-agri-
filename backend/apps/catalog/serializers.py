@@ -3,9 +3,19 @@ from .models import Category, Product, ProductImage, Offer
 
 
 class CategorySerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+
     class Meta:
         model = Category
         fields = '__all__'
+        extra_kwargs = { 'image': { 'write_only': True } }
+
+    def get_image_url(self, obj):
+        if obj.image:
+            request = self.context.get('request')
+            url = obj.image.url
+            return request.build_absolute_uri(url) if request else url
+        return obj.image_url or ''
 
 
 class ProductImageSerializer(serializers.ModelSerializer):
