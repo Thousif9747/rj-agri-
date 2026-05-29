@@ -16,6 +16,7 @@ LOCAL_APPS = [
     'apps.orders',
     'apps.payments',
     'apps.refunds',
+    'apps.notifications',
 ]
 
 THIRD_PARTY_APPS = [

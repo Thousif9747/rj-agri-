@@ -132,6 +132,7 @@ class OrderViewSet(viewsets.ModelViewSet):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['patch'])
+    @transaction.atomic
     def update_status(self, request, pk=None):
         order = self.get_object()
         new_status = request.data.get('status')

@@ -132,6 +132,61 @@ export default function OrderTracking() {
             })}
           </div>
         </div>
+
+        {/* Status Timeline with Dates */}
+        {(order.status_history || []).length > 0 && (
+          <div className="mt-8 border-t border-beige-200 pt-6">
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">Timeline</h3>
+            <div className="space-y-0">
+              {order.status_history.map((entry, idx) => {
+                const isLast = idx === order.status_history.length - 1
+                const label = entry.to_status
+                  ? entry.to_status.charAt(0) + entry.to_status.slice(1).toLowerCase().replace(/_/g, ' ')
+                  : 'Status Update'
+                return (
+                  <div key={entry.id || idx} className="relative flex gap-4 pb-5">
+                    {/* Vertical line */}
+                    {!isLast && (
+                      <div className="absolute left-[11px] top-5 bottom-0 w-0.5 bg-beige-200" />
+                    )}
+                    {/* Dot */}
+                    <div className={`relative z-10 shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${
+                      entry.to_status === 'DELIVERED' ? 'bg-green-500' :
+                      entry.to_status === 'SHIPPED' ? 'bg-blue-500' :
+                      entry.to_status === 'PROCESSING' ? 'bg-orange-400' :
+                      entry.to_status === 'CANCELLED' ? 'bg-red-500' :
+                      entry.to_status === 'PAYMENT_REJECTED' ? 'bg-red-400' :
+                      entry.to_status === 'PAYMENT_APPROVED' ? 'bg-emerald-500' :
+                      'bg-primary-500'
+                    }`}>
+                      {entry.to_status === 'DELIVERED' || entry.to_status === 'CANCELLED' ? (
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      ) : entry.to_status === 'SHIPPED' ? (
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" />
+                        </svg>
+                      ) : (
+                        <div className="w-2 h-2 bg-white rounded-full" />
+                      )}
+                    </div>
+                    {/* Content */}
+                    <div className="flex-1 min-w-0 pt-0.5">
+                      <p className="text-sm font-semibold text-gray-800">{label}</p>
+                      {entry.remarks && (
+                        <p className="text-xs text-gray-500 mt-0.5">{entry.remarks}</p>
+                      )}
+                      <p className="text-[11px] text-gray-400 mt-1">
+                        {formatDateTime(entry.created_at)}
+                      </p>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* Receipt Card */}
