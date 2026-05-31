@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from .models import Order, OrderItem, OrderStatusHistory
 from .serializers import OrderSerializer
 from apps.commerce.models import CartItem
+from apps.commerce.utils import get_best_offer
 from apps.payments.models import Payment
 from apps.catalog.models import Product
 
@@ -72,7 +73,27 @@ class OrderViewSet(viewsets.ModelViewSet):
             return Response({'detail': 'Cart is empty'}, status=status.HTTP_400_BAD_REQUEST)
 
         subtotal = sum(item.product.base_price * item.quantity for item in cart_items)
-        total_amount = subtotal
+        total_discount = 0
+        order_items_data = []
+
+        for cart_item in cart_items:
+            offer, per_unit_discount = get_best_offer(cart_item.product)
+            discounted_unit = float(cart_item.product.base_price) - per_unit_discount
+            if discounted_unit < 0:
+                discounted_unit = 0
+            item_discount = round(per_unit_discount * cart_item.quantity, 2)
+            total_discount += item_discount
+            order_items_data.append({
+                'cart_item': cart_item,
+                'offer': offer,
+                'unit_price': round(discounted_unit, 2),
+                'line_total': round(discounted_unit * cart_item.quantity, 2),
+                'discount_amount': item_discount,
+            })
+
+        total_amount = subtotal - total_discount
+        if total_amount < 0:
+            total_amount = 0
         order_number = generate_order_number()
         addr = self._resolve_shipping_address(request)
 
@@ -82,6 +103,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             order_number=order_number,
             current_status='PENDING',
             subtotal=subtotal,
+            discount_amount=total_discount,
             total_amount=total_amount,
             shipping_full_name=request.data.get('shipping_full_name', profile.full_name if profile else ''),
             shipping_phone=request.data.get('shipping_phone', profile.phone if profile else ''),
@@ -93,15 +115,18 @@ class OrderViewSet(viewsets.ModelViewSet):
             shipping_country=addr.get('shipping_country', 'India'),
         )
 
-        for cart_item in cart_items:
+        for data in order_items_data:
             OrderItem.objects.create(
                 order=order,
-                product_id=cart_item.product_id,
-                product_name=cart_item.product.name,
-                product_slug=cart_item.product.slug,
-                unit_price=cart_item.product.base_price,
-                quantity=cart_item.quantity,
-                line_total=cart_item.product.base_price * cart_item.quantity,
+                product_id=data['cart_item'].product_id,
+                product_name=data['cart_item'].product.name,
+                product_slug=data['cart_item'].product.slug,
+                unit_price=data['unit_price'],
+                quantity=data['cart_item'].quantity,
+                line_total=data['line_total'],
+                applied_offer_id=data['offer'].id if data['offer'] else None,
+                applied_offer_name=data['offer'].name if data['offer'] else '',
+                discount_amount=data['discount_amount'],
             )
 
         OrderStatusHistory.objects.create(

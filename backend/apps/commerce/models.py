@@ -8,6 +8,7 @@ class CartItem(models.Model):
     product = models.ForeignKey('catalog.Product', on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = 'commerce_cartitem'
@@ -19,6 +20,7 @@ class WishlistItem(models.Model):
     user = models.ForeignKey('accounts.User', on_delete=models.CASCADE, related_name='wishlist_items')
     product = models.ForeignKey('catalog.Product', on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = 'commerce_wishlistitem'

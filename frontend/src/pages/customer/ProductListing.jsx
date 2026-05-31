@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, NavLink, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { get, extractList } from '../../api/client'
+import { get, post, del, extractList } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 import Card from '../../components/ui/Card'
@@ -10,7 +10,6 @@ import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import { formatPrice } from '../../utils/formatters'
-import { NAV_LINKS } from '../../utils/constants'
 
 const sortOptions = [
   { label: 'Newest', value: 'created_at' },
@@ -21,12 +20,40 @@ const sortOptions = [
 
 export default function ProductListing() {
   const { user } = useAuth()
-  const { addItem, totalItems } = useCart()
+  const { addItem } = useCart()
   const [searchParams, setSearchParams] = useSearchParams()
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [adding, setAdding] = useState(null)
+  const [wishlist, setWishlist] = useState(new Set())
+
+  useEffect(() => {
+    if (user) {
+      get('/commerce/wishlist-items/').then(res => {
+        if (res.ok) {
+          const items = extractList(res.data)
+          setWishlist(new Set(items.map(i => i.product)))
+        }
+      })
+    }
+  }, [user])
+
+  async function toggleWishlist(productId) {
+    if (!user) return
+    const liked = wishlist.has(productId)
+    if (liked) {
+      const items = await get('/commerce/wishlist-items/')
+      if (items.ok) {
+        const found = extractList(items.data).find(i => i.product === productId)
+        if (found) await del(`/commerce/wishlist-items/${found.id}/`)
+      }
+      setWishlist(prev => { const n = new Set(prev); n.delete(productId); return n })
+    } else {
+      await post('/commerce/wishlist-items/', { product: productId })
+      setWishlist(prev => new Set(prev).add(productId))
+    }
+  }
 
   const category = searchParams.get('category') || ''
   const ordering = searchParams.get('ordering') || 'created_at'
@@ -68,43 +95,7 @@ export default function ProductListing() {
   const filteredCount = useMemo(() => products.length, [products])
 
   return (
-    <div className="h-screen overflow-hidden bg-cream flex flex-col">
-      <header className="h-16 shrink-0 border-b border-beige-200 bg-white/95 backdrop-blur flex items-center justify-between px-4 lg:px-6">
-        <Link to="/" className="font-display text-xl font-bold text-primary-700 tracking-tight">
-          GNS
-        </Link>
-        <div className="hidden md:flex items-center gap-8">
-          {NAV_LINKS.map(link => (
-            <NavLink
-              key={link.path}
-              to={link.path}
-              className={({ isActive }) =>
-                `text-sm font-medium transition-colors ${isActive ? 'text-primary-600' : 'text-gray-600 hover:text-primary-500'}`
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
-        </div>
-        <div className="flex items-center gap-4">
-          <Link to="/cart" className="relative text-gray-600 hover:text-primary-500 transition-colors">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="9" cy="21" r="1" />
-              <circle cx="20" cy="21" r="1" />
-              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-            </svg>
-            {totalItems > 0 && (
-              <span className="absolute -top-2 -right-2 bg-primary-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full font-semibold">
-                {totalItems > 99 ? '99+' : totalItems}
-              </span>
-            )}
-          </Link>
-          <span className="hidden sm:inline text-sm text-eco-800">{user?.full_name || user?.email || 'Guest'}</span>
-          <Badge variant="eco">{user?.role === 'ADM' ? 'Admin' : 'Customer'}</Badge>
-        </div>
-      </header>
-
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+    <div className="flex flex-1 min-h-0 overflow-hidden bg-cream">
         <aside className="w-72 shrink-0 border-r border-beige-200 bg-gradient-to-b from-white to-beige-50 overflow-y-auto">
           <div className="px-5 py-6 border-b border-beige-200/80">
             <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Collections</p>
@@ -194,9 +185,29 @@ export default function ProductListing() {
                       exit={{ opacity: 0, scale: 0.95 }}
                       transition={{ delay: i * 0.03 }}
                     >
-                      <Card hover className="overflow-hidden h-full flex flex-col group">
+                      <Card hover className={`overflow-hidden h-full flex flex-col group ${!product.is_available ? 'opacity-60 grayscale' : ''}`}>
                         <Link to={`/products/${product.slug}`}>
-                          <div className="aspect-square bg-beige-100 overflow-hidden">
+                          <div className="aspect-square bg-beige-100 overflow-hidden relative">
+                            {product.offer_info?.badge_label && (
+                              <span className="absolute top-2 left-2 z-10 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-500 text-white shadow-md">
+                                {product.offer_info.badge_label}
+                              </span>
+                            )}
+                            {!product.is_available && (
+                              <span className="absolute top-2 left-2 z-10 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-gray-700 text-white shadow-md">
+                                Not Available
+                              </span>
+                            )}
+                            {user && (
+                              <button
+                                onClick={e => { e.preventDefault(); toggleWishlist(product.id) }}
+                                className="absolute top-2 right-2 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-white/80 hover:bg-white shadow-sm transition-colors"
+                              >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill={wishlist.has(product.id) ? '#ef4444' : 'none'} stroke={wishlist.has(product.id) ? '#ef4444' : '#6b7280'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                                </svg>
+                              </button>
+                            )}
                             <img
                               src={product.image_url || `https://placehold.co/300x300/f1f5f9/64748b?text=${product.name?.charAt(0)}`}
                               alt={product.name}
@@ -215,18 +226,40 @@ export default function ProductListing() {
                               {product.name}
                             </h3>
                           </Link>
-                          <p className="mt-1 text-lg font-bold text-primary-600">
-                            {product.base_price ? formatPrice(product.base_price) : 'Price on request'}
-                          </p>
+                          {product.offer_info ? (
+                            <div className="mt-1">
+                              <p className="text-lg font-bold text-primary-600">
+                                {formatPrice(product.offer_info.discounted_price)}
+                              </p>
+                              <p className="text-sm text-gray-400 line-through">
+                                {formatPrice(product.base_price)}
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="mt-1 text-lg font-bold text-primary-600">
+                              {product.base_price ? formatPrice(product.base_price) : 'Price on request'}
+                            </p>
+                          )}
                           <div className="mt-auto pt-3">
-                            <Button
-                              size="sm"
-                              className="w-full rounded-full"
-                              onClick={() => handleAdd(product)}
-                              disabled={adding === product.id}
-                            >
-                              {adding === product.id ? 'Adding...' : 'Add to Cart'}
-                            </Button>
+                            {product.is_available ? (
+                              <Button
+                                size="sm"
+                                className="w-full rounded-full"
+                                onClick={() => handleAdd(product)}
+                                disabled={adding === product.id}
+                              >
+                                {adding === product.id ? 'Adding...' : 'Add to Cart'}
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                className="w-full rounded-full"
+                                disabled
+                                variant="ghost"
+                              >
+                                Unavailable
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </Card>
@@ -248,6 +281,5 @@ export default function ProductListing() {
           </div>
         </main>
       </div>
-    </div>
   )
 }

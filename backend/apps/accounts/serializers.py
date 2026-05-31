@@ -34,7 +34,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserProfile
-        fields = ['full_name', 'phone', 'avatar', 'avatar_url', 'addresses']
+        fields = ['full_name', 'phone', 'gender', 'date_of_birth', 'avatar', 'avatar_url', 'addresses']
         extra_kwargs = { 'avatar': { 'write_only': True } }
 
     def get_avatar_url(self, obj):
@@ -122,7 +122,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserProfile
-        fields = ['full_name', 'phone', 'avatar', 'avatar_url', 'addresses']
+        fields = ['full_name', 'phone', 'gender', 'date_of_birth', 'avatar', 'avatar_url', 'addresses']
         extra_kwargs = { 'avatar': { 'write_only': True } }
 
     def get_avatar_url(self, obj):

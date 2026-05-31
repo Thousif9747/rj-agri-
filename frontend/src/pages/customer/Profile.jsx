@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuth } from '../../context/AuthContext'
-import { get, post, patch, del } from '../../api/client'
+import { get, post, patch, del, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Modal from '../../components/ui/Modal'
+import { formatPrice } from '../../utils/formatters'
 
 const emptyAddress = {
   address: '',
@@ -16,7 +18,7 @@ export default function Profile() {
   const { user, fetchProfile } = useAuth()
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({
-    full_name: '', phone: '', address_line1: '', address_line2: '',
+    full_name: '', phone: '', gender: '', date_of_birth: '', address_line1: '', address_line2: '',
     city: '', state: '', postal_code: '', country: '',
   })
   const [saving, setSaving] = useState(false)
@@ -28,7 +30,22 @@ export default function Profile() {
   const [addressForm, setAddressForm] = useState({ ...emptyAddress })
   const [savingAddress, setSavingAddress] = useState(false)
 
+  const [wishlistItems, setWishlistItems] = useState([])
+  const [wishlistLoading, setWishlistLoading] = useState(true)
+
   useEffect(() => { refreshAddresses() }, [])
+
+  useEffect(() => {
+    get('/commerce/wishlist-items/').then(res => {
+      if (res.ok) setWishlistItems(extractList(res.data))
+      setWishlistLoading(false)
+    })
+  }, [])
+
+  async function removeWishlist(id) {
+    await del(`/commerce/wishlist-items/${id}/`)
+    setWishlistItems(prev => prev.filter(i => i.id !== id))
+  }
 
   async function refreshAddresses() {
     const res = await get('/auth/addresses/')
@@ -39,6 +56,8 @@ export default function Profile() {
     setForm({
       full_name: user?.full_name || '',
       phone: user?.phone || '',
+      gender: user?.gender || '',
+      date_of_birth: user?.date_of_birth ? user.date_of_birth.slice(0, 10) : '',
       address_line1: user?.address_line1 || '',
       address_line2: user?.address_line2 || '',
       city: user?.city || '',
@@ -159,6 +178,22 @@ export default function Profile() {
               <Input label="Full Name" value={form.full_name} onChange={e => setForm({ ...form, full_name: e.target.value })} />
               <Input label="Email" value={user.email} disabled />
               <Input label="Phone" type="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="block text-sm font-medium text-eco-800">Gender</label>
+                  <select
+                    value={form.gender}
+                    onChange={e => setForm({ ...form, gender: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl border border-beige-300 bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  >
+                    <option value="">-- Select --</option>
+                    <option value="M">Male</option>
+                    <option value="F">Female</option>
+                    <option value="O">Other</option>
+                  </select>
+                </div>
+                <Input label="Date of Birth" type="date" value={form.date_of_birth} onChange={e => setForm({ ...form, date_of_birth: e.target.value })} />
+              </div>
 
               <hr className="border-gray-200" />
 
@@ -258,9 +293,15 @@ export default function Profile() {
                   <p className="text-xs text-gray-500">Phone</p>
                   <p className="text-sm font-medium text-gray-900">{user.phone || 'Not provided'}</p>
                 </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                 <div>
-                  <p className="text-xs text-gray-500">Role</p>
-                  <p className="text-sm font-medium text-gray-900">{user.role === 'ADM' ? 'Admin' : 'Customer'}</p>
+                  <p className="text-xs text-gray-500">Gender</p>
+                  <p className="text-sm font-medium text-gray-900">{user?.gender ? ({ M: 'Male', F: 'Female', O: 'Other' })[user.gender] : 'Not provided'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Date of Birth</p>
+                  <p className="text-sm font-medium text-gray-900">{user?.date_of_birth ? new Date(user.date_of_birth).toLocaleDateString('en-IN') : 'Not provided'}</p>
                 </div>
               </div>
 
@@ -320,6 +361,60 @@ export default function Profile() {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-6 mt-6">
+          <h3 className="text-sm font-semibold text-gray-800 uppercase tracking-wide mb-4">My Wishlist</h3>
+          {wishlistLoading ? (
+            <p className="text-sm text-gray-400">Loading...</p>
+          ) : wishlistItems.length === 0 ? (
+            <div className="text-center py-6">
+              <div className="w-12 h-12 mx-auto rounded-full bg-beige-100 flex items-center justify-center mb-3">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-400">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
+              </div>
+              <p className="text-sm text-gray-500">No items in your wishlist.</p>
+              <Link to="/products" className="mt-2 inline-block text-sm font-medium text-primary-600 hover:text-primary-700 underline">Browse Products</Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {wishlistItems.map(item => (
+                <div key={item.id} className="group relative rounded-xl border border-beige-200 bg-white overflow-hidden hover:shadow-sm transition-shadow">
+                  <Link to={`/products/${item.product_slug}`}>
+                    <div className="aspect-square bg-beige-100 overflow-hidden">
+                      <img
+                        src={item.product_image || `https://placehold.co/300x300/f1f5f9/64748b?text=${(item.product_name || 'P')?.charAt(0)}`}
+                        alt={item.product_name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                  </Link>
+                  <button
+                    onClick={() => removeWishlist(item.id)}
+                    className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-full bg-white/80 hover:bg-white shadow-sm transition-colors"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#ef4444" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                    </svg>
+                  </button>
+                  <div className="p-3">
+                    <Link to={`/products/${item.product_slug}`}>
+                      <p className="text-sm font-medium text-gray-900 truncate">{item.product_name}</p>
+                    </Link>
+                    {item.offer_info ? (
+                      <div className="mt-1">
+                        <p className="text-sm font-bold text-primary-600">{formatPrice(item.offer_info.discounted_price)}</p>
+                        <p className="text-xs text-gray-400 line-through">{formatPrice(item.product_price)}</p>
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-sm font-bold text-primary-600">{formatPrice(item.product_price)}</p>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </Card>
