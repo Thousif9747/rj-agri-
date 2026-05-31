@@ -170,13 +170,13 @@ export default function CategoriesManagement() {
                 const file = e.target.files?.[0]
                 if (file) {
                   setForm({ ...form, image: file })
-                  setImagePreview(URL.createObjectURL(file))
+                  setPreview(URL.createObjectURL(file))
                 }
               }}
               className="w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
             />
-            {imagePreview && (
-              <img src={imagePreview} alt="Preview" className="mt-2 h-24 w-24 rounded-xl object-cover border border-beige-200" />
+            {preview && (
+              <img src={preview} alt="Preview" className="mt-2 h-24 w-24 rounded-xl object-cover border border-beige-200" />
             )}
           </div>
           <div className="md:col-span-2">

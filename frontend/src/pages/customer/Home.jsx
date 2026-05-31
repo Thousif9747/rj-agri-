@@ -62,7 +62,7 @@ export default function Home() {
 
               <div className="mt-8 flex flex-wrap gap-4">
                 <Link to="/products">
-                  <Button size="lg" className="bg-white text-eco-900 hover:bg-beige-50 shadow-xl px-10 font-semibold">
+                  <Button size="lg" className="!bg-white !text-eco-900 hover:!bg-beige-50 shadow-xl px-10 font-semibold">
                     Shop Now
                   </Button>
                 </Link>

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 import { NAV_LINKS } from '../../utils/constants'
+import NotificationBell from '../notifications/NotificationBell'
 
 export default function Navbar() {
   const { user, logout } = useAuth()
@@ -70,7 +71,9 @@ export default function Navbar() {
           </NavLink>
 
           {user ? (
-            <div className="relative" ref={accountRef}>
+            <>
+              <NotificationBell />
+              <div className="relative" ref={accountRef}>
               <button
                 onClick={() => setAccountOpen(!accountOpen)}
                 className="flex items-center justify-center w-9 h-9 rounded-full border border-beige-300 text-gray-600 hover:text-primary-600 hover:border-primary-300 transition-colors"
@@ -99,6 +102,7 @@ export default function Navbar() {
                 </div>
               )}
             </div>
+            </>
           ) : (
             <Link
               to="/login"

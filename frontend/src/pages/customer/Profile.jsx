@@ -168,22 +168,73 @@ export default function Profile() {
               </div>
 
               {addresses.length === 0 ? (
-                <p className="text-sm text-gray-500 py-2">No addresses saved yet.</p>
+                <p className="text-sm text-gray-500 py-4 text-center">No addresses saved yet.</p>
               ) : (
-                <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {addresses.map(addr => (
-                    <div key={addr.id} className="flex items-start justify-between gap-3 rounded-xl border border-beige-200 bg-beige-50/50 p-3">
-                      <div className="min-w-0 flex-1 text-sm">
-                        <p className="text-gray-600">{addr.address}</p>
-                        <p className="text-gray-600">{addr.city}, {addr.state} {addr.postal_code}</p>
-                        {addr.is_primary && <span className="text-xs bg-primary-100 text-primary-700 px-1.5 py-0.5 rounded font-semibold">Primary</span>}
+                    <div
+                      key={addr.id}
+                      className={`relative rounded-xl border-2 p-4 transition-all ${
+                        addr.is_primary
+                          ? 'border-primary-400 bg-primary-50/40 shadow-sm'
+                          : 'border-beige-200 bg-white hover:border-beige-300 hover:shadow-sm'
+                      }`}
+                    >
+                      {/* Primary badge */}
+                      {addr.is_primary && (
+                        <span className="absolute -top-2.5 -right-2.5 bg-primary-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                          Primary
+                        </span>
+                      )}
+
+                      {/* Address icon + content */}
+                      <div className="flex items-start gap-3">
+                        <div className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center ${
+                          addr.is_primary ? 'bg-primary-100 text-primary-600' : 'bg-beige-100 text-gray-500'
+                        }`}>
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                            <circle cx="12" cy="10" r="3" />
+                          </svg>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-gray-900 truncate">{addr.address}</p>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            {[addr.city, addr.state, addr.postal_code].filter(Boolean).join(', ')}
+                          </p>
+                          <p className="text-xs text-gray-400">{addr.country || 'India'}</p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+
+                      {/* Action buttons */}
+                      <div className="flex items-center gap-2 mt-3 pt-3 border-t border-beige-200">
                         {!addr.is_primary && (
-                          <button type="button" onClick={() => handleSetPrimary(addr)} className="text-sm text-gray-400 hover:text-amber-500" title="Set as primary">★</button>
+                          <button
+                            type="button"
+                            onClick={() => handleSetPrimary(addr)}
+                            className="text-[11px] font-medium text-amber-600 hover:text-amber-700 flex items-center gap-1"
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                            Set Primary
+                          </button>
                         )}
-                        <button type="button" onClick={() => openEditAddress(addr)} className="text-sm text-primary-600 hover:text-primary-700">Edit</button>
-                        <button type="button" onClick={() => handleDeleteAddress(addr)} className="text-sm text-red-500 hover:text-red-700">Del</button>
+                        <button
+                          type="button"
+                          onClick={() => openEditAddress(addr)}
+                          className="text-[11px] font-medium text-primary-600 hover:text-primary-700 flex items-center gap-1"
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAddress(addr)}
+                          className="text-[11px] font-medium text-red-500 hover:text-red-700 flex items-center gap-1 ml-auto"
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                          Remove
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -221,17 +272,50 @@ export default function Profile() {
               </div>
 
               {addresses.length === 0 ? (
-                <p className="text-sm text-gray-500 py-2">
-                  No addresses saved.{' '}
-                  <button type="button" onClick={startEdit} className="text-primary-600 hover:text-primary-700 underline">Add one</button>
-                </p>
+                <div className="text-center py-6">
+                  <div className="w-12 h-12 mx-auto rounded-full bg-beige-100 flex items-center justify-center mb-3">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-400"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                  </div>
+                  <p className="text-sm text-gray-500">No addresses saved.</p>
+                  <button type="button" onClick={startEdit} className="mt-2 text-sm font-medium text-primary-600 hover:text-primary-700 underline">Add one</button>
+                </div>
               ) : (
-                <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {addresses.map(addr => (
-                    <div key={addr.id} className="rounded-xl border border-beige-200 bg-beige-50/50 p-3 text-sm">
-                      <p className="text-gray-600">{addr.address}</p>
-                      <p className="text-gray-600">{addr.city}, {addr.state} {addr.postal_code}</p>
-                      {addr.is_primary && <span className="text-xs bg-primary-100 text-primary-700 px-1.5 py-0.5 rounded font-semibold">Primary</span>}
+                    <div
+                      key={addr.id}
+                      className={`relative rounded-xl border-2 p-4 transition-all ${
+                        addr.is_primary
+                          ? 'border-primary-400 bg-primary-50/40 shadow-sm'
+                          : 'border-beige-200 bg-white'
+                      }`}
+                    >
+                      {/* Primary badge */}
+                      {addr.is_primary && (
+                        <span className="absolute -top-2.5 -right-2.5 bg-primary-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                          Primary
+                        </span>
+                      )}
+
+                      {/* Icon + address */}
+                      <div className="flex items-start gap-3">
+                        <div className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${
+                          addr.is_primary ? 'bg-primary-100 text-primary-600' : 'bg-beige-100 text-gray-500'
+                        }`}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                            <circle cx="12" cy="10" r="3" />
+                          </svg>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-gray-900 truncate">{addr.address}</p>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            {[addr.city, addr.state, addr.postal_code].filter(Boolean).join(', ')}
+                          </p>
+                          <p className="text-xs text-gray-400">{addr.country || 'India'}</p>
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>
