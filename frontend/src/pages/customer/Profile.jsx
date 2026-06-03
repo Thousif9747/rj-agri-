@@ -196,6 +196,7 @@ export default function Profile() {
               </div>
 
               <hr className="border-gray-200" />
+              <ChangePasswordSection email={user.email} />
 
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-gray-800 uppercase tracking-wide">Saved Addresses</h3>
@@ -306,6 +307,7 @@ export default function Profile() {
               </div>
 
               <hr className="border-gray-200" />
+              <ChangePasswordSection email={user.email} />
 
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-gray-800 uppercase tracking-wide">Saved Addresses</h3>
@@ -443,6 +445,98 @@ export default function Profile() {
     </div>
   )
 }
+function ChangePasswordSection({ email }) {
+  const { sendOtp, setPassword } = useAuth()
+  const [expanded, setExpanded] = useState(false)
+  const [step, setStep] = useState('send')
+  const [otp, setOtp] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [message, setMessage] = useState({ type: '', text: '' })
+  const [loading, setLoading] = useState(false)
+
+  async function handleSendOtp() {
+    setMessage({ type: '', text: '' })
+    setLoading(true)
+    try {
+      await sendOtp(email, 'change_password')
+      setMessage({ type: 'success', text: 'OTP sent to your email!' })
+      setStep('change')
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message })
+    }
+    setLoading(false)
+  }
+
+  async function handleChangePassword(e) {
+    e.preventDefault()
+    setMessage({ type: '', text: '' })
+    if (!otp || otp.length !== 6) { setMessage({ type: 'error', text: 'Please enter the 6-digit OTP' }); return }
+    if (!newPassword || newPassword.length < 8) { setMessage({ type: 'error', text: 'Password must be at least 8 characters' }); return }
+    if (newPassword !== confirmPassword) { setMessage({ type: 'error', text: 'Passwords do not match' }); return }
+    setLoading(true)
+    try {
+      await setPassword(email, otp, newPassword, confirmPassword)
+      setMessage({ type: 'success', text: 'Password changed successfully!' })
+      setOtp('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setStep('send')
+      setTimeout(() => setExpanded(false), 2000)
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message })
+    }
+    setLoading(false)
+  }
+
+  return (
+    <div className="pt-4">
+      <button
+        type="button"
+        onClick={() => setExpanded(!expanded)}
+        className="flex items-center gap-2 text-sm font-semibold text-gray-800 uppercase tracking-wide hover:text-primary-600 transition-colors"
+      >
+        <svg className={`w-4 h-4 transition-transform ${expanded ? 'rotate-90' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" /></svg>
+        Change Password
+      </button>
+
+      {expanded && (
+        <div className="mt-4 p-4 rounded-xl bg-beige-50 border border-beige-200 space-y-4">
+          {message.text && (
+            <div className={`text-sm p-3 rounded-lg ${
+              message.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'
+            }`}>
+              {message.text}
+            </div>
+          )}
+
+          {step === 'send' && (
+            <Button type="button" size="sm" onClick={handleSendOtp} disabled={loading}>
+              {loading ? 'Sending...' : 'Send OTP to Email'}
+            </Button>
+          )}
+
+          {step === 'change' && (
+            <form onSubmit={handleChangePassword} className="space-y-3">
+              <Input label="OTP Code" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" maxLength={6} />
+              <Input label="New Password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Min. 8 characters" />
+              <Input label="Confirm Password" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Re-enter password" />
+              <div className="flex gap-2">
+                <Button type="submit" size="sm" disabled={loading}>
+                  {loading ? 'Changing...' : 'Change Password'}
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => { setStep('send'); setOtp(''); setNewPassword(''); setConfirmPassword(''); setMessage({ type: '', text: '' }) }}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function DetailRow({ label, value }) {
   return (
     <div className="flex justify-between text-sm">

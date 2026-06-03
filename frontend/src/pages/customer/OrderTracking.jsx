@@ -11,6 +11,19 @@ import { formatDateTime, formatPrice, getStatusColor } from '../../utils/formatt
 const statusSteps = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED']
 const statusIndex = s => statusSteps.indexOf(s)
 
+function filterProgressiveHistory(history) {
+  const flow = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED']
+  let bestIdx = -1
+  return (history || []).filter(entry => {
+    const idx = flow.indexOf(entry.to_status)
+    if (idx > bestIdx) {
+      bestIdx = idx
+      return true
+    }
+    return false
+  })
+}
+
 export default function OrderTracking() {
   const { id } = useParams()
   const [order, setOrder] = useState(null)
@@ -134,12 +147,13 @@ export default function OrderTracking() {
         </div>
 
         {/* Status Timeline with Dates */}
-        {(order.status_history || []).length > 0 && (
+        {filterProgressiveHistory(order.status_history).length > 0 && (
           <div className="mt-8 border-t border-beige-200 pt-6">
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">Timeline</h3>
             <div className="space-y-0">
-              {order.status_history.map((entry, idx) => {
-                const isLast = idx === order.status_history.length - 1
+              {filterProgressiveHistory(order.status_history).map((entry, idx) => {
+                const history = filterProgressiveHistory(order.status_history)
+                const isLast = idx === history.length - 1
                 const label = entry.to_status
                   ? entry.to_status.charAt(0) + entry.to_status.slice(1).toLowerCase().replace(/_/g, ' ')
                   : 'Status Update'

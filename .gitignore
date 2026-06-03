@@ -13,3 +13,7 @@ media/
 **/migrations/
 !**/migrations/__init__.py
 !**/migrations/__pycache__/
+
+# Firebase service account credentials (sensitive!)
+backend/credentials/
+!backend/credentials/.gitkeep
