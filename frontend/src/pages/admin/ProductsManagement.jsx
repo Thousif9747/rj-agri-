@@ -35,6 +35,9 @@ export default function ProductsManagement() {
     unit_label: '',
     image: null,
     imagePreview: '',
+    is_active: false,
+    is_available: false,
+    is_featured: false,
   })
 
   useEffect(() => {
@@ -57,6 +60,9 @@ export default function ProductsManagement() {
       unit_label: '',
       image: null,
       imagePreview: '',
+      is_active: true,
+      is_available: true,
+      is_featured: false,
     })
     setModalOpen(true)
   }
@@ -72,6 +78,9 @@ export default function ProductsManagement() {
       unit_label: product.unit_label || '',
       image: null,
       imagePreview: product.image_url || '',
+      is_active: product.is_active ?? false,
+      is_available: product.is_available ?? false,
+      is_featured: product.is_featured ?? false,
     })
     setModalOpen(true)
   }
@@ -86,6 +95,9 @@ export default function ProductsManagement() {
     payload.append('base_price', String(parseFloat(form.base_price)))
     payload.append('category', form.category)
     payload.append('unit_label', form.unit_label)
+    payload.append('is_active', form.is_active ? 'true' : 'false')
+    payload.append('is_available', form.is_available ? 'true' : 'false')
+    payload.append('is_featured', form.is_featured ? 'true' : 'false')
     if (form.image) {
       payload.append('image', form.image)
     }
@@ -266,6 +278,31 @@ export default function ProductsManagement() {
                 </div>
               )}
             </div>
+          </section>
+
+          <section className="rounded-2xl border border-beige-200 bg-white p-4 space-y-3">
+            <div>
+              <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Status</p>
+              <h3 className="mt-1 text-base font-semibold text-eco-900">Product visibility & availability</h3>
+            </div>
+            {[
+              { key: 'is_active', label: 'Active', desc: 'Show in product listings' },
+              { key: 'is_available', label: 'Available', desc: 'Can be purchased' },
+              { key: 'is_featured', label: 'Featured', desc: 'Highlight on homepage' },
+            ].map(({ key, label, desc }) => (
+              <label key={key} className="flex items-center gap-3 px-1 py-1.5">
+                <input
+                  type="checkbox"
+                  checked={form[key]}
+                  onChange={e => setForm({ ...form, [key]: e.target.checked })}
+                  className="h-4 w-4 rounded border-gray-300 text-primary-600 accent-primary-500"
+                />
+                <div>
+                  <span className="text-sm font-medium text-eco-800">{label}</span>
+                  <p className="text-xs text-gray-400">{desc}</p>
+                </div>
+              </label>
+            ))}
           </section>
 
           <Button type="submit" className="w-full" disabled={saving}>{saving ? 'Saving...' : editing ? 'Update Product' : 'Create Product'}</Button>

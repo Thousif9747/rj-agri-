@@ -6,7 +6,6 @@ import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
 import Spinner from '../../components/ui/Spinner'
 import { formatPrice } from '../../utils/formatters'
-import { SHIPPING_COST, FREE_SHIPPING_MIN } from '../../utils/constants'
 
 export default function Cart() {
   const { items, loading, updateQuantity, removeItem, totalAmount } = useCart()
@@ -23,12 +22,11 @@ export default function Cart() {
     )
   }
 
-  const shipping = totalAmount >= FREE_SHIPPING_MIN ? 0 : SHIPPING_COST
-  const grandTotal = totalAmount + shipping
+  const grandTotal = totalAmount
 
   return (
     <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-8">
-      <h1 className="text-2xl font-bold text-gray-900 mb-8">Shopping Cart</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-8">Shopping Cart's</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-4">
@@ -50,16 +48,39 @@ export default function Cart() {
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <Link to={`/products/${item.product_slug || ''}`}>
-                      <h3 className="font-medium text-gray-900 text-sm truncate hover:text-primary-600">
-                        {item.product_name}
-                      </h3>
-                    </Link>
-                    <p className="text-sm font-semibold text-primary-600 mt-1">
-                      {formatPrice(item.product_price || item.base_price)}
-                    </p>
-                    <div className="flex items-center justify-between mt-3">
+                    <div className="flex-1 min-w-0">
+                      <Link to={`/products/${item.product_slug || ''}`}>
+                        <h3 className="font-medium text-gray-900 text-sm truncate hover:text-primary-600">
+                          {item.product_name}
+                        </h3>
+                      </Link>
+                      <div className="flex items-center gap-2 mt-1">
+                        {item.offer_info ? (
+                          <>
+                            <p className="text-sm font-semibold text-primary-600">
+                              {formatPrice(item.line_total / item.quantity)}
+                            </p>
+                            <p className="text-xs text-gray-400 line-through">
+                              {formatPrice(item.product_price || item.base_price)}
+                            </p>
+                            {item.offer_info.badge_label && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-700">
+                                {item.offer_info.badge_label}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-sm font-semibold text-primary-600">
+                            {formatPrice(item.product_price || item.base_price)}
+                          </p>
+                        )}
+                      </div>
+                      {item.offer_info && (
+                        <p className="text-xs text-green-600 font-medium mt-0.5">
+                          You save {formatPrice((item.product_price || item.base_price) * item.quantity - item.line_total)}
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between mt-3">
                       <div className="flex items-center border border-gray-300 rounded-lg">
                         <button
                           onClick={() => updateQuantity(item.product || item.id, (item.quantity || 1) - 1)}
@@ -99,24 +120,20 @@ export default function Cart() {
         </div>
 
         <div className="lg:col-span-1">
-          <Card className="p-6 sticky top-24">
+            <Card className="p-6 sticky top-24">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
             <div className="space-y-3 text-sm">
+              {items.map(item => (
+                <div key={item.id || item.product} className="flex justify-between text-xs text-gray-600 border-b border-beige-100 pb-1.5">
+                  <span className="truncate">{item.product_name} &times; {item.quantity}</span>
+                  <span className="font-medium ml-2">{formatPrice(item.line_total || ((item.product_price || item.base_price) * item.quantity))}</span>
+                </div>
+              ))}
+              <hr className="border-gray-200" />
               <div className="flex justify-between">
                 <span className="text-gray-600">Subtotal</span>
                 <span className="font-medium">{formatPrice(totalAmount)}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Shipping</span>
-                <span className={shipping === 0 ? 'text-green-600 font-medium' : 'font-medium'}>
-                  {shipping === 0 ? 'FREE' : formatPrice(shipping)}
-                </span>
-              </div>
-              {totalAmount < FREE_SHIPPING_MIN && (
-                <p className="text-xs text-gray-500">
-                  Add {formatPrice(FREE_SHIPPING_MIN - totalAmount)} more for free shipping!
-                </p>
-              )}
               <hr className="border-gray-200" />
               <div className="flex justify-between text-base">
                 <span className="font-semibold">Total</span>

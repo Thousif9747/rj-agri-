@@ -49,9 +49,17 @@ class User(AbstractBaseUser, PermissionsMixin):
 
 
 class UserProfile(models.Model):
+    GENDER_CHOICES = [
+        ('M', 'Male'),
+        ('F', 'Female'),
+        ('O', 'Other'),
+    ]
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, related_name='profile')
     full_name = models.CharField(max_length=255, blank=True)
     phone = models.CharField(max_length=30, blank=True)
+    gender = models.CharField(max_length=1, choices=GENDER_CHOICES, blank=True)
+    date_of_birth = models.DateField(null=True, blank=True)
     avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
     addresses = models.JSONField(default=list, blank=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -10,6 +10,7 @@ import ProductListing from './pages/customer/ProductListing'
 import ProductDetails from './pages/customer/ProductDetails'
 import Cart from './pages/customer/Cart'
 import Checkout from './pages/customer/Checkout'
+import Offers from './pages/customer/Offers'
 import MyOrders from './pages/customer/MyOrders'
 import OrderTracking from './pages/customer/OrderTracking'
 import Profile from './pages/customer/Profile'
@@ -19,6 +20,7 @@ import OrdersManagement from './pages/admin/OrdersManagement'
 import ProductsManagement from './pages/admin/ProductsManagement'
 import InventoryManagement from './pages/admin/InventoryManagement'
 import UsersManagement from './pages/admin/UsersManagement'
+import OffersManagement from './pages/admin/OffersManagement'
 import PaymentSettings from './pages/admin/PaymentSettings'
 
 function ProtectedRoute({ children, adminOnly = false }) {
@@ -35,14 +37,15 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/products" element={<ProductListing />} />
         <Route path="/products/:slug" element={<ProductDetails />} />
+        <Route path="/offers" element={<Offers />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
         <Route path="/orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
         <Route path="/orders/:id" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       </Route>
-      <Route path="/products" element={<ProductListing />} />
       <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
         <Route index element={<Dashboard />} />
         <Route path="categories" element={<CategoriesManagement />} />
@@ -50,6 +53,7 @@ function AppRoutes() {
         <Route path="products" element={<ProductsManagement />} />
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="users" element={<UsersManagement />} />
+        <Route path="offers" element={<OffersManagement />} />
         <Route path="payment-settings" element={<PaymentSettings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

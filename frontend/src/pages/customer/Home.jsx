@@ -125,9 +125,16 @@ export default function Home() {
                     <div className="mt-4">
                       <Badge variant="gold" className="mb-2">Featured</Badge>
                       <h3 className="font-display text-xl text-white line-clamp-1">{product.name || 'Premium selection'}</h3>
-                      <p className="mt-1 text-white/75">
-                        {product.base_price ? formatPrice(product.base_price) : 'New arrival'}
-                      </p>
+                      {product.offer_info ? (
+                        <>
+                          <p className="mt-1 text-white font-semibold">{formatPrice(product.offer_info.discounted_price)}</p>
+                          <p className="text-xs text-white/55 line-through">{formatPrice(product.base_price)}</p>
+                        </>
+                      ) : (
+                        <p className="mt-1 text-white/75">
+                          {product.base_price ? formatPrice(product.base_price) : 'New arrival'}
+                        </p>
+                      )}
                     </div>
                   </motion.div>
                 ))}
@@ -248,9 +255,16 @@ export default function Home() {
                     <div className="p-4 flex-1 flex flex-col">
                       <Badge variant="eco" className="self-start mb-2">Featured</Badge>
                       <h3 className="font-medium text-eco-900 text-sm line-clamp-2">{product.name}</h3>
-                      <p className="mt-1 text-lg font-bold text-primary-600">
-                        {product.base_price ? formatPrice(product.base_price) : 'Price on request'}
-                      </p>
+                      {product.offer_info ? (
+                        <>
+                          <p className="mt-1 text-lg font-bold text-primary-600">{formatPrice(product.offer_info.discounted_price)}</p>
+                          <p className="text-xs text-gray-400 line-through">{formatPrice(product.base_price)}</p>
+                        </>
+                      ) : (
+                        <p className="mt-1 text-lg font-bold text-primary-600">
+                          {product.base_price ? formatPrice(product.base_price) : 'Price on request'}
+                        </p>
+                      )}
                     </div>
                   </Card>
                 </Link>
@@ -260,6 +274,66 @@ export default function Home() {
         ) : (
           <EmptyState emoji="*" title="No featured products" description="Check back soon for our latest products." />
         )}
+      </section>
+
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 pb-16 lg:pb-20">
+        <div className="text-center mb-10">
+          <p className="text-xs uppercase tracking-[0.28em] text-primary-600 mb-2">Find Us</p>
+          <h2 className="font-display text-4xl md:text-5xl text-eco-800">Our Location</h2>
+          <div className="w-20 h-1 bg-accent-500 mx-auto mt-3 rounded-full" />
+        </div>
+
+        <a
+          href="https://maps.google.com/maps?daddr=GNS+Factory+Road,+Jadigenahalli,+Karnataka+562114"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group block rounded-[2rem] overflow-hidden border border-beige-200 bg-white shadow-sm hover:shadow-lg hover:border-primary-300 transition-all"
+        >
+          <div className="grid md:grid-cols-2">
+            <div className="relative min-h-[280px] overflow-hidden">
+              <iframe
+                title="Store Location"
+                src="https://maps.google.com/maps?q=GNS+Factory+Road,+Jadigenahalli,+Karnataka+562114&output=embed"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+                style={{ border: 0 }}
+                loading="lazy"
+              />
+              <div className="absolute inset-0 bg-black/5 group-hover:bg-black/10 transition-colors" />
+            </div>
+
+            <div className="p-8 flex flex-col justify-center">
+              <div className="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+
+              <h3 className="font-display text-2xl text-eco-800 mb-1">GNS</h3>
+              <p className="text-gray-600 text-lg leading-relaxed mb-5">
+                GNS Factory Road<br />
+                Jadigenahalli, Karnataka<br />
+                562114
+              </p>
+
+              <div className="space-y-3 text-sm text-gray-500">
+                <div className="flex items-center gap-3">
+                  <svg className="w-4 h-4 flex-shrink-0 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>Mon – Sat: 10:00 AM – 8:00 PM</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <svg className="w-4 h-4 flex-shrink-0 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                  </svg>
+                  <span>+91 XXXXXXXXXX</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </a>
+
       </section>
     </div>
   )
