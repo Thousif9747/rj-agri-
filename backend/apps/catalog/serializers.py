@@ -1,6 +1,7 @@
 from rest_framework import serializers
-from .models import Category, Product, Offer
+from .models import Category, Product, ProductReview, Offer
 from apps.commerce.utils import get_best_offer
+from apps.orders.models import OrderItem
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -23,6 +24,8 @@ class ProductSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
     image_url = serializers.SerializerMethodField()
     offer_info = serializers.SerializerMethodField()
+    average_rating = serializers.DecimalField(max_digits=3, decimal_places=1, read_only=True, allow_null=True)
+    review_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Product
@@ -44,6 +47,8 @@ class ProductSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
             'offer_info',
+            'average_rating',
+            'review_count',
         ]
 
     def get_image_url(self, obj):
@@ -64,6 +69,44 @@ class ProductSerializer(serializers.ModelSerializer):
             'discount_value': str(offer.discount_value),
             'discounted_price': round(float(obj.base_price) - discount, 2),
         }
+
+
+class ProductReviewSerializer(serializers.ModelSerializer):
+    user_name = serializers.SerializerMethodField()
+    user_avatar = serializers.SerializerMethodField()
+    is_verified_purchase = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProductReview
+        fields = [
+            'id', 'product', 'user', 'rating', 'title', 'content',
+            'is_approved', 'is_verified_purchase', 'created_at',
+            'updated_at', 'user_name', 'user_avatar',
+        ]
+        read_only_fields = ['user', 'is_approved', 'created_at', 'updated_at']
+
+    def get_user_name(self, obj):
+        try:
+            return obj.user.profile.full_name or obj.user.email
+        except Exception:
+            return obj.user.email
+
+    def get_user_avatar(self, obj):
+        try:
+            if obj.user.profile.avatar:
+                request = self.context.get('request')
+                url = obj.user.profile.avatar.url
+                return request.build_absolute_uri(url) if request else url
+        except Exception:
+            pass
+        return None
+
+    def get_is_verified_purchase(self, obj):
+        return OrderItem.objects.filter(
+            product_id=obj.product_id,
+            order__user=obj.user,
+            order__current_status='DELIVERED',
+        ).exists()
 
 
 class OfferSerializer(serializers.ModelSerializer):

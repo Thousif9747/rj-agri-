@@ -22,6 +22,9 @@ class PaymentViewSet(viewsets.ModelViewSet):
             status_filter = self.request.query_params.get('status')
             if status_filter:
                 qs = qs.filter(current_status=status_filter)
+            method_filter = self.request.query_params.get('method')
+            if method_filter:
+                qs = qs.filter(chosen_method=method_filter)
             return qs
         return Payment.objects.filter(order__user=self.request.user)
 
@@ -239,8 +242,30 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 pdf.set_text_color(tr, tg, tb)
                 pdf.cell(0, 6, f'\u20b9 {order.subtotal:,.2f}', align='R', ln=1)
 
+                if float(order.discount_amount or 0) > 0:
+                    pdf.set_x(tot_left)
+                    pdf.set_text_color(5, 150, 105)
+                    pdf.set_font('DejaVu', '', 9)
+                    pdf.cell(tot_width, 6, 'Discount', align='L')
+                    pdf.cell(0, 6, f'-\u20b9 {order.discount_amount:,.2f}', align='R', ln=1)
+
                 pdf.set_x(tot_left)
                 pdf.set_text_color(gr, gg, gb)
+                pdf.set_font('DejaVu', '', 9)
+                pdf.cell(tot_width, 6, 'CGST (9%)', align='L')
+                pdf.set_text_color(tr, tg, tb)
+                pdf.cell(0, 6, f'\u20b9 {order.cgst_amount:,.2f}', align='R', ln=1)
+
+                pdf.set_x(tot_left)
+                pdf.set_text_color(gr, gg, gb)
+                pdf.set_font('DejaVu', '', 9)
+                pdf.cell(tot_width, 6, 'SGST (9%)', align='L')
+                pdf.set_text_color(tr, tg, tb)
+                pdf.cell(0, 6, f'\u20b9 {order.sgst_amount:,.2f}', align='R', ln=1)
+
+                pdf.set_x(tot_left)
+                pdf.set_text_color(gr, gg, gb)
+                pdf.set_font('DejaVu', '', 9)
                 pdf.cell(tot_width, 6, 'Shipping', align='L')
                 pdf.set_text_color(5, 150, 105)
                 pdf.set_font('DejaVu', 'B', 9)
@@ -319,6 +344,244 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
         serializer = self.get_serializer(payment)
         return Response(serializer.data)
+
+    @action(detail=True, methods=['post'])
+    def mark_collected(self, request, pk=None):
+        if request.user.role != 'ADM':
+            return Response({'detail': 'Only admins can mark COD as collected'}, status=status.HTTP_403_FORBIDDEN)
+
+        payment = self.get_object()
+        if payment.chosen_method != 'cod':
+            return Response({'detail': 'Not a COD payment'}, status=status.HTTP_400_BAD_REQUEST)
+        if payment.current_status != 'COD':
+            return Response({'detail': 'Payment is already collected or not in COD pending state'}, status=status.HTTP_400_BAD_REQUEST)
+
+        old_status = payment.current_status
+        payment.current_status = 'COLLECTED'
+        payment.reviewed_by = request.user
+        payment.reviewed_at = timezone.now()
+        payment.save()
+
+        PaymentStatusHistory.objects.create(
+            payment=payment,
+            from_status=old_status,
+            to_status='COLLECTED',
+            changed_by=request.user,
+            remarks=request.data.get('remarks', 'Payment collected on delivery'),
+        )
+
+        receipt_exists = Receipt.objects.filter(order=payment.order).exists()
+        if not receipt_exists:
+            self._generate_receipt(payment)
+
+        serializer = self.get_serializer(payment)
+        return Response(serializer.data)
+
+    def _generate_receipt(self, payment):
+        order = payment.order
+        items = order.items.all()
+
+        method_label = 'Cash on Delivery'
+        method_color_r, method_color_g, method_color_b = 245, 158, 11
+
+        pdf = FPDF(orientation='P', unit='mm', format='A4')
+        pdf.set_auto_page_break(auto=True, margin=20)
+        pdf.add_page()
+        pdf.add_font('DejaVu', '', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', uni=True)
+        pdf.add_font('DejaVu', 'B', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', uni=True)
+        lm, rm = 20, 20
+        pdf.set_left_margin(lm)
+        pdf.set_right_margin(rm)
+        pw = 210 - lm - rm
+
+        pr, pg, pb = 58, 125, 68
+        dr, dg, db = 17, 24, 39
+        gr, gg, gb = 107, 114, 128
+        tr, tg, tb = 55, 65, 81
+
+        pdf.set_font('DejaVu', 'B', 22)
+        pdf.set_text_color(pr, pg, pb)
+        pdf.cell(0, 10, 'GNS', align='C', ln=1)
+
+        pdf.set_font('DejaVu', 'B', 16)
+        pdf.set_text_color(dr, dg, db)
+        pdf.cell(0, 8, 'Payment Receipt', align='C', ln=1)
+
+        pdf.set_font('DejaVu', '', 9)
+        pdf.set_text_color(gr, gg, gb)
+        pdf.cell(0, 5, f'Receipt #  {order.order_number}', align='C', ln=1)
+        pdf.cell(0, 5, order.created_at.strftime('%d %B %Y, %I:%M %p'), align='C', ln=1)
+
+        pdf.set_draw_color(pr, pg, pb)
+        pdf.set_line_width(0.6)
+        y_line = pdf.get_y() + 2
+        pdf.line(lm, y_line, lm + pw, y_line)
+        pdf.ln(7)
+
+        pdf.set_font('DejaVu', 'B', 7)
+        pdf.set_text_color(gr, gg, gb)
+        pdf.cell(0, 5, 'SHIPPING ADDRESS', ln=1)
+
+        address_lines = [order.shipping_full_name or '']
+        if order.shipping_phone:
+            address_lines.append(order.shipping_phone)
+        if order.shipping_address_line1:
+            address_lines.append(order.shipping_address_line1)
+        if order.shipping_address_line2:
+            address_lines.append(order.shipping_address_line2)
+        city_line = ', '.join(filter(None, [
+            order.shipping_city, order.shipping_state, order.shipping_postal_code,
+        ]))
+        if city_line:
+            address_lines.append(city_line)
+        if order.shipping_country:
+            address_lines.append(order.shipping_country)
+
+        y_addr_start = pdf.get_y()
+        addr_height = len(address_lines) * 6 + 4
+        pdf.set_fill_color(240, 247, 240)
+        pdf.rect(lm, y_addr_start, pw, addr_height, 'F')
+        pdf.set_fill_color(pr, pg, pb)
+        pdf.rect(lm, y_addr_start, 1.5, addr_height, 'F')
+
+        pdf.set_xy(lm + 5, y_addr_start + 2)
+        pdf.set_font('DejaVu', 'B', 10)
+        pdf.set_text_color(dr, dg, db)
+        pdf.cell(0, 6, address_lines[0], ln=1)
+        pdf.set_font('DejaVu', '', 9)
+        pdf.set_text_color(tr, tg, tb)
+        for line in address_lines[1:]:
+            pdf.set_x(lm + 5)
+            pdf.cell(0, 6, line, ln=1)
+
+        pdf.set_y(y_addr_start + addr_height + 5)
+
+        pdf.set_font('DejaVu', 'B', 7)
+        pdf.set_text_color(gr, gg, gb)
+        pdf.cell(0, 5, 'ORDER ITEMS', ln=1)
+        pdf.ln(2)
+
+        col_w = [pw * 0.45, pw * 0.12, pw * 0.20, pw * 0.23]
+        pdf.set_fill_color(pr, pg, pb)
+        pdf.set_text_color(255, 255, 255)
+        pdf.set_font('DejaVu', 'B', 8)
+        headers = ['Item', 'Qty', 'Price', 'Total']
+        aligns = ['L', 'C', 'R', 'R']
+        x_start = pdf.get_x()
+        for i, h in enumerate(headers):
+            pdf.cell(col_w[i], 7, h, border=0, align=aligns[i], fill=True)
+        pdf.ln()
+
+        pdf.set_text_color(tr, tg, tb)
+        pdf.set_font('DejaVu', '', 9)
+        for item in items:
+            pdf.set_x(x_start)
+            pdf.cell(col_w[0], 6, item.product_name[:50], align='L')
+            pdf.cell(col_w[1], 6, str(item.quantity), align='C')
+            pdf.cell(col_w[2], 6, f'\u20b9 {item.unit_price:,.2f}', align='R')
+            pdf.cell(col_w[3], 6, f'\u20b9 {item.line_total:,.2f}', align='R')
+            pdf.ln()
+
+        pdf.set_draw_color(229, 231, 235)
+        pdf.line(lm, pdf.get_y(), lm + pw, pdf.get_y())
+        pdf.ln(3)
+
+        tot_left = lm + pw * 0.55
+        tot_width = pw * 0.45
+
+        pdf.set_x(tot_left)
+        pdf.set_font('DejaVu', '', 9)
+        pdf.set_text_color(gr, gg, gb)
+        pdf.cell(tot_width, 6, 'Subtotal', align='L')
+        pdf.set_text_color(tr, tg, tb)
+        pdf.cell(0, 6, f'\u20b9 {order.subtotal:,.2f}', align='R', ln=1)
+
+        if float(order.discount_amount or 0) > 0:
+            pdf.set_x(tot_left)
+            pdf.set_text_color(5, 150, 105)
+            pdf.set_font('DejaVu', '', 9)
+            pdf.cell(tot_width, 6, 'Discount', align='L')
+            pdf.cell(0, 6, f'-\u20b9 {order.discount_amount:,.2f}', align='R', ln=1)
+
+        pdf.set_x(tot_left)
+        pdf.set_text_color(gr, gg, gb)
+        pdf.set_font('DejaVu', '', 9)
+        pdf.cell(tot_width, 6, 'CGST (9%)', align='L')
+        pdf.set_text_color(tr, tg, tb)
+        pdf.cell(0, 6, f'\u20b9 {order.cgst_amount:,.2f}', align='R', ln=1)
+
+        pdf.set_x(tot_left)
+        pdf.set_text_color(gr, gg, gb)
+        pdf.set_font('DejaVu', '', 9)
+        pdf.cell(tot_width, 6, 'SGST (9%)', align='L')
+        pdf.set_text_color(tr, tg, tb)
+        pdf.cell(0, 6, f'\u20b9 {order.sgst_amount:,.2f}', align='R', ln=1)
+
+        pdf.set_x(tot_left)
+        pdf.set_text_color(gr, gg, gb)
+        pdf.set_font('DejaVu', '', 9)
+        pdf.cell(tot_width, 6, 'Shipping', align='L')
+        pdf.set_text_color(5, 150, 105)
+        pdf.set_font('DejaVu', 'B', 9)
+        pdf.cell(0, 6, 'FREE', align='R', ln=1)
+
+        pdf.set_draw_color(pr, pg, pb)
+        pdf.set_line_width(0.5)
+        y_tot = pdf.get_y()
+        pdf.line(tot_left, y_tot, tot_left + tot_width, y_tot)
+        pdf.ln(2)
+
+        pdf.set_x(tot_left)
+        pdf.set_font('DejaVu', 'B', 11)
+        pdf.set_text_color(dr, dg, db)
+        pdf.cell(tot_width, 7, 'Total', align='L')
+        pdf.set_text_color(pr, pg, pb)
+        pdf.cell(0, 7, f'\u20b9 {order.total_amount:,.2f}', align='R', ln=1)
+
+        pdf.ln(5)
+
+        pdf.set_fill_color(249, 250, 251)
+        y_pay = pdf.get_y()
+        pay_h = 16
+        pdf.rect(lm, y_pay, pw, pay_h, 'F')
+        pdf.set_xy(lm + 5, y_pay + 2)
+        pdf.set_font('DejaVu', '', 9)
+        pdf.set_text_color(tr, tg, tb)
+        pdf.cell(35, 5, 'Payment Method:', align='L')
+        pdf.set_fill_color(method_color_r, method_color_g, method_color_b)
+        pdf.set_text_color(255, 255, 255)
+        pdf.set_font('DejaVu', 'B', 8)
+        pdf.cell(35, 5, f'  {method_label}  ', align='C', fill=True)
+        pdf.ln(6)
+
+        pdf.set_x(lm + 5)
+        pdf.set_font('DejaVu', '', 9)
+        pdf.set_text_color(tr, tg, tb)
+        pdf.cell(35, 5, 'Status:', align='L')
+        pdf.set_fill_color(5, 150, 105)
+        pdf.set_text_color(255, 255, 255)
+        pdf.set_font('DejaVu', 'B', 8)
+        pdf.cell(25, 5, '  Paid  ', align='C', fill=True)
+
+        pdf.set_y(y_pay + pay_h + 8)
+
+        pdf.set_draw_color(229, 231, 235)
+        pdf.line(lm, pdf.get_y(), lm + pw, pdf.get_y())
+        pdf.ln(4)
+
+        pdf.set_font('DejaVu', 'B', 9)
+        pdf.set_text_color(pr, pg, pb)
+        pdf.cell(0, 5, 'Thank you for your order!', align='C', ln=1)
+
+        pdf.set_font('DejaVu', '', 7)
+        pdf.set_text_color(156, 163, 175)
+        pdf.cell(0, 4, f'{order.order_number}  |  Generated on {timezone.now().strftime("%d %B %Y, %I:%M %p")}', align='C', ln=1)
+
+        pdf_bytes = bytes(pdf.output())
+        pdf_filename = f'receipt_{order.order_number}.pdf'
+        receipt = Receipt(order=order, original_filename=pdf_filename, file_type='pdf')
+        receipt.file.save(pdf_filename, ContentFile(pdf_bytes))
+        receipt.save()
 
     @action(detail=True, methods=['get'])
     def download_receipt(self, request, pk=None):

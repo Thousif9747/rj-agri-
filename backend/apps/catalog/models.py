@@ -46,6 +46,25 @@ class Product(models.Model):
         return self.name
 
 
+class ProductReview(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews')
+    user = models.ForeignKey('accounts.User', on_delete=models.CASCADE, related_name='product_reviews')
+    rating = models.PositiveSmallIntegerField()
+    title = models.CharField(max_length=255, blank=True)
+    content = models.TextField(blank=True)
+    is_approved = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'catalog_productreview'
+        unique_together = [['user', 'product']]
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.user.email} - {self.product.name} ({self.rating}/5)'
+
 
 class Offer(models.Model):
     DISCOUNT_TYPES = [

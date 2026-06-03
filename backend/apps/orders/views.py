@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from django.db import transaction
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
@@ -72,6 +73,8 @@ class OrderViewSet(viewsets.ModelViewSet):
         if not cart_items.exists():
             return Response({'detail': 'Cart is empty'}, status=status.HTTP_400_BAD_REQUEST)
 
+        payment_method = request.data.get('payment_method', 'online')
+
         subtotal = sum(item.product.base_price * item.quantity for item in cart_items)
         total_discount = 0
         order_items_data = []
@@ -91,9 +94,14 @@ class OrderViewSet(viewsets.ModelViewSet):
                 'discount_amount': item_discount,
             })
 
-        total_amount = subtotal - total_discount
-        if total_amount < 0:
-            total_amount = 0
+        net_items_total = subtotal - Decimal(str(total_discount))
+        if net_items_total < 0:
+            net_items_total = Decimal('0')
+
+        cgst = (net_items_total * Decimal('0.09')).quantize(Decimal('0.01'))
+        sgst = (net_items_total * Decimal('0.09')).quantize(Decimal('0.01'))
+        total_amount = net_items_total + cgst + sgst
+
         order_number = generate_order_number()
         addr = self._resolve_shipping_address(request)
 
@@ -104,6 +112,8 @@ class OrderViewSet(viewsets.ModelViewSet):
             current_status='PENDING',
             subtotal=subtotal,
             discount_amount=total_discount,
+            cgst_amount=cgst,
+            sgst_amount=sgst,
             total_amount=total_amount,
             shipping_full_name=request.data.get('shipping_full_name', profile.full_name if profile else ''),
             shipping_phone=request.data.get('shipping_phone', profile.phone if profile else ''),
@@ -136,25 +146,40 @@ class OrderViewSet(viewsets.ModelViewSet):
             remarks='Order placed',
         )
 
-        payment = Payment.objects.create(
-            order=order,
-            expected_amount=total_amount,
-            qr_reference=f'QR-{uuid.uuid4().hex[:8].upper()}',
-            expires_at=datetime.now(),
-        )
+        if payment_method == 'cod':
+            payment = Payment.objects.create(
+                order=order,
+                expected_amount=total_amount,
+                current_status='COD',
+                chosen_method='cod',
+                qr_reference=f'COD-{uuid.uuid4().hex[:8].upper()}',
+                expires_at=datetime.now(),
+            )
+        else:
+            payment = Payment.objects.create(
+                order=order,
+                expected_amount=total_amount,
+                qr_reference=f'QR-{uuid.uuid4().hex[:8].upper()}',
+                expires_at=datetime.now(),
+            )
 
-        # Snapshot current payment config into the order's payment record
-        config_payment = Payment.objects.filter(order__isnull=True).first()
-        if config_payment:
-            payment.qr_code_image = config_payment.qr_code_image
-            payment.upi_id = config_payment.upi_id
-            payment.payment_details = config_payment.payment_details
-            payment.save()
+            config_payment = Payment.objects.filter(order__isnull=True).first()
+            if config_payment:
+                payment.qr_code_image = config_payment.qr_code_image
+                payment.upi_id = config_payment.upi_id
+                payment.payment_details = config_payment.payment_details
+                payment.save()
 
         cart_items.delete()
 
         serializer = self.get_serializer(order)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def _is_cod_order(self, order):
+        try:
+            return order.payment.chosen_method == 'cod'
+        except Exception:
+            return False
 
     @action(detail=True, methods=['patch'])
     @transaction.atomic
@@ -165,9 +190,15 @@ class OrderViewSet(viewsets.ModelViewSet):
             return Response({'detail': 'Invalid status'}, status=status.HTTP_400_BAD_REQUEST)
 
         old_status = order.current_status
+        is_cod = self._is_cod_order(order)
+
+        if is_cod:
+            allowed_cod_transitions = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+            if new_status not in allowed_cod_transitions:
+                return Response({'detail': 'Invalid status transition for COD order'}, status=status.HTTP_400_BAD_REQUEST)
+
         order.current_status = new_status
 
-        # Reduce stock when order moves to PROCESSING (admin confirms the order)
         if new_status == 'PROCESSING' and old_status != 'PROCESSING':
             for item in order.items.all():
                 product = Product.objects.select_for_update().get(id=item.product_id)
