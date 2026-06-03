@@ -31,14 +31,14 @@ class ProductViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
-        queryset = Product.objects.select_related('category').prefetch_related('images')
+        queryset = Product.objects.select_related('category')
         params = self.request.query_params
 
         if self.action in {'retrieve', 'update', 'partial_update', 'destroy'}:
             return queryset
 
         if params.get('all') not in {'1', 'true', 'True'}:
-            queryset = queryset.filter(is_active=True, is_available=True)
+            queryset = queryset.filter(is_active=True)
 
         category = params.get('category')
         if category:
@@ -92,6 +92,18 @@ class ProductViewSet(viewsets.ModelViewSet):
 
 
 class OfferViewSet(viewsets.ModelViewSet):
-    queryset = Offer.objects.filter(is_active=True)
+    queryset = Offer.objects.all()
     serializer_class = OfferSerializer
-    permission_classes = [permissions.AllowAny]
+
+    def get_permissions(self):
+        if self.action in ('create', 'update', 'partial_update', 'destroy'):
+            return [permissions.IsAdminUser()]
+        return [permissions.AllowAny()]
+
+    def get_queryset(self):
+        if self.action == 'list' and self.request.query_params.get('all'):
+            return Offer.objects.all()
+        if self.action in ('create', 'update', 'partial_update', 'destroy'):
+            return Offer.objects.all()
+        return Offer.objects.filter(is_active=True)
+

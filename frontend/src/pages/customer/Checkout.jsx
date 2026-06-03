@@ -9,7 +9,6 @@ import Spinner from '../../components/ui/Spinner'
 import Input from '../../components/ui/Input'
 import EmptyState from '../../components/ui/EmptyState'
 import { formatPrice } from '../../utils/formatters'
-import { SHIPPING_COST, FREE_SHIPPING_MIN } from '../../utils/constants'
 
 export default function Checkout() {
   const { items, totalAmount, clearCart } = useCart()
@@ -80,8 +79,7 @@ export default function Checkout() {
     )
   }
 
-  const shipping = totalAmount >= FREE_SHIPPING_MIN ? 0 : SHIPPING_COST
-  const grandTotal = totalAmount + shipping
+  const grandTotal = totalAmount
 
   function getSelectedAddress() {
     if (showNewAddress || (savedAddresses.length === 0 && address.street)) return null
@@ -252,23 +250,38 @@ export default function Checkout() {
               <Card className="p-6 sticky top-24">
                 <h2 className="text-lg font-semibold mb-4">Order Summary</h2>
                 <div className="space-y-3 text-sm">
-                  {items.map(item => (
-                    <div key={item.id || item.product} className="flex justify-between">
-                      <span className="text-gray-600 truncate">{item.product_name} x{item.quantity}</span>
-                      <span className="font-medium">{formatPrice(item.line_total || ((item.product_price || item.base_price) * item.quantity))}</span>
-                    </div>
-                  ))}
+                  {items.map(item => {
+                    const origLineTotal = (item.product_price || item.base_price) * item.quantity
+                    const discLineTotal = item.line_total || origLineTotal
+                    return (
+                      <div key={item.id || item.product} className="border-b border-beige-100 pb-2">
+                        <div className="flex justify-between">
+                          <span className="text-gray-600 truncate">{item.product_name} &times; {item.quantity} = </span>
+                          <span className="font-medium">{formatPrice(discLineTotal)}</span>
+                        </div>
+                        {item.offer_info ? (
+                          <div className="text-xs text-right mt-0.5 space-y-0.5">
+                            <span className="text-gray-400 line-through mr-2">{formatPrice(origLineTotal)}</span>
+                            <span className="text-green-600 font-medium">Offer: {item.offer_info.name}</span>
+                            <p className="text-green-600">Save {formatPrice(origLineTotal - discLineTotal)}</p>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-gray-400 text-right mt-0.5">{formatPrice(item.product_price || item.base_price)} each</p>
+                        )}
+                      </div>
+                    )
+                  })}
                   <hr className="border-gray-200" />
                   <div className="flex justify-between">
-                    <span className="text-gray-600">Subtotal</span>
-                    <span className="font-medium">{formatPrice(totalAmount)}</span>
+                    <span className="text-gray-600">Original Total</span>
+                    <span className="font-medium">{formatPrice(items.reduce((s, i) => s + ((i.product_price || i.base_price) * i.quantity), 0))}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Shipping</span>
-                    <span className={shipping === 0 ? 'text-green-600 font-medium' : 'font-medium'}>
-                      {shipping === 0 ? 'FREE' : formatPrice(shipping)}
-                    </span>
-                  </div>
+                  {items.some(i => i.offer_info) && (
+                    <div className="flex justify-between text-green-600">
+                      <span className="font-medium">Discount</span>
+                      <span>-{formatPrice(items.reduce((s, i) => s + (((i.product_price || i.base_price) * i.quantity) - (i.line_total || ((i.product_price || i.base_price) * i.quantity))), 0))}</span>
+                    </div>
+                  )}
                   <hr className="border-gray-200" />
                   <div className="flex justify-between text-base">
                     <span className="font-semibold">Total</span>

@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { get, extractList } from '../../api/client'
+import { get, post, del, extractList } from '../../api/client'
 import { useCart } from '../../context/CartContext'
+import { useAuth } from '../../context/AuthContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
@@ -13,12 +14,45 @@ import { formatPrice } from '../../utils/formatters'
 export default function ProductDetails() {
   const { slug } = useParams()
   const { addItem } = useCart()
+  const { user } = useAuth()
   const [product, setProduct] = useState(null)
   const [related, setRelated] = useState([])
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [quantity, setQuantity] = useState(1)
   const [adding, setAdding] = useState(false)
+  const [wishlisted, setWishlisted] = useState(false)
+  const [wishlistId, setWishlistId] = useState(null)
+
+  useEffect(() => {
+    if (user && product) {
+      get('/commerce/wishlist-items/').then(res => {
+        if (res.ok) {
+          const items = extractList(res.data)
+          const found = items.find(i => i.product === product.id)
+          if (found) {
+            setWishlisted(true)
+            setWishlistId(found.id)
+          }
+        }
+      })
+    }
+  }, [user, product])
+
+  async function toggleWishlist() {
+    if (!user || !product) return
+    if (wishlisted && wishlistId) {
+      await del(`/commerce/wishlist-items/${wishlistId}/`)
+      setWishlisted(false)
+      setWishlistId(null)
+    } else {
+      const res = await post('/commerce/wishlist-items/', { product: product.id })
+      if (res.ok) {
+        setWishlisted(true)
+        setWishlistId(res.data.id)
+      }
+    }
+  }
 
   useEffect(() => {
     setLoading(true)
@@ -70,13 +104,18 @@ export default function ProductDetails() {
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
-          className="aspect-square bg-gray-100 rounded-xl overflow-hidden"
+          className={`aspect-square bg-gray-100 rounded-xl overflow-hidden relative ${!product.is_available ? 'opacity-50 grayscale' : ''}`}
         >
           <img
             src={product.image_url || `https://placehold.co/600x600/f1f5f9/64748b?text=${product.name?.charAt(0)}`}
             alt={product.name}
             className="w-full h-full object-cover"
           />
+          {!product.is_available && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-700/80 text-white shadow-md">Not Available</span>
+            </div>
+          )}
         </motion.div>
 
         <motion.div
@@ -89,10 +128,36 @@ export default function ProductDetails() {
               {categoryName}
             </Badge>
           )}
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">{product.name}</h1>
-          <p className="mt-4 text-3xl font-bold text-primary-600">{formatPrice(product.base_price)}</p>
-          {product.base_price !== product.final_price && (
-            <p className="text-sm text-gray-500 line-through mt-1">{formatPrice(product.final_price)}</p>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">{product.name}</h1>
+            {user && (
+              <button
+                onClick={toggleWishlist}
+                className="shrink-0 w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill={wishlisted ? '#ef4444' : 'none'} stroke={wishlisted ? '#ef4444' : '#6b7280'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
+              </button>
+            )}
+          </div>
+          {product.offer_info ? (
+            <div className="mt-4">
+              <div className="flex items-center gap-3">
+                <p className="text-3xl font-bold text-primary-600">{formatPrice(product.offer_info.discounted_price)}</p>
+                {product.offer_info.badge_label && (
+                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                    {product.offer_info.badge_label}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-gray-400 line-through mt-1">{formatPrice(product.base_price)}</p>
+              <p className="text-xs text-green-600 font-medium mt-1">
+                You save {formatPrice(product.base_price - product.offer_info.discounted_price)}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-4 text-3xl font-bold text-primary-600">{formatPrice(product.base_price)}</p>
           )}
 
           <div className="mt-6">
@@ -103,24 +168,33 @@ export default function ProductDetails() {
           </div>
 
           <div className="mt-8 flex items-center gap-4">
-            <div className="flex items-center border border-gray-300 rounded-lg">
-              <button
-                onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                className="px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors"
-              >
-                -
-              </button>
-              <span className="px-4 py-2 text-sm font-medium text-gray-900 min-w-[3rem] text-center">{quantity}</span>
-              <button
-                onClick={() => setQuantity(quantity + 1)}
-                className="px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors"
-              >
-                +
-              </button>
-            </div>
-            <Button onClick={handleAdd} disabled={adding} className="flex-1">
-              {adding ? 'Adding...' : 'Add to Cart'}
-            </Button>
+            {product.is_available ? (
+              <>
+                <div className="flex items-center border border-gray-300 rounded-lg">
+                  <button
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    className="px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors"
+                  >
+                    -
+                  </button>
+                  <span className="px-4 py-2 text-sm font-medium text-gray-900 min-w-[3rem] text-center">{quantity}</span>
+                  <button
+                    onClick={() => setQuantity(quantity + 1)}
+                    className="px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors"
+                  >
+                    +
+                  </button>
+                </div>
+                <Button onClick={handleAdd} disabled={adding} className="flex-1">
+                  {adding ? 'Adding...' : 'Add to Cart'}
+                </Button>
+              </>
+            ) : (
+              <div className="w-full p-4 bg-gray-100 rounded-xl text-center">
+                <p className="text-sm font-semibold text-gray-500">Currently Unavailable</p>
+                <p className="text-xs text-gray-400 mt-1">This product is not available for purchase right now.</p>
+              </div>
+            )}
           </div>
         </motion.div>
       </div>
@@ -141,7 +215,14 @@ export default function ProductDetails() {
                   </div>
                   <div className="p-3">
                     <h3 className="font-medium text-gray-900 text-sm line-clamp-1">{p.name}</h3>
-                    <p className="mt-1 text-primary-600 font-bold">{formatPrice(p.base_price)}</p>
+                    {p.offer_info ? (
+                      <>
+                        <p className="mt-1 text-primary-600 font-bold">{formatPrice(p.offer_info.discounted_price)}</p>
+                        <p className="text-xs text-gray-400 line-through">{formatPrice(p.base_price)}</p>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-primary-600 font-bold">{formatPrice(p.base_price)}</p>
+                    )}
                   </div>
                 </Card>
               </Link>

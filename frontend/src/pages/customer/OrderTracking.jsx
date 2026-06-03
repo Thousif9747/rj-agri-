@@ -269,14 +269,24 @@ export default function OrderTracking() {
 
         {/* Items */}
         <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Items</h3>
-        <div className="space-y-2 mb-4">
+        <div className="space-y-3 mb-4">
           {(order.items || []).map((item, idx) => (
-            <div key={item.id || idx} className="flex items-center justify-between text-sm py-2 border-b border-gray-50 last:border-0">
-              <div className="flex-1 min-w-0">
-                <p className="text-gray-900 truncate">{item.product_name || `Product #${item.product}`}</p>
-                <p className="text-xs text-gray-400">Qty: {item.quantity} &times; {formatPrice(item.unit_price || item.price || item.line_total / item.quantity)}</p>
+            <div key={item.id || idx} className="py-2 border-b border-gray-50 last:border-0">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-900 truncate font-medium">
+                  {item.product_name || `Product #${item.product}`} &times; {item.quantity}
+                </span>
+                <span className="font-semibold text-gray-900 ml-4">{formatPrice(item.line_total || 0)}</span>
               </div>
-              <p className="font-medium text-gray-900 ml-4">{formatPrice(item.line_total || 0)}</p>
+              {item.applied_offer_name ? (
+                <div className="text-xs text-right mt-0.5 space-y-0.5">
+                  <span className="text-gray-400 line-through">{formatPrice(parseFloat(item.unit_price || 0) * item.quantity + parseFloat(item.discount_amount || 0))}</span>
+                  <span className="text-green-600 ml-2">Save {formatPrice(item.discount_amount || 0)}</span>
+                  <p className="text-green-600">Offer: {item.applied_offer_name}</p>
+                </div>
+              ) : (
+                <p className="text-xs text-gray-400 text-right mt-0.5">{formatPrice(item.unit_price)} each</p>
+              )}
             </div>
           ))}
         </div>
@@ -287,15 +297,17 @@ export default function OrderTracking() {
         <div className="max-w-xs ml-auto space-y-1.5 text-sm">
           <div className="flex justify-between text-gray-500">
             <span>Subtotal</span>
-            <span>{formatPrice(order.subtotal || order.total_amount || 0)}</span>
+            <span>{formatPrice(order.subtotal || 0)}</span>
           </div>
-          <div className="flex justify-between text-gray-500">
-            <span>Shipping</span>
-            <span className="text-green-600 font-medium">FREE</span>
-          </div>
+          {parseFloat(order.discount_amount || 0) > 0 && (
+            <div className="flex justify-between text-green-600">
+              <span>Discount</span>
+              <span>-{formatPrice(order.discount_amount)}</span>
+            </div>
+          )}
           <div className="flex justify-between font-bold text-gray-900 text-base border-t border-gray-200 pt-2">
             <span>Total</span>
-            <span className="text-primary-600">{formatPrice(order.total_amount || order.total || 0)}</span>
+            <span className="text-primary-600">{formatPrice(order.total_amount || 0)}</span>
           </div>
         </div>
       </Card>

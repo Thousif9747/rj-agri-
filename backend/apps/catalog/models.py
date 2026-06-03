@@ -46,19 +46,6 @@ class Product(models.Model):
         return self.name
 
 
-class ProductImage(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images')
-    image_url = models.URLField(max_length=500)
-    file_size_bytes = models.IntegerField()
-    is_primary = models.BooleanField(default=False)
-    display_order = models.IntegerField(default=0)
-    uploaded_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = 'catalog_productimage'
-        ordering = ['display_order']
-
 
 class Offer(models.Model):
     DISCOUNT_TYPES = [
@@ -72,10 +59,11 @@ class Offer(models.Model):
     discount_value = models.DecimalField(max_digits=10, decimal_places=2)
     code = models.CharField(max_length=50, unique=True, blank=True, null=True)
     badge_label = models.CharField(max_length=50, blank=True)
-    start_date = models.DateTimeField()
-    end_date = models.DateTimeField()
+    start_date = models.DateTimeField(null=True, blank=True)
+    end_date = models.DateTimeField(null=True, blank=True)
     min_purchase_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     is_active = models.BooleanField(default=True)
+    product_ids = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -83,13 +71,3 @@ class Offer(models.Model):
 
     def __str__(self):
         return self.name
-
-
-class ProductOffer(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='offers')
-    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, related_name='products')
-
-    class Meta:
-        db_table = 'catalog_productoffer'
-        unique_together = ('product', 'offer')

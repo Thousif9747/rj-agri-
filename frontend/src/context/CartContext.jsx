@@ -76,7 +76,7 @@ export function CartProvider({ children }) {
 
   const totalItems = items.reduce((s, i) => s + (i.quantity || 0), 0)
   const totalAmount = items.reduce(
-    (s, i) => s + (parseFloat(i.product_price || i.base_price || 0) * (i.quantity || 0)),
+    (s, i) => s + parseFloat(i.line_total || ((i.product_price || i.base_price || 0) * (i.quantity || 0))),
     0
   )
 
