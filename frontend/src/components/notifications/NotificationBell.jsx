@@ -2,9 +2,13 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 import { get, patch } from '../../api/client'
+import { onForegroundMessage } from '../../utils/firebase'
 
-const POLL_INTERVAL = 30000 // 30 seconds
+// Polling is the reliable fallback (5s).
+// FCM provides instant real-time updates when available.
+const POLL_INTERVAL = 5000 // 5 seconds
 
 const TYPE_COLORS = {
   ORDER_DELIVERED: 'bg-green-500',
@@ -39,11 +43,35 @@ function truncate(text, max = 60) {
 export default function NotificationBell() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const [open, setOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
   const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(false)
   const bellRef = useRef(null)
+  const lastNotificationId = useRef(null)
+  const initialFetchDone = useRef(false)
+
+  // ---- Fetch latest notification (for toast on new arrivals) ----
+  const checkForNewNotification = useCallback(async () => {
+    if (!user) return
+    const res = await get('/notifications/', { is_read: false, page_size: 1 })
+    if (res.ok) {
+      const list = Array.isArray(res.data) ? res.data : (res.data.results ?? [])
+      if (list.length > 0) {
+        const latest = list[0]
+        // Show toast if this is a new notification we haven't seen yet
+        // Skip on initial fetch to avoid toasting all existing notifications
+        if (initialFetchDone.current && latest.id !== lastNotificationId.current) {
+          showToast({ title: latest.title, message: latest.message, type: 'notification' })
+        }
+        lastNotificationId.current = latest.id
+      }
+      if (!initialFetchDone.current) {
+        initialFetchDone.current = true
+      }
+    }
+  }, [user, showToast])
 
   // ---- Fetch unread count ----
   const fetchUnreadCount = useCallback(async () => {
@@ -66,13 +94,17 @@ export default function NotificationBell() {
     setLoading(false)
   }, [user])
 
-  // ---- Poll unread count ----
+  // ---- Poll for unread count + new notifications ----
   useEffect(() => {
     if (!user) return
     fetchUnreadCount()
-    const interval = setInterval(fetchUnreadCount, POLL_INTERVAL)
+    checkForNewNotification()
+    const interval = setInterval(() => {
+      fetchUnreadCount()
+      checkForNewNotification()
+    }, POLL_INTERVAL)
     return () => clearInterval(interval)
-  }, [user, fetchUnreadCount])
+  }, [user, fetchUnreadCount, checkForNewNotification])
 
   // ---- Fetch notifications when dropdown opens ----
   useEffect(() => {
@@ -81,6 +113,46 @@ export default function NotificationBell() {
       fetchUnreadCount()
     }
   }, [open, fetchNotifications, fetchUnreadCount])
+
+  // ---- Listen for FCM foreground push messages ----
+  useEffect(() => {
+    if (!user) return
+    const unsubscribe = onForegroundMessage((payload) => {
+      // FCM push received — fetch fresh data from REST API immediately
+      // This ensures the badge and dropdown reflect the latest state
+      fetchUnreadCount()
+
+      // If dropdown is open, refresh the notification list too
+      if (open) {
+        fetchNotifications()
+      }
+
+      // Update last seen notification ref via API
+      checkForNewNotification()
+
+      // Show toast notification
+      if (payload.notification?.title) {
+        showToast({
+          title: payload.notification.title,
+          message: payload.notification.body || '',
+          type: 'notification',
+        })
+      }
+
+      // Also try to show a browser notification (tab may be in background)
+      if (payload.notification?.title && 'Notification' in window) {
+        try {
+          new Notification(payload.notification.title, {
+            body: payload.notification.body,
+            icon: '/favicon.ico',
+          })
+        } catch {
+          // Browser notification may fail silently
+        }
+      }
+    })
+    return unsubscribe
+  }, [user, open, fetchUnreadCount, fetchNotifications, checkForNewNotification, showToast])
 
   // ---- Close dropdown on outside click ----
   useEffect(() => {

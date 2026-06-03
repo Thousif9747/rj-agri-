@@ -1,7 +1,11 @@
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 from rest_framework_simplejwt.tokens import RefreshToken
-from .models import User, UserProfile
+from .models import User, UserProfile, DeviceToken, EmailOTP
+
+
+USER_PROFILE_FIELDS = {field.name for field in UserProfile._meta.get_fields()}
+USER_PROFILE_HAS_AVATAR = 'avatar' in USER_PROFILE_FIELDS
 
 
 def validate_address(value):
@@ -34,13 +38,14 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserProfile
-        fields = ['full_name', 'phone', 'gender', 'date_of_birth', 'avatar', 'avatar_url', 'addresses']
-        extra_kwargs = { 'avatar': { 'write_only': True } }
+        fields = ['full_name', 'phone', 'gender', 'date_of_birth', 'avatar_url', 'addresses'] + (['avatar'] if USER_PROFILE_HAS_AVATAR else [])
+        extra_kwargs = {'avatar': {'write_only': True}} if USER_PROFILE_HAS_AVATAR else {}
 
     def get_avatar_url(self, obj):
-        if obj.avatar:
+        avatar = getattr(obj, 'avatar', None)
+        if avatar:
             request = self.context.get('request')
-            url = obj.avatar.url
+            url = avatar.url
             return request.build_absolute_uri(url) if request else url
         return ''
 
@@ -122,13 +127,14 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserProfile
-        fields = ['full_name', 'phone', 'gender', 'date_of_birth', 'avatar', 'avatar_url', 'addresses']
-        extra_kwargs = { 'avatar': { 'write_only': True } }
+        fields = ['full_name', 'phone', 'gender', 'date_of_birth', 'avatar_url', 'addresses'] + (['avatar'] if USER_PROFILE_HAS_AVATAR else [])
+        extra_kwargs = {'avatar': {'write_only': True}} if USER_PROFILE_HAS_AVATAR else {}
 
     def get_avatar_url(self, obj):
-        if obj.avatar:
+        avatar = getattr(obj, 'avatar', None)
+        if avatar:
             request = self.context.get('request')
-            url = obj.avatar.url
+            url = avatar.url
             return request.build_absolute_uri(url) if request else url
         return ''
 
@@ -141,3 +147,102 @@ class AdminUserSerializer(serializers.ModelSerializer):
         fields = ['id', 'email', 'role', 'is_active', 'is_staff',
                   'email_verified', 'date_joined', 'updated_at', 'profile']
         read_only_fields = ['id', 'date_joined', 'updated_at']
+
+
+class DeviceTokenSerializer(serializers.ModelSerializer):
+    """Serialize device token registration/update."""
+
+    class Meta:
+        model = DeviceToken
+        fields = ['token', 'device_type']
+
+    def validate_token(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError('Token is required.')
+        return value.strip()
+
+    def create(self, validated_data):
+        token = validated_data['token']
+        user = self.context['request'].user
+        device_type = validated_data.get('device_type', '')
+
+        # Upsert: update existing token or create new one
+        obj, created = DeviceToken.objects.update_or_create(
+            token=token,
+            defaults={
+                'user': user,
+                'device_type': device_type,
+            },
+        )
+        return obj
+
+
+class FcmTokenRemoveSerializer(serializers.Serializer):
+    """Serialize FCM token removal on logout."""
+    token = serializers.CharField(required=False, allow_blank=True)
+
+
+class SendOtpSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    purpose = serializers.ChoiceField(choices=['verify_email', 'reset_password', 'change_password'])
+
+    def validate_email(self, value):
+        purpose = self.initial_data.get('purpose')
+        # For forgot/reset password, the email must exist
+        if purpose in ('reset_password', 'change_password'):
+            if not User.objects.filter(email__iexact=value).exists():
+                raise serializers.ValidationError('No account found with this email address.')
+        # For verify_email during registration, user doesn't exist yet — skip check
+        return value
+
+
+class VerifyOtpSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    otp = serializers.CharField(max_length=6)
+    purpose = serializers.ChoiceField(choices=['verify_email', 'reset_password', 'change_password'])
+
+    def validate(self, attrs):
+        otp_obj = EmailOTP.objects.filter(
+            email=attrs['email'],
+            otp=attrs['otp'],
+            purpose=attrs['purpose'],
+            is_used=False,
+        ).first()
+        
+        if not otp_obj:
+            raise serializers.ValidationError('Invalid or expired OTP.')
+        if not otp_obj.is_valid():
+            otp_obj.is_used = True
+            otp_obj.save(update_fields=['is_used'])
+            raise serializers.ValidationError('OTP has expired. Please request a new one.')
+        
+        attrs['otp_obj'] = otp_obj
+        return attrs
+
+
+class SetPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    otp = serializers.CharField(max_length=6)
+    new_password = serializers.CharField(write_only=True, min_length=8)
+    confirm_password = serializers.CharField(write_only=True, min_length=8)
+
+    def validate(self, attrs):
+        if attrs['new_password'] != attrs['confirm_password']:
+            raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
+        
+        otp_obj = EmailOTP.objects.filter(
+            email=attrs['email'],
+            otp=attrs['otp'],
+            purpose__in=['reset_password', 'change_password'],
+            is_used=False,
+        ).first()
+        
+        if not otp_obj:
+            raise serializers.ValidationError('Invalid or expired OTP. Please verify your OTP first.')
+        if not otp_obj.is_valid():
+            otp_obj.is_used = True
+            otp_obj.save(update_fields=['is_used'])
+            raise serializers.ValidationError('OTP has expired. Please request a new one.')
+        
+        attrs['otp_obj'] = otp_obj
+        return attrs

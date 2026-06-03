@@ -9,6 +9,8 @@ import Modal from '../../components/ui/Modal'
 import { formatDate, formatPrice, getStatusColor } from '../../utils/formatters'
 
 const statuses = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+const ORDER_FLOW = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED']
+const STATUS_LABELS = { PENDING: 'Pending', PROCESSING: 'Processing', SHIPPED: 'Shipped', DELIVERED: 'Delivered' }
 
 export default function OrdersManagement() {
   const [orders, setOrders] = useState([])
@@ -135,9 +137,18 @@ export default function OrdersManagement() {
           &larr; Back to Orders
         </button>
 
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">
-          Manage Order #{manageOrder.order_number || manageOrder.id?.slice(0, 8)}
-        </h1>
+        {/* Heading with Download Receipt */}
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold text-gray-900">Manage Order #{manageOrder.order_number || manageOrder.id?.slice(0, 8)}</h1>
+          {payment?.current_status === 'APPROVED' && (
+            <Button variant="outline" size="sm" onClick={() => downloadFile(`/payments/${payment.id}/download_receipt/`, `receipt_${manageOrder.order_number || manageOrder.id}.pdf`)}>
+              <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Download Receipt (PDF)
+            </Button>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* LEFT COLUMN — Order Info */}
@@ -206,23 +217,81 @@ export default function OrdersManagement() {
 
           {/* RIGHT COLUMN — Actions */}
           <div className="space-y-6">
-            {/* Status Update */}
+            {/* Order Progress — Vertical Stepper */}
             <Card className="p-4">
-              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Update Status</h3>
+              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Order Progress</h3>
               {(!payment || payment.current_status === 'APPROVED') ? (
-                <div className="flex flex-wrap gap-2">
-                  {statuses.map(s => (
-                    <Button
-                      key={s}
-                      size="sm"
-                      variant={manageOrder.status === s ? 'primary' : 'outline'}
-                      onClick={() => updateStatus(manageOrder.id, s)}
-                      disabled={updating === manageOrder.id}
-                    >
-                      {s}
-                    </Button>
-                  ))}
-                </div>
+                manageOrder.status === 'CANCELLED' ? (
+                  <div className="p-3 bg-red-50 rounded-lg text-sm text-red-700">
+                    This order has been cancelled.
+                  </div>
+                ) : (
+                  <div className="space-y-0">
+                    {ORDER_FLOW.map((s, i) => {
+                      const currentIdx = ORDER_FLOW.indexOf(manageOrder.status)
+                      const isCompleted = i < currentIdx
+                      const isCurrent = i === currentIdx
+                      const isFuture = i > currentIdx
+                      return (
+                        <div key={s}>
+                          <div className="flex items-start gap-3">
+                            <div className="flex-shrink-0 flex flex-col items-center">
+                              {isCompleted ? (
+                                <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center">
+                                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                                  </svg>
+                                </div>
+                              ) : isCurrent ? (
+                                <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center animate-pulse ring-4 ring-primary-200">
+                                  <div className="w-2.5 h-2.5 rounded-full bg-white" />
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() => updateStatus(manageOrder.id, s)}
+                                  disabled={updating === manageOrder.id}
+                                  className="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center bg-white hover:border-primary-400 transition-colors disabled:opacity-50"
+                                >
+                                  <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
+                                </button>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0 pt-1">
+                              <p className={`text-sm font-medium ${isCompleted ? 'text-gray-500' : isCurrent ? 'text-gray-900' : 'text-gray-400'}`}>
+                                {STATUS_LABELS[s]}
+                              </p>
+                              <div className={`text-xs mt-0.5 ${isCompleted ? 'text-green-600' : isCurrent ? 'text-primary-600 font-medium' : 'text-gray-400'}`}>
+                                {isCompleted ? 'Done' : isCurrent ? 'Current' : (
+                                  <button
+                                    onClick={() => updateStatus(manageOrder.id, s)}
+                                    disabled={updating === manageOrder.id}
+                                    className="font-medium text-primary-600 hover:text-primary-700 disabled:opacity-50"
+                                  >
+                                    {updating === manageOrder.id ? 'Updating...' : `Mark as ${STATUS_LABELS[s]}`}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          {i < ORDER_FLOW.length - 1 && (
+                            <div className="border-l-2 border-gray-200 h-6 ml-[19px]" />
+                          )}
+                        </div>
+                      )
+                    })}
+                    {(manageOrder.status === 'PENDING' || manageOrder.status === 'PROCESSING') && (
+                      <div className="pt-3 mt-2 border-t border-gray-100">
+                        <button
+                          onClick={() => updateStatus(manageOrder.id, 'CANCELLED')}
+                          disabled={updating === manageOrder.id}
+                          className="text-sm text-red-600 hover:text-red-700 font-medium disabled:opacity-50"
+                        >
+                          Cancel Order
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
               ) : (
                 <div className="p-3 bg-yellow-50 rounded-lg text-sm text-yellow-700">
                   ⏳ Status updates available after payment is approved.
@@ -240,19 +309,19 @@ export default function OrdersManagement() {
 
                 {/* Payment method details */}
                 <div className="space-y-2 mb-4">
-                  {payment.qr_code_image && (
+                  {payment.chosen_method === 'qr_code' && payment.qr_code_image && (
                     <div className="border-l-4 border-blue-500 bg-blue-50/30 rounded-lg p-3">
                       <p className="text-xs font-semibold text-gray-800 mb-1">QR Code</p>
                       <img src={payment.qr_code_image} alt="QR" className="max-w-[80px] rounded border border-gray-200" />
                     </div>
                   )}
-                  {payment.upi_id && (
+                  {payment.chosen_method === 'upi_id' && payment.upi_id && (
                     <div className="border-l-4 border-green-500 bg-green-50/30 rounded-lg p-3">
                       <p className="text-xs font-semibold text-gray-800 mb-1">UPI ID</p>
                       <p className="text-sm font-mono font-semibold text-gray-700">{payment.upi_id}</p>
                     </div>
                   )}
-                  {payment.payment_details && parseBankDetails(payment.payment_details) && (() => {
+                  {payment.chosen_method === 'bank_transfer' && payment.payment_details && parseBankDetails(payment.payment_details) && (() => {
                     const bd = parseBankDetails(payment.payment_details)
                     return (
                       <div className="border-l-4 border-purple-500 bg-purple-50/30 rounded-lg p-3">
@@ -268,32 +337,44 @@ export default function OrdersManagement() {
                   })()}
                 </div>
 
-                {/* Payment proof */}
-                {paymentProof && (
-                  <div className="mb-4">
-                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Proof Uploaded</p>
-                    {paymentProof.file_type === 'image' ? (
-                      <img src={paymentProof.file} alt="Payment proof" className="max-w-full rounded-lg border border-gray-200" />
-                    ) : (
-                      <a href={paymentProof.file} target="_blank" rel="noopener noreferrer" className="text-sm text-primary-600 hover:text-primary-700 underline">
-                        View {paymentProof.original_filename || 'Proof'} ({paymentProof.file_type})
-                      </a>
-                    )}
+                {/* Payment proof — file card */}
+                {paymentProof?.file && (
+                  <div className="border-l-4 border-amber-500 bg-amber-50/30 rounded-lg p-3 mb-4">
+                    <p className="text-xs font-semibold text-gray-800 mb-2">Proof Uploaded</p>
+                    <div className="flex items-center gap-3">
+                      {paymentProof.file_type === 'image' ? (
+                        <img src={paymentProof.file} alt="Payment proof" className="w-14 h-14 rounded object-cover border border-gray-200 flex-shrink-0" />
+                      ) : (
+                        <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center flex-shrink-0">
+                          <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          </svg>
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <a href={paymentProof.file} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary-600 hover:text-primary-700 truncate block">
+                          {paymentProof.original_filename || 'View Proof'}
+                        </a>
+                        <p className="text-xs text-gray-400">{paymentProof.file_type}</p>
+                      </div>
+                    </div>
                     {paymentProof.customer_notes && (
-                      <p className="text-xs text-gray-500 mt-1 italic">"{paymentProof.customer_notes}"</p>
+                      <p className="text-xs text-gray-500 mt-2 italic border-t border-amber-100 pt-2">"{paymentProof.customer_notes}"</p>
                     )}
                   </div>
                 )}
 
-                {/* Approve / Reject */}
+                {/* Approve / Reject — side by side */}
                 {payment.current_status === 'PROOF_UPLOADED' && (
                   <div className="space-y-3">
-                    <Button className="w-full" onClick={() => approvePayment(payment.id)} disabled={reviewing}>
-                      {reviewing ? 'Processing...' : '✅ Approve Payment'}
-                    </Button>
-                    <Button className="w-full" variant="outline" onClick={() => setRejecting(!rejecting)} disabled={reviewing}>
-                      ❌ Reject
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button className="flex-1" onClick={() => approvePayment(payment.id)} disabled={reviewing}>
+                        {reviewing ? 'Processing...' : 'Approve Payment'}
+                      </Button>
+                      <Button className="flex-1" variant="outline" onClick={() => setRejecting(!rejecting)} disabled={reviewing}>
+                        Reject
+                      </Button>
+                    </div>
                     {rejecting && (
                       <div className="space-y-2">
                         <textarea
@@ -311,19 +392,10 @@ export default function OrdersManagement() {
                   </div>
                 )}
 
-                {/* Approved — Download receipt */}
+                {/* Approved */}
                 {payment.current_status === 'APPROVED' && (
-                  <div className="bg-green-50 rounded-lg p-4 text-center">
-                    <p className="text-sm text-green-700 font-medium mb-3">✓ Payment Approved</p>
-                    <Button
-                      variant="outline"
-                      onClick={() => downloadFile(`/payments/${payment.id}/download_receipt/`, `receipt_${manageOrder.order_number || manageOrder.id}.pdf`)}
-                    >
-                      <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                      Download Receipt (PDF)
-                    </Button>
+                  <div className="bg-green-50 rounded-lg p-3 text-center">
+                    <p className="text-sm text-green-700 font-medium">✓ Payment Approved</p>
                   </div>
                 )}
 
@@ -343,10 +415,19 @@ export default function OrdersManagement() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Orders Management</h1>
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200 mb-6">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
+        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Order Management</p>
+            <h1 className="font-display text-4xl md:text-5xl">Orders</h1>
+            <p className="mt-3 text-gray-700 max-w-xl">View, filter, and manage all customer orders from one place.</p>
+          </div>
+        </div>
+      </section>
 
       {/* Filters */}
-      <Card className="p-4 mb-6 bg-white shadow-sm">
+      <Card className="p-4 mb-6 bg-white/90 border-beige-200">
         <div className="flex flex-wrap items-center gap-4">
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Status</label>
@@ -386,23 +467,23 @@ export default function OrdersManagement() {
 
       {/* Orders Table */}
       {orders.length > 0 ? (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden bg-white/90 border-beige-200 shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gray-50 text-left text-gray-500">
-                  <th className="px-4 py-3 font-medium">ID</th>
-                  <th className="px-4 py-3 font-medium">Customer</th>
-                  <th className="px-4 py-3 font-medium">Items</th>
-                  <th className="px-4 py-3 font-medium">Total</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Date</th>
-                  <th className="px-4 py-3 font-medium">Actions</th>
+                <tr className="bg-beige-50 text-left text-gray-500 uppercase tracking-[0.18em] text-[11px]">
+                  <th className="px-4 py-4 font-medium">ID</th>
+                  <th className="px-4 py-4 font-medium">Customer</th>
+                  <th className="px-4 py-4 font-medium">Items</th>
+                  <th className="px-4 py-4 font-medium">Total</th>
+                  <th className="px-4 py-4 font-medium">Status</th>
+                  <th className="px-4 py-4 font-medium">Date</th>
+                  <th className="px-4 py-4 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {orders.map(order => (
-                  <tr key={order.id} className="border-b border-gray-100 hover:bg-gray-50">
+                  <tr key={order.id} className="border-b border-beige-100 hover:bg-beige-50/70 transition-colors">
                     <td className="px-4 py-3 font-medium">#{order.id.slice(0, 8)}</td>
                     <td className="px-4 py-3">{order.user_email || order.user || '-'}</td>
                     <td className="px-4 py-3">{order.items?.length || 0}</td>

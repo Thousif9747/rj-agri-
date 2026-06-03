@@ -128,14 +128,37 @@ export default function CategoriesManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <p className="text-sm uppercase tracking-[0.25em] text-gray-500 mb-2">Catalog</p>
-          <h1 className="text-3xl font-bold text-gray-900">Categories</h1>
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
+        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Catalog</p>
+            <h1 className="font-display text-4xl md:text-5xl">Categories</h1>
+            <p className="mt-3 text-gray-700 max-w-xl">Organize your products with categories. Create, edit, or remove them here.</p>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="rounded-2xl border border-eco-900/8 bg-white/70 backdrop-blur-md p-5 shadow-[0_4px_20px_rgba(26,61,31,0.05)]">
+          <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Total categories</p>
+          <p className="mt-2 text-3xl font-bold text-eco-900">{categories.length}</p>
+        </div>
+        <div className="rounded-2xl border border-eco-900/8 bg-white/70 backdrop-blur-md p-5 shadow-[0_4px_20px_rgba(26,61,31,0.05)]">
+          <p className="text-xs uppercase tracking-[0.2em] text-gray-500">With images</p>
+          <p className="mt-2 text-3xl font-bold text-eco-900">{categories.filter(c => c.image_url).length}</p>
+        </div>
+        <div className="rounded-2xl border border-eco-900/8 bg-white/70 backdrop-blur-md p-5 shadow-[0_4px_20px_rgba(26,61,31,0.05)]">
+          <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Status</p>
+          <p className="mt-2 text-3xl font-bold text-emerald-600">Active</p>
         </div>
       </div>
 
-      <Card className="p-6">
+      <Card className="p-6 bg-white/90 border-beige-200">
+        <div className="mb-4">
+          <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Create / Edit</p>
+          <h3 className="mt-1 text-base font-semibold text-eco-900">Category details</h3>
+        </div>
         <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
           <Input
             label="Category Name"
@@ -180,53 +203,47 @@ export default function CategoriesManagement() {
             )}
           </div>
           <div className="md:col-span-2">
-            <Button type="submit" disabled={saving}>{saving ? 'Creating...' : 'Create Category'}</Button>
+            <Button type="submit" disabled={saving}>{saving ? 'Saving...' : editingSlug ? 'Update Category' : 'Create Category'}</Button>
           </div>
         </form>
       </Card>
 
       {categories.length > 0 ? (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden bg-white/90 border-beige-200 shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gray-50 text-left text-gray-500">
-                  <th className="px-4 py-3 font-medium">Image</th>
-                  <th className="px-4 py-3 font-medium">Name</th>
-                  <th className="px-4 py-3 font-medium">Slug</th>
-                  <th className="px-4 py-3 font-medium">Description</th>
-                  <th className="px-4 py-3 font-medium">Actions</th>
+                <tr className="bg-beige-50 text-left text-gray-500 uppercase tracking-[0.18em] text-[11px]">
+                  <th className="px-4 py-4 font-medium">Image</th>
+                  <th className="px-4 py-4 font-medium">Name</th>
+                  <th className="px-4 py-4 font-medium">Slug</th>
+                  <th className="px-4 py-4 font-medium">Description</th>
+                  <th className="px-4 py-4 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {categories.map(category => (
-                  <tr key={category.id} className="border-b border-gray-100 hover:bg-gray-50">
+                  <tr key={category.id} className="border-b border-beige-100 hover:bg-beige-50/70 transition-colors">
                     <td className="px-4 py-3">
                       {category.image_url ? (
-                        <img src={category.image_url} alt={category.name} className="h-10 w-10 rounded-xl object-cover border border-beige-200" />
+                        <img src={category.image_url} alt={category.name} className="h-12 w-12 rounded-xl object-cover border border-beige-200" />
                       ) : (
-                        <div className="h-10 w-10 rounded-xl bg-beige-100 flex items-center justify-center text-gray-400 text-sm">
+                        <div className="h-12 w-12 rounded-xl bg-beige-100 flex items-center justify-center text-gray-400 text-sm font-medium">
                           {category.name.charAt(0)}
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-medium">{category.name}</td>
+                    <td className="px-4 py-3 font-medium text-eco-900">{category.name}</td>
                     <td className="px-4 py-3 text-gray-500">{category.slug}</td>
                     <td className="px-4 py-3 text-gray-500">{category.description || '-'}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => handleEdit(category)}
-                          className="text-sm text-primary-600 hover:text-primary-700 font-medium"
-                        >
+                        <Button size="sm" variant="outline" onClick={() => handleEdit(category)}>
                           Edit
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(category)}
-                          className="text-sm text-red-600 hover:text-red-700 font-medium"
-                        >
+                        </Button>
+                        <Button size="sm" variant="outline" className="!text-red-600 hover:!bg-red-50" onClick={() => handleDeleteClick(category)}>
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -239,7 +256,7 @@ export default function CategoriesManagement() {
         <EmptyState emoji="🗂️" title="No categories" description="Create the first category to start organizing products." />
       )}
 
-      <Modal open={showDeleteModal} onClose={() => setShowDeleteModal(false)}>
+      <Modal isOpen={showDeleteModal} onClose={() => setShowDeleteModal(false)} title="Delete Category">
         <div className="p-6">
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Category</h3>
           <p className="text-sm text-gray-500 mb-4">

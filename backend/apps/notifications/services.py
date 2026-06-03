@@ -1,8 +1,11 @@
+import logging
 from typing import Optional
 
 from django.db import transaction
 
 from .models import Notification
+
+logger = logging.getLogger(__name__)
 
 
 def _get_notification_title(order, status: str) -> str:
@@ -41,9 +44,36 @@ def _get_redirect_url(order) -> str:
     return f'/orders/{order.id}'
 
 
+def _send_fcm_push(user, title, message, notification_type, order_id, redirect_url):
+    """Send Firebase push notification asynchronously after DB commit."""
+    try:
+        from integrations.firebase import send_push_to_user
+        send_push_to_user(
+            user=user,
+            title=title,
+            message=message,
+            data={
+                'type': notification_type,
+                'order_id': str(order_id),
+                'redirect_url': redirect_url,
+            },
+        )
+    except Exception:
+        # Firebase failure should never break the order flow
+        pass
+
+
 def create_notification(order, status: str) -> Optional[Notification]:
     user = order.user
     notification_type = _get_notification_type(status)
+    title = _get_notification_title(order, status)
+    message = _get_notification_message(order, status)
+    redirect_url = _get_redirect_url(order)
+
+    logger.debug(
+        'create_notification called: order=%s, status=%s, user=%s, type=%s',
+        order.order_number, status, user.email, notification_type,
+    )
 
     with transaction.atomic():
         existing = Notification.objects.filter(
@@ -53,15 +83,37 @@ def create_notification(order, status: str) -> Optional[Notification]:
         ).exists()
 
         if existing:
+            logger.info(
+                'Notification skipped — duplicate: order=%s, type=%s, user=%s',
+                order.order_number, notification_type, user.email,
+            )
             return None
 
         notification = Notification.objects.create(
             user=user,
-            title=_get_notification_title(order, status),
-            message=_get_notification_message(order, status),
+            title=title,
+            message=message,
             notification_type=notification_type,
             order_id=str(order.id),
-            redirect_url=_get_redirect_url(order),
+            redirect_url=redirect_url,
         )
+
+    logger.info(
+        'Notification created: id=%s, type=%s, user=%s, order=%s',
+        notification.id, notification_type, user.email, order.order_number,
+    )
+
+    # Send Firebase push after the transaction commits successfully.
+    # This ensures the notification is persisted before we try to deliver it.
+    transaction.on_commit(
+        lambda: _send_fcm_push(
+            user=user,
+            title=title,
+            message=message,
+            notification_type=notification_type,
+            order_id=order.id,
+            redirect_url=redirect_url,
+        )
+    )
 
     return notification
