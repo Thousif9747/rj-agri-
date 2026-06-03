@@ -258,6 +258,12 @@ export default function OrderTracking() {
                   ) : null
                 } catch(e) { return null }
               })()}
+              {payment?.chosen_method === 'cod' && (
+                <div className="border-l-4 border-amber-500 pl-3 py-1">
+                  <p className="text-xs font-medium text-gray-800">Cash on Delivery</p>
+                  <p className="text-xs text-gray-500 mt-1">Pay with cash upon delivery</p>
+                </div>
+              )}
               {!payment?.chosen_method && (
                 <p className="text-gray-400 italic">Not selected yet</p>
               )}
@@ -305,6 +311,18 @@ export default function OrderTracking() {
               <span>-{formatPrice(order.discount_amount)}</span>
             </div>
           )}
+          <div className="flex justify-between text-gray-500">
+            <span>CGST (9%)</span>
+            <span>{formatPrice(order.cgst_amount || 0)}</span>
+          </div>
+          <div className="flex justify-between text-gray-500">
+            <span>SGST (9%)</span>
+            <span>{formatPrice(order.sgst_amount || 0)}</span>
+          </div>
+          <div className="flex justify-between text-green-600">
+            <span>Shipping</span>
+            <span>FREE</span>
+          </div>
           <div className="flex justify-between font-bold text-gray-900 text-base border-t border-gray-200 pt-2">
             <span>Total</span>
             <span className="text-primary-600">{formatPrice(order.total_amount || 0)}</span>
@@ -320,12 +338,49 @@ export default function OrderTracking() {
           <div className="flex items-center gap-2 mb-4">
             <span className="text-sm text-gray-500">Status:</span>
             <Badge className={getStatusColor(payment.current_status)}>
-              {payment.current_status}
+              {payment.current_status === 'COD' ? 'COD Pending' : payment.current_status}
             </Badge>
           </div>
 
-          {/* Show payment methods + upload for pending/rejected payments */}
-          {(payment.current_status === 'INITIATED' || payment.current_status === 'REJECTED') && !uploadSuccess && (
+          {/* COD Payment UI */}
+          {payment.chosen_method === 'cod' && (
+            <>
+              {payment.current_status === 'COD' && (
+                <div className="p-4 bg-amber-50 rounded-lg text-sm text-amber-700 flex items-start gap-3">
+                  <span className="text-lg">💵</span>
+                  <div>
+                    <p className="font-medium">Pay with cash upon delivery</p>
+                    <p className="mt-1">Amount due: <strong>{formatPrice(order.total_amount || 0)}</strong></p>
+                    <p className="mt-1 text-amber-600">Your order will be processed and delivered. Pay the delivery person in cash.</p>
+                  </div>
+                </div>
+              )}
+              {payment.current_status === 'COLLECTED' && (
+                <div className="p-4 bg-green-50 rounded-lg text-sm text-green-700 flex items-start gap-3">
+                  <span className="text-lg">✅</span>
+                  <div>
+                    <p className="font-medium">Payment collected on delivery</p>
+                    <p className="mt-1">Amount: {formatPrice(order.total_amount || 0)}</p>
+                  </div>
+                </div>
+              )}
+              {payment.current_status === 'COLLECTED' && (
+                <Button
+                  onClick={() => downloadFile(`/payments/${payment.id}/download_receipt/`, `receipt_${order.order_number}.pdf`)}
+                  className="mt-3"
+                  size="sm"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Download Receipt
+                </Button>
+              )}
+            </>
+          )}
+
+          {/* Show online payment methods + upload for pending/rejected payments */}
+          {payment.chosen_method !== 'cod' && (payment.current_status === 'INITIATED' || payment.current_status === 'REJECTED') && !uploadSuccess && (
             <>
               <p className="text-sm text-gray-500 mb-4">Choose any method below to pay, then upload the proof.</p>
 
@@ -403,19 +458,19 @@ export default function OrderTracking() {
             </>
           )}
 
-          {uploadSuccess && (
+          {payment.chosen_method !== 'cod' && uploadSuccess && (
             <div className="p-4 bg-green-50 rounded-lg text-sm text-green-700">
               ✅ Payment proof uploaded! Admin will verify it shortly.
             </div>
           )}
 
-          {payment.current_status === 'PROOF_UPLOADED' && !uploadSuccess && (
+          {payment.chosen_method !== 'cod' && payment.current_status === 'PROOF_UPLOADED' && !uploadSuccess && (
             <div className="p-4 bg-yellow-50 rounded-lg text-sm text-yellow-700">
               ⏳ Payment proof submitted. Waiting for admin verification.
             </div>
           )}
 
-          {payment.current_status === 'APPROVED' && (
+          {payment.chosen_method !== 'cod' && payment.current_status === 'APPROVED' && (
             <div>
               <div className="p-4 bg-green-50 rounded-lg text-sm text-green-700">
                 ✅ Payment approved by admin.

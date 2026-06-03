@@ -1,3 +1,15 @@
+export function timeAgo(dateStr) {
+  if (!dateStr) return ''
+  const now = new Date()
+  const date = new Date(dateStr)
+  const diff = Math.floor((now - date) / 1000)
+  if (diff < 60) return 'Just now'
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
+  if (diff < 2592000) return `${Math.floor(diff / 86400)}d ago`
+  return formatDate(dateStr)
+}
+
 export function formatPrice(amount) {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -42,6 +54,8 @@ export function getStatusColor(status) {
     PROOF_UPLOADED: 'bg-indigo-100 text-indigo-800',
     APPROVED: 'bg-green-100 text-green-800',
     REJECTED: 'bg-red-100 text-red-800',
+    COD: 'bg-amber-100 text-amber-800',
+    COLLECTED: 'bg-green-100 text-green-800',
   }
   return map[status] || 'bg-gray-100 text-gray-800'
 }

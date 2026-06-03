@@ -1,9 +1,10 @@
 from rest_framework import viewsets, permissions
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from django.db.models import Q
+from rest_framework.exceptions import PermissionDenied
+from django.db.models import Q, Avg, Count
 import uuid
-from .models import Category, Product, Offer
-from .serializers import CategorySerializer, ProductSerializer, OfferSerializer
+from .models import Category, Product, ProductReview, Offer
+from .serializers import CategorySerializer, ProductSerializer, ProductReviewSerializer, OfferSerializer
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
@@ -31,7 +32,10 @@ class ProductViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
-        queryset = Product.objects.select_related('category')
+        queryset = Product.objects.select_related('category').annotate(
+            average_rating=Avg('reviews__rating', filter=Q(reviews__is_approved=True)),
+            review_count=Count('reviews', filter=Q(reviews__is_approved=True)),
+        )
         params = self.request.query_params
 
         if self.action in {'retrieve', 'update', 'partial_update', 'destroy'}:
@@ -106,4 +110,34 @@ class OfferViewSet(viewsets.ModelViewSet):
         if self.action in ('create', 'update', 'partial_update', 'destroy'):
             return Offer.objects.all()
         return Offer.objects.filter(is_active=True)
+
+
+class ProductReviewViewSet(viewsets.ModelViewSet):
+    queryset = ProductReview.objects.select_related('user__profile')
+    serializer_class = ProductReviewSerializer
+
+    def get_queryset(self):
+        qs = ProductReview.objects.filter(is_approved=True).select_related('user__profile')
+        product = self.request.query_params.get('product')
+        if product:
+            qs = qs.filter(product_id=product)
+        return qs
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve'):
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated()]
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+    def perform_update(self, serializer):
+        if serializer.instance.user != self.request.user and self.request.user.role != 'ADM':
+            raise PermissionDenied('You can only edit your own reviews.')
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.user != self.request.user and self.request.user.role != 'ADM':
+            raise PermissionDenied('You can only delete your own reviews.')
+        instance.delete()
 

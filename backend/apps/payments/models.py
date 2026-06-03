@@ -10,6 +10,8 @@ class Payment(models.Model):
         ('APPROVED', 'Approved'),
         ('REJECTED', 'Rejected'),
         ('EXPIRED', 'Expired'),
+        ('COD', 'COD Pending'),
+        ('COLLECTED', 'Collected'),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
