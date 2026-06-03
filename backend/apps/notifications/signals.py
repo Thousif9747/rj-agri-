@@ -1,9 +1,13 @@
+import logging
+
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from apps.orders.models import OrderStatusHistory
 
 from .services import create_notification
+
+logger = logging.getLogger(__name__)
 
 
 @receiver(post_save, sender=OrderStatusHistory)
@@ -19,4 +23,20 @@ def handle_order_status_change(sender, instance, created, **kwargs):
 
     order = instance.order
     new_status = instance.to_status
-    create_notification(order, new_status)
+
+    logger.info(
+        'Signal fired: OrderStatusHistory #%s for order %s → status=%s, user=%s',
+        instance.id, order.order_number, new_status, order.user.email,
+    )
+
+    notification = create_notification(order, new_status)
+    if notification:
+        logger.info(
+            'Notification created: id=%s, type=%s, user=%s',
+            notification.id, notification.notification_type, notification.user.email,
+        )
+    else:
+        logger.info(
+            'Notification skipped (duplicate or error): order=%s, status=%s',
+            order.order_number, new_status,
+        )

@@ -108,6 +108,9 @@ MEDIA_ROOT = config('MEDIA_ROOT', default=BASE_DIR / 'media')
 FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 
+# Firebase Cloud Messaging
+FIREBASE_CREDENTIALS = BASE_DIR / 'credentials' / 'firebase-service-account.json'
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = 'accounts.User'

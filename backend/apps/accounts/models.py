@@ -60,6 +60,57 @@ class UserProfile(models.Model):
         return self.full_name or self.user.email
 
 
+class DeviceToken(models.Model):
+    """
+    Stores FCM device tokens for push notifications.
+
+    A user may have multiple devices (laptop, phone, tablet),
+    each with its own FCM token.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='device_tokens',
+    )
+    token = models.TextField(unique=True)
+    device_type = models.CharField(max_length=50, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_device_token'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.user.email} - {self.device_type or "unknown"}'
+
+
+class EmailOTP(models.Model):
+    PURPOSE_CHOICES = [
+        ('verify_email', 'Verify Email'),
+        ('reset_password', 'Reset Password'),
+        ('change_password', 'Change Password'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    email = models.EmailField(max_length=255)
+    otp = models.CharField(max_length=6)
+    purpose = models.CharField(max_length=20, choices=PURPOSE_CHOICES)
+    is_used = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def is_valid(self):
+        """OTP is valid for 10 minutes and not used."""
+        from django.utils import timezone
+        from datetime import timedelta
+        return (not self.is_used) and ((timezone.now() - self.created_at) < timedelta(minutes=10))
+
+
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
     if created:

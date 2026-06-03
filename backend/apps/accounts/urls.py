@@ -14,4 +14,10 @@ urlpatterns = [
     path('addresses/set-primary/', views.UserViewSet.as_view({'post': 'set_primary_address'}), name='user-set-primary-address'),
     path('users/', views.UserViewSet.as_view({'get': 'list'}), name='user-list'),
     path('users/<uuid:pk>/', views.UserViewSet.as_view({'get': 'retrieve', 'patch': 'partial_update', 'delete': 'destroy'}), name='user-detail'),
+    path('update-fcm-token/', views.UserViewSet.as_view({'post': 'update_fcm_token'}), name='user-update-fcm-token'),
+    path('remove-fcm-token/', views.UserViewSet.as_view({'post': 'remove_fcm_token'}), name='user-remove-fcm-token'),
+    path('send-otp/', views.SendOtpView.as_view(), name='send-otp'),
+    path('verify-otp/', views.VerifyOtpView.as_view(), name='verify-otp'),
+    path('set-password/', views.SetPasswordView.as_view(), name='set-password'),
+    path('complete-registration/', views.CompleteRegistrationView.as_view(), name='complete-registration'),
 ]

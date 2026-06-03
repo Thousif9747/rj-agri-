@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
+import { ToastProvider } from './context/ToastContext'
 import MainLayout from './components/layout/MainLayout'
 import AdminLayout from './components/layout/AdminLayout'
 import Spinner from './components/ui/Spinner'
@@ -13,6 +14,8 @@ import Checkout from './pages/customer/Checkout'
 import MyOrders from './pages/customer/MyOrders'
 import OrderTracking from './pages/customer/OrderTracking'
 import Profile from './pages/customer/Profile'
+import ForgotPassword from './pages/auth/ForgotPassword'
+import VerifyEmail from './pages/auth/VerifyEmail'
 import Dashboard from './pages/admin/Dashboard'
 import CategoriesManagement from './pages/admin/CategoriesManagement'
 import OrdersManagement from './pages/admin/OrdersManagement'
@@ -52,6 +55,8 @@ function AppRoutes() {
         <Route path="users" element={<UsersManagement />} />
         <Route path="payment-settings" element={<PaymentSettings />} />
       </Route>
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
@@ -61,7 +66,9 @@ export default function App() {
   return (
     <AuthProvider>
       <CartProvider>
-        <AppRoutes />
+        <ToastProvider>
+          <AppRoutes />
+        </ToastProvider>
       </CartProvider>
     </AuthProvider>
   )

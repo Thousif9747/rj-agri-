@@ -124,14 +124,15 @@ export default function PaymentSettings() {
 
   return (
     <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-      <section className="rounded-[1.75rem] border border-beige-200 bg-white/90 p-4 lg:p-5 shadow-card">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-          <div>
-            <p className="text-xs uppercase tracking-[0.28em] text-primary-600 mb-2">Payments</p>
-            <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Payment Settings</h1>
-            <p className="mt-1 text-sm text-gray-500">Manage each payment method separately.</p>
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
+        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Payments</p>
+            <h1 className="font-display text-4xl md:text-5xl">Payment Settings</h1>
+            <p className="mt-3 text-gray-700 max-w-xl">Manage each payment method separately.</p>
           </div>
-          <span className="text-xs font-medium text-primary-700 bg-primary-50 px-3 py-1 rounded-full border border-primary-200">
+          <span className="text-xs font-medium text-primary-700 bg-primary-50/80 backdrop-blur px-3 py-1.5 rounded-full border border-primary-200 shadow-sm">
             {methodCount} method{methodCount !== 1 ? 's' : ''}
           </span>
         </div>

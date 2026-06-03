@@ -29,15 +29,14 @@ export default function Home() {
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
 
-  const heroProducts = featured.slice(0, 4)
   const categoryPreview = categories.slice(0, 4)
   const moreCategories = categories.slice(0, 6)
 
   return (
     <div className="bg-cream">
-      <section className="relative overflow-hidden bg-gradient-to-br from-eco-900 via-eco-800 to-emerald-950 text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.12),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.16),transparent_30%)]" />
-        <div className="absolute inset-0 opacity-25 bg-[linear-gradient(rgba(255,255,255,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:60px_60px]" />
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#edf2e7] via-[#e2eadb] to-[#d9e3d0] text-eco-900">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(58,125,68,0.08),transparent_32%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.08),transparent_28%)]" />
+        <div className="absolute inset-0 opacity-[0.10] bg-[linear-gradient(rgba(26,61,31,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(26,61,31,0.12)_1px,transparent_1px)] bg-[size:60px_60px]" />
 
         <div className="relative max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-16 lg:py-24">
           <div className="grid items-stretch gap-6 xl:grid-cols-[1.05fr_1.1fr_0.75fr]">
@@ -45,17 +44,17 @@ export default function Home() {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65 }}
-              className="flex h-full flex-col justify-between rounded-[2.25rem] border border-white/10 bg-white/8 p-8 lg:p-10 backdrop-blur"
+              className="flex h-full flex-col justify-between rounded-[2.25rem] border border-eco-900/10 bg-white/62 p-8 lg:p-10 shadow-[0_20px_60px_rgba(26,61,31,0.09)] backdrop-blur-md"
             >
               <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm text-white/85 backdrop-blur">
+                <div className="inline-flex items-center gap-2 rounded-full border border-eco-900/12 bg-white/70 px-4 py-2 text-sm text-eco-700 backdrop-blur">
                   Curated essentials for modern living
                 </div>
-                <h1 className="mt-6 font-display text-5xl md:text-7xl leading-[0.95]">
+                <h1 className="mt-6 font-display text-5xl md:text-7xl leading-[0.95] text-eco-900">
                   Shop smarter.
                   <span className="block text-gold-400">Live better.</span>
                 </h1>
-                <p className="mt-6 max-w-2xl text-lg md:text-xl leading-relaxed text-white/75">
+                <p className="mt-6 max-w-2xl text-lg md:text-xl leading-relaxed text-eco-800">
                   Discover premium products, fast delivery, and thoughtful curation in one refined storefront built to make browsing feel effortless.
                 </p>
               </div>
@@ -67,7 +66,7 @@ export default function Home() {
                   </Button>
                 </Link>
                 <Link to="/products?sort=featured">
-                  <Button variant="outline" size="lg" className="border-white/25 text-white hover:bg-white/10 px-10">
+                  <Button variant="outline" size="lg" className="border-eco-900/18 text-eco-800 hover:bg-white/80 px-10">
                     Explore Featured
                   </Button>
                 </Link>
@@ -79,9 +78,9 @@ export default function Home() {
                   { label: 'Curated picks', value: 'Premium only' },
                   { label: 'Support', value: 'Always on' },
                 ].map(item => (
-                  <div key={item.label} className="rounded-2xl border border-white/10 bg-white/8 p-4 backdrop-blur">
-                    <p className="text-xs uppercase tracking-[0.2em] text-white/55">{item.label}</p>
-                    <p className="mt-2 text-base font-semibold text-white">{item.value}</p>
+                  <div key={item.label} className="rounded-2xl border border-eco-900/10 bg-white/68 p-4 backdrop-blur">
+                    <p className="text-xs uppercase tracking-[0.2em] text-eco-500">{item.label}</p>
+                    <p className="mt-2 text-base font-semibold text-eco-900">{item.value}</p>
                   </div>
                 ))}
               </div>
@@ -93,44 +92,37 @@ export default function Home() {
               transition={{ duration: 0.65, delay: 0.1 }}
               className="grid gap-4"
             >
-              <div className="rounded-[2rem] border border-white/10 bg-white/10 p-5 backdrop-blur shadow-2xl">
+              <div className="rounded-[2rem] border border-eco-900/10 bg-white/64 p-5 backdrop-blur-md shadow-[0_20px_50px_rgba(26,61,31,0.07)]">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-sm text-white/65">Storefront snapshot</p>
-                    <h3 className="mt-1 font-display text-2xl text-white">EcoTrack-inspired UI</h3>
+                    <p className="text-sm text-eco-500">Storefront snapshot</p>
+                    <h3 className="mt-1 font-display text-2xl text-eco-900">EcoTrack-inspired UI</h3>
                   </div>
-                  <div className="rounded-2xl bg-gold-500/15 px-4 py-2 text-right">
-                    <p className="text-xs uppercase tracking-[0.18em] text-gold-200">Featured</p>
-                    <p className="text-sm font-semibold text-white">{featured.length} products</p>
+                  <div className="rounded-2xl bg-gold-100 px-4 py-2 text-right ring-1 ring-gold-200/80">
+                    <p className="text-xs uppercase tracking-[0.18em] text-gold-700">Curated</p>
+                    <p className="text-sm font-semibold text-eco-900">{featured.length} products</p>
                   </div>
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                {heroProducts.map((product, index) => (
-                  <motion.div
-                    key={product.id || index}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.12 + index * 0.06 }}
-                    className="rounded-[2rem] border border-white/10 bg-white/10 p-4 backdrop-blur shadow-xl"
-                  >
-                    <div className="aspect-[4/3] rounded-[1.5rem] overflow-hidden bg-white/10">
-                      <img
-                        src={product.image_url || `https://placehold.co/600x450/f5e6d3/1a3d1f?text=${product.name?.charAt(0) || 'G'}`}
-                        alt={product.name || 'Featured product'}
-                        className="h-full w-full object-cover"
-                      />
+              <div className="rounded-[2rem] border border-eco-900/10 bg-white/64 p-5 backdrop-blur-md shadow-[0_20px_50px_rgba(26,61,31,0.07)]">
+                <p className="text-xs uppercase tracking-[0.22em] text-eco-500">Focus</p>
+                <h3 className="mt-2 font-display text-3xl text-eco-900">One clean featured collection</h3>
+                <p className="mt-3 text-sm leading-relaxed text-eco-700">
+                  The home page now keeps the spotlight on the main featured section below, so products do not repeat across multiple hero blocks.
+                </p>
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  {[
+                    { label: 'New arrivals', value: 'Fresh drops' },
+                    { label: 'Best sellers', value: 'Top picks' },
+                    { label: 'Edited range', value: 'Fewer repeats' },
+                  ].map(item => (
+                    <div key={item.label} className="rounded-2xl border border-eco-900/10 bg-beige-50/90 p-4">
+                      <p className="text-xs uppercase tracking-[0.18em] text-eco-500">{item.label}</p>
+                      <p className="mt-2 text-sm font-semibold text-eco-900">{item.value}</p>
                     </div>
-                    <div className="mt-4">
-                      <Badge variant="gold" className="mb-2">Featured</Badge>
-                      <h3 className="font-display text-xl text-white line-clamp-1">{product.name || 'Premium selection'}</h3>
-                      <p className="mt-1 text-white/75">
-                        {product.base_price ? formatPrice(product.base_price) : 'New arrival'}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
+                  ))}
+                </div>
               </div>
             </motion.div>
 
@@ -138,11 +130,11 @@ export default function Home() {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.16 }}
-              className="flex h-full flex-col gap-4 rounded-[2.25rem] border border-white/10 bg-white/8 p-6 lg:p-7 backdrop-blur"
+              className="flex h-full flex-col gap-4 rounded-[2.25rem] border border-eco-900/10 bg-white/64 p-6 lg:p-7 backdrop-blur-md shadow-[0_20px_50px_rgba(26,61,31,0.07)]"
             >
               <div>
-                <p className="text-sm text-white/65">Quick browse</p>
-                <h3 className="mt-1 font-display text-2xl text-white">Popular collections</h3>
+                <p className="text-sm text-eco-500">Quick browse</p>
+                <h3 className="mt-1 font-display text-2xl text-eco-900">Popular collections</h3>
               </div>
 
               <div className="space-y-2">
@@ -150,24 +142,24 @@ export default function Home() {
                   <Link
                     key={cat.id || cat.slug}
                     to={`/products?category=${cat.slug}`}
-                    className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/8 px-4 py-3 text-sm text-white/90 hover:bg-white/12 transition-colors"
+                    className="flex items-center justify-between rounded-2xl border border-eco-900/10 bg-white/68 px-4 py-3 text-sm text-eco-900 hover:bg-beige-50 transition-colors"
                   >
                     <span className="font-medium">{cat.name}</span>
-                    <span className="text-xs text-white/55">{cat.slug}</span>
+                    <span className="text-xs text-eco-500">{cat.slug}</span>
                   </Link>
                 )) : (
-                  <div className="rounded-2xl border border-white/10 bg-white/8 px-4 py-3 text-sm text-white/70">
+                  <div className="rounded-2xl border border-eco-900/10 bg-white/68 px-4 py-3 text-sm text-eco-700">
                     No categories yet
                   </div>
                 )}
               </div>
 
-              <div className="mt-auto rounded-[1.75rem] border border-white/10 bg-black/10 p-5">
-                <p className="text-xs uppercase tracking-[0.2em] text-white/55">Why shop here</p>
-                <ul className="mt-3 space-y-3 text-sm text-white/80">
-                  <li>• Handpicked featured products</li>
-                  <li>• Smooth browsing and fast checkout</li>
-                  <li>• Clear pricing and clean product cards</li>
+              <div className="mt-auto rounded-[1.75rem] border border-eco-900/10 bg-white/68 p-5">
+                <p className="text-xs uppercase tracking-[0.2em] text-eco-500">Why shop here</p>
+                <ul className="mt-3 space-y-3 text-sm text-eco-700">
+                  <li>- Handpicked collections, not product overload</li>
+                  <li>- Smooth browsing and fast checkout</li>
+                  <li>- Clear pricing and clean product cards</li>
                 </ul>
               </div>
             </motion.aside>
@@ -229,7 +221,7 @@ export default function Home() {
 
         {featured.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
-            {featured.map((product, i) => (
+            {featured.slice(0, 4).map((product, i) => (
               <motion.div
                 key={product.id}
                 initial={{ opacity: 0, y: 20 }}

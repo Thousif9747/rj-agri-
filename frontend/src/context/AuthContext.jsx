@@ -1,7 +1,27 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { get, post } from '../api/client'
+import { requestFcmToken } from '../utils/firebase'
 
 const AuthContext = createContext(null)
+
+async function registerFcmToken() {
+  try {
+    const token = await requestFcmToken()
+    if (token) {
+      await post('/auth/update-fcm-token/', { token, device_type: 'web' })
+    }
+  } catch {
+    // FCM registration failure should never block login
+  }
+}
+
+async function removeFcmToken() {
+  try {
+    await post('/auth/remove-fcm-token/', {})
+  } catch {
+    // Best effort
+  }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -11,6 +31,8 @@ export function AuthProvider({ children }) {
     const res = await get('/auth/profile/')
     if (res.ok) {
       setUser(res.data)
+      // Register FCM token when profile loads (user already logged in)
+      registerFcmToken()
     } else {
       localStorage.removeItem('access_token')
       localStorage.removeItem('refresh_token')
@@ -32,6 +54,8 @@ export function AuthProvider({ children }) {
     localStorage.setItem('access_token', res.data.access)
     localStorage.setItem('refresh_token', res.data.refresh)
     setUser(res.data.user)
+    // Register for push notifications after login
+    registerFcmToken()
     return res.data
   }
 
@@ -44,14 +68,57 @@ export function AuthProvider({ children }) {
     return res.data
   }
 
-  function logout() {
+  async function logout() {
+    // Remove FCM token from backend before clearing local state
+    await removeFcmToken()
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
     setUser(null)
   }
 
+  async function sendOtp(email, purpose) {
+    const res = await post('/auth/send-otp/', { email, purpose })
+    if (!res.ok) {
+      const m = Object.values(res.data).flat().join(', ')
+      throw new Error(m || 'Failed to send OTP')
+    }
+    return res.data
+  }
+
+  async function verifyOtp(email, otp, purpose) {
+    const res = await post('/auth/verify-otp/', { email, otp, purpose })
+    if (!res.ok) {
+      const m = Object.values(res.data).flat().join(', ')
+      throw new Error(m || 'OTP verification failed')
+    }
+    if (purpose === 'verify_email' && res.data.email_verified) {
+      setUser(prev => prev ? { ...prev, email_verified: true } : prev)
+    }
+    return res.data
+  }
+
+  async function setPassword(email, otp, newPassword, confirmPassword) {
+    const res = await post('/auth/set-password/', {
+      email, otp, new_password: newPassword, confirm_password: confirmPassword,
+    })
+    if (!res.ok) {
+      const m = Object.values(res.data).flat().join(', ')
+      throw new Error(m || 'Failed to set password')
+    }
+    return res.data
+  }
+
+  async function completeRegistration(email, otp) {
+    const res = await post('/auth/complete-registration/', { email, otp })
+    if (!res.ok) {
+      const m = Object.values(res.data).flat().join(', ')
+      throw new Error(m || 'Registration failed')
+    }
+    return res.data
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, fetchProfile }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, fetchProfile, sendOtp, verifyOtp, setPassword, completeRegistration }}>
       {children}
     </AuthContext.Provider>
   )
