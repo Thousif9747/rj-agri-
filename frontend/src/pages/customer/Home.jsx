@@ -135,8 +135,8 @@ export default function Home() {
                         </p>
                       )}
                     </div>
-                  ))}
-                </div>
+                  </motion.div>
+                ))}
               </div>
             </motion.div>
 
