@@ -31,6 +31,7 @@ export default function Home() {
 
   const categoryPreview = categories.slice(0, 4)
   const moreCategories = categories.slice(0, 6)
+  const heroProducts = featured.slice(0, 2)
 
   return (
     <div className="bg-cream">

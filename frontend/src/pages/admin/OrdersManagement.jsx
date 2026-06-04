@@ -140,7 +140,7 @@ export default function OrdersManagement() {
         {/* Heading with Download Receipt */}
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Manage Order #{manageOrder.order_number || manageOrder.id?.slice(0, 8)}</h1>
-          {payment?.current_status === 'APPROVED' && (
+          {(payment?.current_status === 'APPROVED' || payment?.current_status === 'COLLECTED') && (
             <Button variant="outline" size="sm" onClick={() => downloadFile(`/payments/${payment.id}/download_receipt/`, `receipt_${manageOrder.order_number || manageOrder.id}.pdf`)}>
               <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -207,6 +207,31 @@ export default function OrdersManagement() {
                   ))}
                 </div>
                 <hr className="border-gray-100 my-3" />
+                <div className="space-y-1 text-sm max-w-xs ml-auto">
+                  <div className="flex justify-between text-gray-500">
+                    <span>Subtotal</span>
+                    <span>{formatPrice(manageOrder.subtotal || 0)}</span>
+                  </div>
+                  {parseFloat(manageOrder.discount_amount || 0) > 0 && (
+                    <div className="flex justify-between text-green-600">
+                      <span>Discount</span>
+                      <span>-{formatPrice(manageOrder.discount_amount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-gray-500">
+                    <span>CGST (9%)</span>
+                    <span>{formatPrice(manageOrder.cgst_amount || 0)}</span>
+                  </div>
+                  <div className="flex justify-between text-gray-500">
+                    <span>SGST (9%)</span>
+                    <span>{formatPrice(manageOrder.sgst_amount || 0)}</span>
+                  </div>
+                  <div className="flex justify-between text-green-600">
+                    <span>Shipping</span>
+                    <span>FREE</span>
+                  </div>
+                </div>
+                <hr className="border-gray-100 my-3" />
                 <div className="flex justify-between text-base font-bold text-gray-900">
                   <span>Total</span>
                   <span className="text-primary-600">{formatPrice(manageOrder.total_amount || manageOrder.total || 0)}</span>
@@ -220,7 +245,7 @@ export default function OrdersManagement() {
             {/* Order Progress — Vertical Stepper */}
             <Card className="p-4">
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Order Progress</h3>
-              {(!payment || payment.current_status === 'APPROVED') ? (
+              {(!payment || payment.current_status === 'APPROVED' || payment.current_status === 'COLLECTED' || payment.chosen_method === 'cod') ? (
                 manageOrder.status === 'CANCELLED' ? (
                   <div className="p-3 bg-red-50 rounded-lg text-sm text-red-700">
                     This order has been cancelled.
@@ -309,6 +334,12 @@ export default function OrdersManagement() {
 
                 {/* Payment method details */}
                 <div className="space-y-2 mb-4">
+                  {payment.chosen_method === 'cod' && (
+                    <div className="border-l-4 border-amber-500 bg-amber-50/30 rounded-lg p-3">
+                      <p className="text-xs font-semibold text-gray-800 mb-1">Cash on Delivery</p>
+                      <p className="text-xs text-gray-600">Pay with cash upon delivery</p>
+                    </div>
+                  )}
                   {payment.chosen_method === 'qr_code' && payment.qr_code_image && (
                     <div className="border-l-4 border-blue-500 bg-blue-50/30 rounded-lg p-3">
                       <p className="text-xs font-semibold text-gray-800 mb-1">QR Code</p>
@@ -336,6 +367,29 @@ export default function OrdersManagement() {
                     )
                   })()}
                 </div>
+
+                {/* Mark COD as Collected */}
+                {payment.chosen_method === 'cod' && payment.current_status === 'COD' && (
+                  <div className="mb-4">
+                    <Button
+                      className="w-full"
+                      onClick={async () => {
+                        setReviewing(true)
+                        try {
+                          const res = await post(`/payments/${payment.id}/mark_collected/`, { remarks: 'Payment collected on delivery' })
+                          if (res.ok) {
+                            setPayment(prev => ({ ...prev, current_status: 'COLLECTED' }))
+                            get('/orders/').then(r => { if (r.ok) setOrders((r.data.results || r.data).map(o => ({ ...o, status: o.current_status }))) })
+                          }
+                        } catch (err) { /* silent */ }
+                        setReviewing(false)
+                      }}
+                      disabled={reviewing}
+                    >
+                      {reviewing ? 'Processing...' : '💵 Mark COD as Collected'}
+                    </Button>
+                  </div>
+                )}
 
                 {/* Payment proof — file card */}
                 {paymentProof?.file && (
@@ -558,7 +612,21 @@ export default function OrdersManagement() {
                   ))}
                 </div>
                 <hr className="border-gray-100 my-2" />
-                <div className="flex justify-between text-sm font-bold text-gray-900">
+                <div className="space-y-0.5 text-xs text-gray-500 max-w-xs ml-auto">
+                  <div className="flex justify-between">
+                    <span>CGST (9%)</span>
+                    <span>{formatPrice(viewOrder.cgst_amount || 0)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>SGST (9%)</span>
+                    <span>{formatPrice(viewOrder.sgst_amount || 0)}</span>
+                  </div>
+                  <div className="flex justify-between text-green-600">
+                    <span>Shipping</span>
+                    <span>FREE</span>
+                  </div>
+                </div>
+                <div className="flex justify-between text-sm font-bold text-gray-900 mt-1">
                   <span>Total</span>
                   <span className="text-primary-600">{formatPrice(viewOrder.total_amount || viewOrder.total || 0)}</span>
                 </div>

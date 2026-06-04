@@ -10,6 +10,7 @@ import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import { formatPrice } from '../../utils/formatters'
+import StarRating from '../../components/ui/StarRating'
 
 const sortOptions = [
   { label: 'Newest', value: 'created_at' },
@@ -239,6 +240,12 @@ export default function ProductListing() {
                             <p className="mt-1 text-lg font-bold text-primary-600">
                               {product.base_price ? formatPrice(product.base_price) : 'Price on request'}
                             </p>
+                          )}
+                          {product.average_rating && (
+                            <div className="flex items-center gap-1 mt-1">
+                              <StarRating rating={Math.round(product.average_rating)} size="sm" />
+                              <span className="text-xs text-gray-400">({product.review_count})</span>
+                            </div>
                           )}
                           <div className="mt-auto pt-3">
                             {product.is_available ? (

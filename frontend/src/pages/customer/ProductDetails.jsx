@@ -9,7 +9,10 @@ import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
-import { formatPrice } from '../../utils/formatters'
+import StarRating from '../../components/ui/StarRating'
+import ReviewCard from '../../components/reviews/ReviewCard'
+import ReviewFormInline from '../../components/reviews/ReviewFormInline'
+import { formatPrice, timeAgo } from '../../utils/formatters'
 
 export default function ProductDetails() {
   const { slug } = useParams()
@@ -23,6 +26,8 @@ export default function ProductDetails() {
   const [adding, setAdding] = useState(false)
   const [wishlisted, setWishlisted] = useState(false)
   const [wishlistId, setWishlistId] = useState(null)
+  const [reviews, setReviews] = useState([])
+  const [reviewLoading, setReviewLoading] = useState(true)
 
   useEffect(() => {
     if (user && product) {
@@ -54,6 +59,17 @@ export default function ProductDetails() {
     }
   }
 
+  function fetchReviews(productId) {
+    setReviewLoading(true)
+    get(`/catalog/reviews/?product=${productId}`)
+      .then(res => {
+        if (res.ok) setReviews(extractList(res.data))
+        else setReviews([])
+      })
+      .catch(() => setReviews([]))
+      .finally(() => setReviewLoading(false))
+  }
+
   useEffect(() => {
     setLoading(true)
     setNotFound(false)
@@ -61,6 +77,7 @@ export default function ProductDetails() {
       .then(res => {
         if (res.ok) {
           setProduct(res.data)
+          fetchReviews(res.data.id)
           if (res.data.category) {
             get('/catalog/products/', { category: typeof res.data.category === 'object' ? res.data.category.slug : res.data.category, page_size: 5 })
               .then(r => {
@@ -198,6 +215,47 @@ export default function ProductDetails() {
           </div>
         </motion.div>
       </div>
+
+      {/* Reviews Section */}
+      <section className="mb-12">
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-gray-900">Customer Reviews</h2>
+          {product.average_rating && (
+            <div className="flex items-center gap-2 mt-1">
+              <StarRating rating={Math.round(product.average_rating)} size="sm" />
+              <span className="text-sm text-gray-500">
+                {product.average_rating} &bull; {product.review_count || 0} review{(product.review_count || 0) !== 1 ? 's' : ''}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {reviewLoading ? (
+          <Card className="p-6"><Spinner /></Card>
+        ) : reviews.length > 0 ? (
+          <Card className="p-4 sm:p-6">
+            {reviews.map(r => (
+              <ReviewCard key={r.id} review={r} />
+            ))}
+          </Card>
+        ) : (
+          <Card className="p-6 text-center">
+            <p className="text-gray-400 text-sm">No reviews yet.</p>
+            {!user && (
+              <p className="text-xs text-gray-400 mt-1"><Link to="/login" className="text-primary-600 hover:underline">Sign in</Link> to leave a review.</p>
+            )}
+          </Card>
+        )}
+
+        {user && (
+          <div className="mt-6">
+            <ReviewFormInline
+              productId={product.id}
+              onSuccess={() => fetchReviews(product.id)}
+            />
+          </div>
+        )}
+      </section>
 
       {related.length > 0 && (
         <section>

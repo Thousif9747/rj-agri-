@@ -22,6 +22,7 @@ export default function Checkout() {
   const [useNewAddress, setUseNewAddress] = useState(false)
   const [showAddressOptions, setShowAddressOptions] = useState(null)
   const [showNewAddress, setShowNewAddress] = useState(false)
+  const [paymentMethod, setPaymentMethod] = useState('online')
   const [address, setAddress] = useState({
     full_name: '',
     phone: '',
@@ -79,7 +80,11 @@ export default function Checkout() {
     )
   }
 
-  const grandTotal = totalAmount
+  const discount = items.reduce((s, i) => s + (((i.product_price || i.base_price) * i.quantity) - (i.line_total || ((i.product_price || i.base_price) * i.quantity))), 0)
+  const netTotal = totalAmount
+  const cgst = Math.round(netTotal * 0.09 * 100) / 100
+  const sgst = Math.round(netTotal * 0.09 * 100) / 100
+  const grandTotal = netTotal + cgst + sgst
 
   function getSelectedAddress() {
     if (showNewAddress || (savedAddresses.length === 0 && address.street)) return null
@@ -101,6 +106,7 @@ export default function Checkout() {
       payload = {
         items: items.map(i => ({ product: i.product, quantity: i.quantity })),
         address_id: selected.id,
+        payment_method: paymentMethod,
       }
     } else {
       payload = {
@@ -110,6 +116,7 @@ export default function Checkout() {
         shipping_state: address.state,
         shipping_postal_code: address.zip,
         shipping_country: address.country,
+        payment_method: paymentMethod,
       }
     }
 
@@ -239,6 +246,41 @@ export default function Checkout() {
                     </div>
                   )}
 
+                  {/* Payment Method */}
+                  <div className="mb-4">
+                    <h3 className="text-sm font-medium text-gray-700 mb-3">Payment Method</h3>
+                    <div className="space-y-2">
+                      <label className={`flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition-all ${
+                        paymentMethod === 'online' ? 'border-primary-500 bg-primary-50/30' : 'border-gray-200 hover:border-gray-300'
+                      }`}>
+                        <input type="radio" name="payment_method" value="online" checked={paymentMethod === 'online'} onChange={e => setPaymentMethod(e.target.value)} className="sr-only" />
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          paymentMethod === 'online' ? 'border-primary-500' : 'border-gray-300'
+                        }`}>
+                          {paymentMethod === 'online' && <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />}
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">Pay Online</p>
+                          <p className="text-xs text-gray-500">QR / UPI / Bank Transfer</p>
+                        </div>
+                      </label>
+                      <label className={`flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition-all ${
+                        paymentMethod === 'cod' ? 'border-primary-500 bg-primary-50/30' : 'border-gray-200 hover:border-gray-300'
+                      }`}>
+                        <input type="radio" name="payment_method" value="cod" checked={paymentMethod === 'cod'} onChange={e => setPaymentMethod(e.target.value)} className="sr-only" />
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          paymentMethod === 'cod' ? 'border-primary-500' : 'border-gray-300'
+                        }`}>
+                          {paymentMethod === 'cod' && <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />}
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">Cash on Delivery</p>
+                          <p className="text-xs text-gray-500">Pay with cash upon delivery</p>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+
                   <Button type="submit" className="w-full" disabled={submitting}>
                     {submitting ? 'Placing Order...' : `Place Order - ${formatPrice(grandTotal)}`}
                   </Button>
@@ -282,6 +324,19 @@ export default function Checkout() {
                       <span>-{formatPrice(items.reduce((s, i) => s + (((i.product_price || i.base_price) * i.quantity) - (i.line_total || ((i.product_price || i.base_price) * i.quantity))), 0))}</span>
                     </div>
                   )}
+                  <hr className="border-gray-200" />
+                  <div className="flex justify-between text-sm text-gray-500">
+                    <span>CGST (9%)</span>
+                    <span>{formatPrice(cgst)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-gray-500">
+                    <span>SGST (9%)</span>
+                    <span>{formatPrice(sgst)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-green-600">
+                    <span>Shipping</span>
+                    <span>FREE</span>
+                  </div>
                   <hr className="border-gray-200" />
                   <div className="flex justify-between text-base">
                     <span className="font-semibold">Total</span>
