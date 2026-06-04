@@ -20,8 +20,17 @@ class RefundViewSet(viewsets.ModelViewSet):
             return qs
         return Refund.objects.filter(requested_by=self.request.user)
 
-    def perform_create(self, serializer):
+    def create(self, request, *args, **kwargs):
+        order_id = request.data.get('order')
+        if order_id and Refund.objects.filter(order_id=order_id).exists():
+            return Response(
+                {'detail': 'A refund request already exists for this order.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         serializer.save(requested_by=self.request.user, current_status='REQUESTED')
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['post'])
     def review(self, request, pk=None):
@@ -49,6 +58,37 @@ class RefundViewSet(viewsets.ModelViewSet):
             refund=refund,
             from_status=old_status,
             to_status=decision,
+            changed_by=request.user,
+            remarks=remarks,
+        )
+
+        serializer = self.get_serializer(refund)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['post'])
+    def complete(self, request, pk=None):
+        if request.user.role != 'ADM':
+            return Response({'detail': 'Only admins can complete refunds'}, status=status.HTTP_403_FORBIDDEN)
+
+        refund = self.get_object()
+        remarks = request.data.get('remarks', '')
+
+        if refund.current_status != 'APPROVED':
+            return Response(
+                {'detail': 'Only approved refunds can be marked as completed'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        old_status = refund.current_status
+        refund.current_status = 'COMPLETED'
+        if remarks:
+            refund.admin_remarks = (refund.admin_remarks or '') + ('\n' + remarks if refund.admin_remarks else remarks)
+        refund.save()
+
+        RefundStatusHistory.objects.create(
+            refund=refund,
+            from_status=old_status,
+            to_status='COMPLETED',
             changed_by=request.user,
             remarks=remarks,
         )

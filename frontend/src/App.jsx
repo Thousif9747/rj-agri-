@@ -25,6 +25,7 @@ import InventoryManagement from './pages/admin/InventoryManagement'
 import UsersManagement from './pages/admin/UsersManagement'
 import OffersManagement from './pages/admin/OffersManagement'
 import PaymentSettings from './pages/admin/PaymentSettings'
+import ReturnManagement from './pages/admin/ReturnManagement'
 
 function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth()
@@ -57,6 +58,7 @@ function AppRoutes() {
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="users" element={<UsersManagement />} />
         <Route path="offers" element={<OffersManagement />} />
+        <Route path="returns" element={<ReturnManagement />} />
         <Route path="payment-settings" element={<PaymentSettings />} />
       </Route>
         <Route path="/forgot-password" element={<ForgotPassword />} />

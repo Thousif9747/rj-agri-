@@ -12,6 +12,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import StarRating from '../../components/ui/StarRating'
 import ReviewCard from '../../components/reviews/ReviewCard'
 import ReviewFormInline from '../../components/reviews/ReviewFormInline'
+import AutoCarousel from '../../components/ui/AutoCarousel'
 import { formatPrice, timeAgo } from '../../utils/formatters'
 
 export default function ProductDetails() {
@@ -100,6 +101,7 @@ export default function ProductDetails() {
 
   const categoryName = typeof product.category === 'object' ? product.category?.name : ''
   const catSlug = product.category_slug || (typeof product.category === 'object' ? product.category?.slug : product.category)
+  const productImages = product.image_urls?.length ? product.image_urls : [product.image_url].filter(Boolean)
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -121,13 +123,31 @@ export default function ProductDetails() {
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
-          className={`aspect-square bg-gray-100 rounded-xl overflow-hidden relative ${!product.is_available ? 'opacity-50 grayscale' : ''}`}
+          className={`relative ${!product.is_available ? 'opacity-70 grayscale' : ''}`}
         >
-          <img
-            src={product.image_url || `https://placehold.co/600x600/f1f5f9/64748b?text=${product.name?.charAt(0)}`}
-            alt={product.name}
-            className="w-full h-full object-cover"
-          />
+          {productImages.length > 0 ? (
+            <AutoCarousel
+              slides={productImages}
+              interval={3600}
+              className="rounded-[2rem] border border-white/70 bg-white p-3 shadow-[0_16px_50px_rgba(26,61,31,0.10)]"
+              viewportClassName="rounded-[1.5rem]"
+              slideClassName="h-full"
+              renderSlide={(image, index) => (
+                <div className="relative aspect-square overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-beige-50 to-gold-50">
+                  <img
+                    src={image}
+                    alt={`${product.name} ${index + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-eco-700 shadow-sm">
+                    {index + 1} / {productImages.length}
+                  </div>
+                </div>
+              )}
+            />
+          ) : (
+            <div className="aspect-square rounded-[2rem] bg-gray-100 overflow-hidden" />
+          )}
           {!product.is_available && (
             <div className="absolute inset-0 flex items-center justify-center">
               <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-700/80 text-white shadow-md">Not Available</span>
@@ -177,7 +197,7 @@ export default function ProductDetails() {
             <p className="mt-4 text-3xl font-bold text-primary-600">{formatPrice(product.base_price)}</p>
           )}
 
-          <div className="mt-6">
+          <div className="mt-6 rounded-[1.5rem] border border-white/70 bg-white p-5 shadow-[0_10px_30px_rgba(26,61,31,0.06)]">
             <h3 className="text-sm font-medium text-gray-900 mb-2">Description</h3>
             <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
               {product.description || 'No description available.'}

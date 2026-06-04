@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { get, post, downloadFile } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import Button from '../../components/ui/Button'
+import ReturnRequestModal from '../../components/ui/ReturnRequestModal'
 import { formatDateTime, formatPrice, getStatusColor } from '../../utils/formatters'
 
 const statusSteps = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED']
@@ -37,6 +39,9 @@ export default function OrderTracking() {
   const [uploadError, setUploadError] = useState('')
   const [uploadSuccess, setUploadSuccess] = useState(false)
   const [selectedMethod, setSelectedMethod] = useState('')
+  const [showReturnModal, setShowReturnModal] = useState(false)
+  const [orderRefunds, setOrderRefunds] = useState([])
+  const [refundsLoading, setRefundsLoading] = useState(true)
 
   useEffect(() => {
     get(`/orders/${id}/`)
@@ -62,6 +67,23 @@ export default function OrderTracking() {
         .finally(() => setPaymentLoading(false))
     } else {
       setPaymentLoading(false)
+    }
+  }, [order?.id])
+
+  // Fetch refunds for this order
+  useEffect(() => {
+    if (order?.id) {
+      get('/refunds/')
+        .then(res => {
+          if (res.ok) {
+            const list = Array.isArray(res.data) ? res.data : (res.data.results || [])
+            setOrderRefunds(list.filter(r => r.order === order.id))
+          }
+        })
+        .catch(() => {})
+        .finally(() => setRefundsLoading(false))
+    } else {
+      setRefundsLoading(false)
     }
   }, [order?.id])
 
@@ -329,6 +351,119 @@ export default function OrderTracking() {
           </div>
         </div>
       </Card>
+
+      {/* Return Section — only for delivered orders with no prior refund */}
+      {order.current_status === 'DELIVERED' && !refundsLoading && orderRefunds.length === 0 && (
+        <Card className="p-6 mb-8 border-l-4 border-l-primary-500">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">Need to Return Something?</h2>
+              <p className="text-sm text-gray-500 mt-1">You can request a return within 30 days of delivery.</p>
+            </div>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Button onClick={() => setShowReturnModal(true)}>
+                <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Request Return
+              </Button>
+            </motion.div>
+          </div>
+        </Card>
+      )}
+
+      {/* Already requested — explain why button is hidden */}
+      {order.current_status === 'DELIVERED' && !refundsLoading && orderRefunds.length > 0 && (
+        <Card className="p-4 mb-8 border-l-4 border-l-gray-300 bg-gray-50/50">
+          <p className="text-sm text-gray-500">
+            A return request has already been submitted for this order. Check the status above.
+          </p>
+        </Card>
+      )}
+
+      {/* Refund Tracking — show after a return has been requested */}
+      {!refundsLoading && orderRefunds.length > 0 && (
+        <Card className="p-6 mb-8 border-l-4 border-l-amber-500">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Return / Refund Status</h2>
+          <div className="space-y-5">
+            {orderRefunds.map(refund => (
+              <div key={refund.id}>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm text-gray-500">
+                    Refund #{refund.order_number || refund.id?.toString().slice(0, 8)}
+                  </span>
+                  <Badge className={getStatusColor(refund.current_status)}>
+                    {refund.current_status?.replace(/_/g, ' ')}
+                  </Badge>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4 mb-4 text-sm">
+                  <div>
+                    <span className="text-xs text-gray-400 block">Amount</span>
+                    <span className="font-medium">{formatPrice(refund.refund_amount || 0)}</span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-gray-400 block">Requested On</span>
+                    <span className="font-medium">{refund.created_at ? formatDateTime(refund.created_at) : '—'}</span>
+                  </div>
+                </div>
+
+                <div className="mb-4">
+                  <span className="text-xs text-gray-400 block mb-1">Reason</span>
+                  <p className="text-sm text-gray-700 bg-beige-50 rounded-lg p-3">{refund.reason || '—'}</p>
+                </div>
+
+                {/* Admin remarks if rejected */}
+                {refund.current_status === 'REJECTED' && refund.admin_remarks && (
+                  <div className="p-3 bg-red-50 rounded-lg text-sm text-red-700">
+                    <span className="font-semibold">Admin remarks:</span> {refund.admin_remarks}
+                  </div>
+                )}
+
+                {/* Status timeline */}
+                {refund.status_history && refund.status_history.length > 0 && (
+                  <div>
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-3">Timeline</span>
+                    <div className="space-y-0">
+                      {refund.status_history.map((h, idx) => {
+                        const isLast = idx === refund.status_history.length - 1
+                        const label = h.to_status?.replace(/_/g, ' ')
+                        return (
+                          <div key={h.id || idx} className="relative flex gap-4 pb-4">
+                            {!isLast && (
+                              <div className="absolute left-[11px] top-5 bottom-0 w-0.5 bg-beige-200" />
+                            )}
+                            <div className={`relative z-10 shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${
+                              h.to_status === 'COMPLETED' ? 'bg-green-500' :
+                              h.to_status === 'APPROVED' ? 'bg-blue-500' :
+                              h.to_status === 'REJECTED' ? 'bg-red-500' :
+                              'bg-amber-400'
+                            }`}>
+                              <div className="w-2 h-2 bg-white rounded-full" />
+                            </div>
+                            <div className="flex-1 min-w-0 pt-0.5">
+                              <p className="text-sm font-semibold text-gray-800">{label}</p>
+                              {h.remarks && <p className="text-xs text-gray-500 mt-0.5">{h.remarks}</p>}
+                              <p className="text-[11px] text-gray-400 mt-1">{formatDateTime(h.created_at)}</p>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Return Request Modal */}
+      <ReturnRequestModal
+        isOpen={showReturnModal}
+        onClose={() => setShowReturnModal(false)}
+        order={order}
+      />
 
       {/* Payment Section */}
       {payment && !paymentLoading && (
