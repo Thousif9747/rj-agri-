@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { get, post, downloadFile } from '../../api/client'
+import { useCart } from '../../context/CartContext'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import { formatDateTime, formatPrice, getStatusColor } from '../../utils/formatters'
 
 const statusSteps = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED']
@@ -37,6 +40,39 @@ export default function OrderTracking() {
   const [uploadError, setUploadError] = useState('')
   const [uploadSuccess, setUploadSuccess] = useState(false)
   const [selectedMethod, setSelectedMethod] = useState('')
+  const [reordering, setReordering] = useState(false)
+  const [showConfirmModal, setShowConfirmModal] = useState(false)
+  const { fetchCart, totalItems } = useCart()
+  const { showToast } = useToast()
+  const navigate = useNavigate()
+
+  async function executeReorder() {
+    setShowConfirmModal(false)
+    setReordering(true)
+    const res = await post(`/orders/${id}/reorder/`)
+    if (res.ok) {
+      await fetchCart()
+      const added = res.data.added?.length || 0
+      const skipped = res.data.skipped || []
+      let msg = `${added} item(s) added to cart.`
+      if (skipped.length > 0) {
+        msg += ` ${skipped.length} item(s) skipped.`
+      }
+      showToast({ title: 'Reorder successful', message: msg, type: 'success' })
+      navigate('/cart')
+    } else {
+      showToast({ title: 'Reorder failed', message: res.data?.detail || 'Something went wrong', type: 'error' })
+    }
+    setReordering(false)
+  }
+
+  function handleReorder() {
+    if (totalItems > 0) {
+      setShowConfirmModal(true)
+    } else {
+      executeReorder()
+    }
+  }
 
   useEffect(() => {
     get(`/orders/${id}/`)
@@ -115,6 +151,11 @@ export default function OrderTracking() {
           <p className="text-sm text-gray-500 mt-1">Placed on {formatDateTime(order.created_at)}</p>
         </div>
         <Badge className={`text-sm px-3 py-1 ${getStatusColor(order.current_status)}`}>{order.current_status}</Badge>
+        {order.current_status === 'DELIVERED' && (
+          <Button size="sm" onClick={handleReorder} disabled={reordering}>
+            {reordering ? 'Reordering...' : 'Reorder'}
+          </Button>
+        )}
       </div>
 
       {/* Order Progress */}
@@ -271,6 +312,24 @@ export default function OrderTracking() {
           </div>
         </div>
 
+        {/* Delivery Person Info */}
+        {order.delivery_person_name && (
+          <div className="mb-6">
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Delivery Partner</h3>
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-emerald-200 flex items-center justify-center text-emerald-700 font-bold text-sm shrink-0">
+                {order.delivery_person_name.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <p className="text-sm font-medium text-emerald-800">{order.delivery_person_name}</p>
+                {order.delivery_person_phone && (
+                  <p className="text-xs text-gray-500">{order.delivery_person_phone}</p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         <hr className="border-gray-200 mb-4" />
 
         {/* Items */}
@@ -329,6 +388,17 @@ export default function OrderTracking() {
           </div>
         </div>
       </Card>
+
+      {/* Reorder confirm modal */}
+      <Modal isOpen={showConfirmModal} onClose={() => setShowConfirmModal(false)} title="Replace Cart?">
+        <p className="text-sm text-gray-600 mb-4">
+          Your cart currently has <strong>{totalItems} item(s)</strong>. Reordering will replace them with the items from this order. Proceed?
+        </p>
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" size="sm" onClick={() => setShowConfirmModal(false)}>Cancel</Button>
+          <Button size="sm" onClick={executeReorder}>Proceed</Button>
+        </div>
+      </Modal>
 
       {/* Payment Section */}
       {payment && !paymentLoading && (

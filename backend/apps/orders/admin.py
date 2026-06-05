@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Order, OrderItem, OrderStatusHistory
+from .models import Order, OrderItem, OrderStatusHistory, DeliveryAssignment
 
 
 class OrderItemInline(admin.TabularInline):
@@ -27,3 +27,9 @@ class OrderItemAdmin(admin.ModelAdmin):
 @admin.register(OrderStatusHistory)
 class OrderStatusHistoryAdmin(admin.ModelAdmin):
     list_display = ['order', 'from_status', 'to_status', 'changed_by', 'created_at']
+
+
+@admin.register(DeliveryAssignment)
+class DeliveryAssignmentAdmin(admin.ModelAdmin):
+    list_display = ['order', 'assigned_to', 'assigned_by', 'started_at', 'completed_at', 'created_at']
+    list_filter = ['assigned_to', 'created_at']
