@@ -1,18 +1,54 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { get, extractList } from '../../api/client'
+import { get, post, extractList } from '../../api/client'
+import { useCart } from '../../context/CartContext'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import { formatDate, formatPrice, getStatusColor } from '../../utils/formatters'
 
 export default function MyOrders() {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('')
+  const [reorderingId, setReorderingId] = useState(null)
+  const [confirmOrderId, setConfirmOrderId] = useState(null)
+  const { fetchCart, totalItems } = useCart()
+  const { showToast } = useToast()
+  const navigate = useNavigate()
+
+  async function executeReorder(orderId) {
+    setConfirmOrderId(null)
+    setReorderingId(orderId)
+    const res = await post(`/orders/${orderId}/reorder/`)
+    if (res.ok) {
+      await fetchCart()
+      const added = res.data.added?.length || 0
+      const skipped = res.data.skipped || []
+      let msg = `${added} item(s) added to cart.`
+      if (skipped.length > 0) {
+        msg += ` ${skipped.length} item(s) skipped.`
+      }
+      showToast({ title: 'Reorder successful', message: msg, type: 'success' })
+      navigate('/cart')
+    } else {
+      showToast({ title: 'Reorder failed', message: res.data?.detail || 'Something went wrong', type: 'error' })
+    }
+    setReorderingId(null)
+  }
+
+  function handleReorder(orderId) {
+    if (totalItems > 0) {
+      setConfirmOrderId(orderId)
+    } else {
+      executeReorder(orderId)
+    }
+  }
 
   useEffect(() => {
     const params = new URLSearchParams()
@@ -80,9 +116,21 @@ export default function MyOrders() {
                       <p className="text-lg font-bold text-primary-600">
                         {formatPrice(order.total_amount || order.total)}
                       </p>
-                      <span className="text-xs text-primary-600 hover:text-primary-700 font-medium">
-                        View Details &rarr;
-                      </span>
+                      {order.current_status === 'DELIVERED' && (
+                        <Button
+                          size="sm"
+                          onClick={e => { e.preventDefault(); handleReorder(order.id) }}
+                          disabled={reorderingId === order.id}
+                          className="mt-1"
+                        >
+                          {reorderingId === order.id ? 'Reordering...' : 'Reorder'}
+                        </Button>
+                      )}
+                      <div className="mt-1">
+                        <span className="text-xs text-primary-600 hover:text-primary-700 font-medium">
+                          View Details &rarr;
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </Card>
@@ -97,6 +145,17 @@ export default function MyOrders() {
           </EmptyState>
         </Card>
       )}
+
+      {/* Reorder confirm modal */}
+      <Modal isOpen={!!confirmOrderId} onClose={() => setConfirmOrderId(null)} title="Replace Cart?">
+        <p className="text-sm text-gray-600 mb-4">
+          Your cart currently has <strong>{totalItems} item(s)</strong>. Reordering will replace them with the items from this order. Proceed?
+        </p>
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" size="sm" onClick={() => setConfirmOrderId(null)}>Cancel</Button>
+          <Button size="sm" onClick={() => executeReorder(confirmOrderId)}>Proceed</Button>
+        </div>
+      </Modal>
     </div>
   )
 }
