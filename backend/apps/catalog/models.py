@@ -121,6 +121,9 @@ class Offer(models.Model):
     min_purchase_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     is_active = models.BooleanField(default=True)
     product_ids = models.JSONField(default=list, blank=True)
+    image = models.ImageField(upload_to='offers/', blank=True, null=True)
+    object_position = models.CharField(max_length=20, default='50% 50%')
+    is_homepage_banner = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

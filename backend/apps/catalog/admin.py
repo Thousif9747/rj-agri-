@@ -24,7 +24,7 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(Offer)
 class OfferAdmin(admin.ModelAdmin):
-    list_display = ['name', 'discount_type', 'discount_value', 'start_date', 'end_date', 'is_active']
+    list_display = ['name', 'discount_type', 'discount_value', 'start_date', 'end_date', 'is_homepage_banner', 'is_active']
 
 
 @admin.register(ProductReview)

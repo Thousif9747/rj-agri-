@@ -25,6 +25,7 @@ import ProductsManagement from './pages/admin/ProductsManagement'
 import InventoryManagement from './pages/admin/InventoryManagement'
 import UsersManagement from './pages/admin/UsersManagement'
 import OffersManagement from './pages/admin/OffersManagement'
+import OfferFormPage from './pages/admin/OfferFormPage'
 import PaymentSettings from './pages/admin/PaymentSettings'
 import DeliveryDashboard from './pages/delivery/DeliveryDashboard'
 import DeliveryOrderDetail from './pages/delivery/DeliveryOrderDetail'
@@ -61,6 +62,8 @@ function AppRoutes() {
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="users" element={<UsersManagement />} />
         <Route path="offers" element={<OffersManagement />} />
+        <Route path="offers/new" element={<OfferFormPage />} />
+        <Route path="offers/:id/edit" element={<OfferFormPage />} />
         <Route path="payment-settings" element={<PaymentSettings />} />
       </Route>
       <Route path="/delivery" element={<ProtectedRoute><DeliveryLayout /></ProtectedRoute>}>

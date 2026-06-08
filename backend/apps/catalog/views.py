@@ -101,6 +101,7 @@ class ProductViewSet(viewsets.ModelViewSet):
 class OfferViewSet(viewsets.ModelViewSet):
     queryset = Offer.objects.all()
     serializer_class = OfferSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_permissions(self):
         if self.action in ('create', 'update', 'partial_update', 'destroy'):
@@ -108,11 +109,17 @@ class OfferViewSet(viewsets.ModelViewSet):
         return [permissions.AllowAny()]
 
     def get_queryset(self):
-        if self.action == 'list' and self.request.query_params.get('all'):
-            return Offer.objects.all()
+        qs = Offer.objects.all()
+        if self.action == 'list':
+            is_homepage = self.request.query_params.get('is_homepage_banner')
+            if is_homepage:
+                qs = qs.filter(is_homepage_banner=True, is_active=True).exclude(image='')
+                return qs
+            if self.request.query_params.get('all'):
+                return qs
         if self.action in ('create', 'update', 'partial_update', 'destroy'):
-            return Offer.objects.all()
-        return Offer.objects.filter(is_active=True)
+            return qs
+        return qs.filter(is_active=True)
 
 
 class ProductReviewViewSet(viewsets.ModelViewSet):
