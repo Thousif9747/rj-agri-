@@ -5,6 +5,7 @@ from . import views
 router = DefaultRouter()
 router.register('categories', views.CategoryViewSet)
 router.register('products', views.ProductViewSet)
+router.register('ad-banners', views.AdBannerViewSet)
 router.register('offers', views.OfferViewSet)
 router.register('reviews', views.ProductReviewViewSet)
 

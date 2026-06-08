@@ -175,7 +175,7 @@ export default function ProductListing() {
             {loading ? (
               <div className="py-20"><Spinner /></div>
             ) : products.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 lg:gap-6">
                 <AnimatePresence mode="popLayout">
                   {products.map((product, i) => (
                     <motion.div
@@ -188,7 +188,7 @@ export default function ProductListing() {
                     >
                       <Card hover className={`overflow-hidden h-full flex flex-col group ${!product.is_available ? 'opacity-60 grayscale' : ''}`}>
                         <Link to={`/products/${product.slug}`}>
-                          <div className="aspect-square bg-beige-100 overflow-hidden relative">
+                          <div className="aspect-[0.95] bg-beige-100 overflow-hidden relative">
                             {product.offer_info?.badge_label && (
                               <span className="absolute top-2 left-2 z-10 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-500 text-white shadow-md">
                                 {product.offer_info.badge_label}
@@ -216,20 +216,20 @@ export default function ProductListing() {
                             />
                           </div>
                         </Link>
-                        <div className="p-4 flex-1 flex flex-col">
+                        <div className="p-3.5 flex-1 flex flex-col">
                           {product.category_name && (
                             <Badge variant="eco" className="self-start mb-2">
                               {product.category_name}
                             </Badge>
                           )}
                           <Link to={`/products/${product.slug}`}>
-                            <h3 className="font-medium text-eco-900 text-sm line-clamp-2 group-hover:text-primary-600 transition-colors">
+                            <h3 className="font-medium text-eco-900 text-[13px] line-clamp-2 group-hover:text-primary-600 transition-colors">
                               {product.name}
                             </h3>
                           </Link>
                           {product.offer_info ? (
                             <div className="mt-1">
-                              <p className="text-lg font-bold text-primary-600">
+                              <p className="text-base font-bold text-primary-600">
                                 {formatPrice(product.offer_info.discounted_price)}
                               </p>
                               <p className="text-sm text-gray-400 line-through">
@@ -237,7 +237,7 @@ export default function ProductListing() {
                               </p>
                             </div>
                           ) : (
-                            <p className="mt-1 text-lg font-bold text-primary-600">
+                            <p className="mt-1 text-base font-bold text-primary-600">
                               {product.base_price ? formatPrice(product.base_price) : 'Price on request'}
                             </p>
                           )}

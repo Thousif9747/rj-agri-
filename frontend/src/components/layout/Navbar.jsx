@@ -14,6 +14,11 @@ export default function Navbar() {
   const [accountOpen, setAccountOpen] = useState(false)
   const accountRef = useRef(null)
 
+  const apiBase = import.meta.env.VITE_API_BASE_URL || ''
+  const backendLogoPath = '/media/logoimage/actual logo image.png'
+  const backendLogo = `${apiBase}${encodeURI(backendLogoPath)}`
+  const [logoLoaded, setLogoLoaded] = useState(false)
+
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50)
     window.addEventListener('scroll', handleScroll)
@@ -33,7 +38,24 @@ export default function Navbar() {
   return (
     <header className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${scrolled ? 'glass shadow-glass' : 'bg-white/85'}`}>
       <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 shrink-0">
+        <Link to="/" className="flex items-center gap-3 shrink-0">
+          {/* single brand image; if it fails, show text */}
+          <img
+            src={backendLogo}
+            alt="GNS"
+            className="h-10 w-auto rounded-md"
+            onLoad={() => setLogoLoaded(true)}
+            onError={(e) => {
+              const cur = e.currentTarget
+              if (cur.src && cur.src.includes('/media/')) {
+                cur.src = '/icons/logo-192x192.png'
+                return
+              }
+              if (cur.src && !cur.src.endsWith('logo-192x192.png')) {
+                cur.src = '/icons/logo-192x192.png'
+              }
+            }}
+          />
           <span className="text-2xl font-display font-bold tracking-tight">
             <span className="text-primary-500">GNS</span>
           </span>

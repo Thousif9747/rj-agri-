@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Cropper from 'react-easy-crop'
 import { get, post, patch, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -8,6 +9,7 @@ import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import Modal from '../../components/ui/Modal'
 import { formatPrice } from '../../utils/formatters'
+import 'react-easy-crop/react-easy-crop.css'
 
 function slugify(value) {
   return value
@@ -26,6 +28,7 @@ export default function ProductsManagement() {
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [imageCrops, setImageCrops] = useState({}) // key -> { crop: {x,y}, zoom }
   const [form, setForm] = useState({
     name: '',
     slug: '',
@@ -33,8 +36,8 @@ export default function ProductsManagement() {
     base_price: '',
     category: '',
     unit_label: '',
-    image: null,
-    imagePreview: '',
+    existingImages: [],
+    newImages: [],
     is_active: false,
     is_available: false,
     is_featured: false,
@@ -50,39 +53,74 @@ export default function ProductsManagement() {
   }, [])
 
   function openCreate() {
-    setEditing(null)
-    setForm({
-      name: '',
-      slug: '',
-      description: '',
-      base_price: '',
-      category: '',
-      unit_label: '',
-      image: null,
-      imagePreview: '',
-      is_active: true,
-      is_available: true,
-      is_featured: false,
-    })
-    setModalOpen(true)
+    // Navigate to dedicated product creation page
+    navigate('/admin/products/new')
   }
 
   function openEdit(product) {
-    setEditing(product)
-    setForm({
-      name: product.name,
-      slug: product.slug,
-      description: product.description || '',
-      base_price: product.base_price,
-      category: typeof product.category === 'object' ? product.category?.id || '' : product.category || '',
-      unit_label: product.unit_label || '',
-      image: null,
-      imagePreview: product.image_url || '',
-      is_active: product.is_active ?? false,
-      is_available: product.is_available ?? false,
-      is_featured: product.is_featured ?? false,
+    navigate(`/admin/products/${product.slug}/edit`)
+  }
+
+  function toggleExistingImageBanner(imageId, checked) {
+    setForm(prev => ({
+      ...prev,
+      existingImages: prev.existingImages.map(img =>
+        img.id === imageId ? { ...img, is_homepage_banner: checked } : img
+      ),
+    }))
+  }
+
+  function toggleNewImageBanner(index, checked) {
+    setForm(prev => ({
+      ...prev,
+      newImages: prev.newImages.map((img, i) =>
+        i === index ? { ...img, is_homepage_banner: checked } : img
+      ),
+    }))
+  }
+
+  /* ── react-easy-crop handlers for banner images ── */
+  const onBannerCropComplete = useCallback((key) => (croppedArea) => {
+    const cx = Math.round(croppedArea.x + croppedArea.width / 2)
+    const cy = Math.round(croppedArea.y + croppedArea.height / 2)
+    const objPos = `${Math.max(0, Math.min(100, cx))}% ${Math.max(0, Math.min(100, cy))}%`
+    // Store object_position on the image state
+    setForm(prev => {
+      // Determine if it's existing or new
+      if (key.startsWith('existing-')) {
+        const id = key.replace('existing-', '')
+        return {
+          ...prev,
+          existingImages: prev.existingImages.map(img =>
+            img.id === id ? { ...img, object_position: objPos } : img
+          ),
+        }
+      }
+      if (key.startsWith('new-')) {
+        const idx = parseInt(key.replace('new-', ''), 10)
+        return {
+          ...prev,
+          newImages: prev.newImages.map((img, i) =>
+            i === idx ? { ...img, object_position: objPos } : img
+          ),
+        }
+      }
+      return prev
     })
-    setModalOpen(true)
+  }, [])
+
+  function handleCropChange(key, newCrop) {
+    setImageCrops(prev => ({
+      ...prev,
+      [key]: { ...(prev[key] || { zoom: 1 }), crop: newCrop },
+    }))
+  }
+
+  function handleZoomChange(key, newZoom) {
+    setImageCrops(prev => ({
+      ...prev,
+      [key]: { ...(prev[key] || { crop: { x: 0, y: 0 } }), zoom: newZoom },
+    }))
   }
 
   async function handleSave(e) {
@@ -98,8 +136,13 @@ export default function ProductsManagement() {
     payload.append('is_active', form.is_active ? 'true' : 'false')
     payload.append('is_available', form.is_available ? 'true' : 'false')
     payload.append('is_featured', form.is_featured ? 'true' : 'false')
-    if (form.image) {
-      payload.append('image', form.image)
+    payload.append('existing_image_state', JSON.stringify(form.existingImages))
+    payload.append('new_image_banners', JSON.stringify(form.newImages.map(img => !!img.is_homepage_banner)))
+    payload.append('new_image_positions', JSON.stringify(form.newImages.map(img => img.object_position || '50% 50%')))
+    if (form.newImages.length > 0) {
+      form.newImages.forEach((item, index) => {
+        payload.append('images', item.file)
+      })
     }
     let res
     if (editing) {
@@ -210,104 +253,7 @@ export default function ProductsManagement() {
         </EmptyState>
       )}
 
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Product' : 'Add Product'}>
-        <form onSubmit={handleSave} className="space-y-4">
-          <section className="rounded-2xl border border-beige-200 bg-white p-4 space-y-4">
-            <div>
-              <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Product Details</p>
-              <h3 className="mt-1 text-base font-semibold text-eco-900">Basic information</h3>
-            </div>
-            <Input label="Name" name="name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
-            <Input label="Slug" name="slug" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} required />
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-              <textarea
-                name="description"
-                rows={3}
-                value={form.description}
-                onChange={e => setForm({ ...form, description: e.target.value })}
-                className="w-full px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-              />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input label="Base Price" name="base_price" type="number" step="0.01" value={form.base_price} onChange={e => setForm({ ...form, base_price: e.target.value })} required />
-              <Input label="Unit Label" name="unit_label" value={form.unit_label} onChange={e => setForm({ ...form, unit_label: e.target.value })} placeholder="kg, pack, piece, etc." />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <label htmlFor="category" className="block text-sm font-medium text-eco-800">Category</label>
-                <Button type="button" variant="outline" size="sm" onClick={() => navigate('/admin/categories')}>
-                  Add Category
-                </Button>
-              </div>
-              <select
-                id="category"
-                name="category"
-                value={form.category}
-                onChange={e => setForm({ ...form, category: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-beige-300 bg-white/90 text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                required
-              >
-                <option value="">Select category</option>
-                {categories.map(category => (
-                  <option key={category.id} value={category.id}>
-                    {category.name} ({category.slug})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-beige-200 bg-white p-4 space-y-4">
-            <div>
-              <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Media</p>
-              <h3 className="mt-1 text-base font-semibold text-eco-900">Product image</h3>
-            </div>
-            <div className="space-y-2">
-              <Input
-                label="Upload Image"
-                name="image"
-                type="file"
-                accept="image/*"
-                onChange={e => setForm({ ...form, image: e.target.files?.[0] || null, imagePreview: e.target.files?.[0] ? URL.createObjectURL(e.target.files[0]) : form.imagePreview })}
-              />
-              {form.imagePreview && (
-                <div className="rounded-xl border border-beige-200 bg-beige-50 p-3">
-                  <p className="text-xs font-medium text-eco-700 mb-2">Current preview</p>
-                  <img src={form.imagePreview} alt="Product preview" className="h-40 w-full rounded-lg object-cover" />
-                </div>
-              )}
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-beige-200 bg-white p-4 space-y-3">
-            <div>
-              <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Status</p>
-              <h3 className="mt-1 text-base font-semibold text-eco-900">Product visibility & availability</h3>
-            </div>
-            {[
-              { key: 'is_active', label: 'Active', desc: 'Show in product listings' },
-              { key: 'is_available', label: 'Available', desc: 'Can be purchased' },
-              { key: 'is_featured', label: 'Featured', desc: 'Highlight on homepage' },
-            ].map(({ key, label, desc }) => (
-              <label key={key} className="flex items-center gap-3 px-1 py-1.5">
-                <input
-                  type="checkbox"
-                  checked={form[key]}
-                  onChange={e => setForm({ ...form, [key]: e.target.checked })}
-                  className="h-4 w-4 rounded border-gray-300 text-primary-600 accent-primary-500"
-                />
-                <div>
-                  <span className="text-sm font-medium text-eco-800">{label}</span>
-                  <p className="text-xs text-gray-400">{desc}</p>
-                </div>
-              </label>
-            ))}
-          </section>
-
-          <Button type="submit" className="w-full" disabled={saving}>{saving ? 'Saving...' : editing ? 'Update Product' : 'Create Product'}</Button>
-        </form>
-      </Modal>
+      {/* Product create/edit moved to dedicated pages */}
     </div>
   )
 }

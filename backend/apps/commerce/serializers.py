@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .models import CartItem, WishlistItem
 from .utils import get_best_offer
+from apps.catalog.utils import get_product_primary_image
 
 
 class CartItemSerializer(serializers.ModelSerializer):
@@ -18,11 +19,8 @@ class CartItemSerializer(serializers.ModelSerializer):
         read_only_fields = ['user', 'created_at']
 
     def get_product_image(self, obj):
-        if obj.product.image:
-            request = self.context.get('request')
-            url = obj.product.image.url
-            return request.build_absolute_uri(url) if request else url
-        return ''
+        request = self.context.get('request')
+        return get_product_primary_image(obj.product, request)
 
     def get_line_total(self, obj):
         _, discount = get_best_offer(obj.product)
@@ -70,11 +68,8 @@ class WishlistItemSerializer(serializers.ModelSerializer):
         read_only_fields = ['user', 'created_at', 'updated_at']
 
     def get_product_image(self, obj):
-        if obj.product.image:
-            request = self.context.get('request')
-            url = obj.product.image.url
-            return request.build_absolute_uri(url) if request else url
-        return ''
+        request = self.context.get('request')
+        return get_product_primary_image(obj.product, request)
 
     def get_offer_info(self, obj):
         from .utils import get_best_offer

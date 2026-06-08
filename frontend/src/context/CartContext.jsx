@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { useAuth } from './AuthContext'
-import { get, post, del, extractList } from '../api/client'
+import { get, post, del, patch, extractList } from '../api/client'
 
 const CartContext = createContext(null)
 
@@ -48,12 +48,12 @@ export function CartProvider({ children }) {
     if (res.status === 400 && res.data?.non_field_errors) { fetchCart(); return }
   }
 
-  async function removeItem(productId) {
+  async function removeItem(cartItemId) {
     if (!user) {
-      setItems(prev => prev.filter(i => i.product !== productId && i.id !== productId))
+      setItems(prev => prev.filter(i => i.product !== cartItemId && i.id !== cartItemId))
       return
     }
-    await del(`/commerce/cart-items/${productId}/`)
+    await del(`/commerce/cart-items/${cartItemId}/`)
     fetchCart()
   }
 
@@ -68,7 +68,18 @@ export function CartProvider({ children }) {
       return
     }
     if (quantity < 1) return removeItem(productId)
-    await post('/commerce/cart-items/', { product: productId, quantity })
+    // If the identifier matches a cart-item ID, PATCH the cart-item to the absolute quantity.
+    const byId = items.find(i => i.id === productId)
+    if (byId) {
+      await patch(`/commerce/cart-items/${productId}/`, { quantity })
+      fetchCart()
+      return
+    }
+    // Backend treats POST /commerce/cart-items/ as a delta update by product ID.
+    const current = items.find(i => i.product === productId || i.id === productId)
+    const delta = current ? quantity - (current.quantity || 0) : quantity
+    if (delta === 0) return
+    await post('/commerce/cart-items/', { product: productId, quantity: delta })
     fetchCart()
   }
 

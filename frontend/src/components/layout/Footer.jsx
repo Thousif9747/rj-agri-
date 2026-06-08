@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { SITE_NAME } from '../../utils/constants'
 
 export default function Footer() {
@@ -14,28 +15,28 @@ export default function Footer() {
           <div>
             <h3 className="text-eco-800 font-semibold mb-3">Support</h3>
             <ul className="space-y-2 text-sm text-gray-500">
-              <li><a href="#" className="hover:text-white transition-colors">Contact Us</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">FAQ</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Shipping Info</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Returns</a></li>
+              <li><Link to="/#contact" className="hover:text-eco-600 transition-colors">Contact Us</Link></li>
+              <li><span className="text-gray-400">FAQ</span></li>
+              <li><span className="text-gray-400">Shipping Info</span></li>
+              <li><Link to="/orders" className="hover:text-eco-600 transition-colors">Returns</Link></li>
             </ul>
           </div>
           <div>
             <h3 className="text-eco-800 font-semibold mb-3">Company</h3>
             <ul className="space-y-2 text-sm text-gray-500">
-              <li><a href="#" className="hover:text-white transition-colors">About Us</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Careers</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Press</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Privacy Policy</a></li>
+              <li><Link to="/about" className="hover:text-eco-600 transition-colors">About Us</Link></li>
+              <li><span className="text-gray-400">Careers</span></li>
+              <li><span className="text-gray-400">Press</span></li>
+              <li><span className="text-gray-400">Privacy Policy</span></li>
             </ul>
           </div>
           <div>
             <h3 className="text-eco-800 font-semibold mb-3">Connect</h3>
             <ul className="space-y-2 text-sm text-gray-500">
-              <li><a href="#" className="hover:text-white transition-colors">Instagram</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Facebook</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Twitter</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">YouTube</a></li>
+              <li><a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="hover:text-eco-600 transition-colors">Instagram</a></li>
+              <li><a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="hover:text-eco-600 transition-colors">Facebook</a></li>
+              <li><a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="hover:text-eco-600 transition-colors">Twitter</a></li>
+              <li><a href="https://youtube.com" target="_blank" rel="noopener noreferrer" className="hover:text-eco-600 transition-colors">YouTube</a></li>
             </ul>
           </div>
         </div>

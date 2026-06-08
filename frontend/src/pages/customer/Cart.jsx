@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useState, useEffect } from 'react'
 import { useCart } from '../../context/CartContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -9,6 +10,58 @@ import { formatPrice } from '../../utils/formatters'
 
 export default function Cart() {
   const { items, loading, updateQuantity, removeItem, totalAmount } = useCart()
+
+  function QuantityControl({ item }) {
+    const [value, setValue] = useState(item.quantity || 1)
+
+    useEffect(() => {
+      setValue(item.quantity || 1)
+    }, [item.quantity])
+
+    const commit = (v) => {
+      const n = parseInt(v, 10)
+      if (isNaN(n) || n < 1) {
+        // if invalid or less than 1, remove the item
+        updateQuantity(item.id, 0)
+        return
+      }
+      if (n !== (item.quantity || 0)) updateQuantity(item.id, n)
+    }
+
+    return (
+      <div className="flex items-center border border-gray-300 rounded-lg">
+        <button
+          onClick={() => {
+            const next = Math.max(1, (Number(value) || 1) - 1)
+            setValue(next)
+            commit(next)
+          }}
+          className="px-2.5 py-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-50 text-sm transition-colors"
+        >
+          -
+        </button>
+        <input
+          type="number"
+          min="1"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onBlur={(e) => commit(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+          className="w-12 text-center text-sm font-medium border-x border-gray-300 py-1.5 focus:outline-none focus:ring-0"
+        />
+        <button
+          onClick={() => {
+            const next = (Number(value) || 1) + 1
+            setValue(next)
+            commit(next)
+          }}
+          className="px-2.5 py-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-50 text-sm transition-colors"
+        >
+          +
+        </button>
+      </div>
+    )
+  }
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
 
@@ -81,29 +134,13 @@ export default function Cart() {
                         </p>
                       )}
                       <div className="flex items-center justify-between mt-3">
-                      <div className="flex items-center border border-gray-300 rounded-lg">
-                        <button
-                          onClick={() => updateQuantity(item.product || item.id, (item.quantity || 1) - 1)}
-                          className="px-2.5 py-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-50 text-sm transition-colors"
-                        >
-                          -
-                        </button>
-                        <span className="px-3 py-1.5 text-sm font-medium min-w-[2.5rem] text-center">
-                          {item.quantity}
-                        </span>
-                        <button
-                          onClick={() => updateQuantity(item.product || item.id, (item.quantity || 1) + 1)}
-                          className="px-2.5 py-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-50 text-sm transition-colors"
-                        >
-                          +
-                        </button>
-                      </div>
+                      <QuantityControl item={item} />
                       <div className="flex items-center gap-3">
                         <span className="text-sm font-semibold text-gray-900">
                           {formatPrice(item.line_total || ((item.product_price || item.base_price) * item.quantity))}
                         </span>
                         <button
-                          onClick={() => removeItem(item.product || item.id)}
+                          onClick={() => removeItem(item.id)}
                           className="p-1 text-gray-400 hover:text-red-500 transition-colors"
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -149,6 +186,43 @@ export default function Cart() {
           </Card>
         </div>
       </div>
+
+      <section className="mt-12 mb-6">
+        <div className="text-center mb-8">
+          <p className="text-xs uppercase tracking-[0.28em] text-primary-600 mb-2">Keep exploring</p>
+          <h2 className="font-display text-3xl text-eco-800">You might also like</h2>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { name: 'Premium Paper Plates', desc: 'Sturdy & eco-friendly', slug: 'products' },
+            { name: 'Disposable Glasses', desc: 'Leak-proof design', slug: 'products' },
+            { name: 'Party Combo Pack', desc: 'Plates + Glasses bundle', slug: 'products' },
+            { name: 'Eco Lunch Boxes', desc: 'Compostable containers', slug: 'products' },
+          ].map((item, i) => (
+            <motion.div
+              key={item.name}
+              initial={{ opacity: 0, y: 15 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.05 }}
+            >
+              <Link to={`/${item.slug}`}>
+                <Card hover className="overflow-hidden !bg-white/90 border-white/70 group">
+                  <div className="h-28 bg-gradient-to-br from-[#edf9ed] to-[#cfead0] flex items-center justify-center">
+                    <span className="text-3xl opacity-40">
+                      {['🍽', '🥤', '📦', '🌿'][i]}
+                    </span>
+                  </div>
+                  <div className="p-3">
+                    <h3 className="text-sm font-semibold text-eco-900">{item.name}</h3>
+                    <p className="text-xs text-eco-700 mt-0.5">{item.desc}</p>
+                  </div>
+                </Card>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }
