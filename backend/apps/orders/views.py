@@ -2,11 +2,13 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from .models import Order, OrderItem, OrderStatusHistory
+from .models import Order, OrderItem, OrderStatusHistory, DeliveryAssignment
 from .serializers import OrderSerializer
+from apps.accounts.serializers import AdminUserSerializer
 from apps.commerce.models import CartItem
 from apps.commerce.utils import get_best_offer
 from apps.payments.models import Payment
@@ -25,7 +27,8 @@ class OrderViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        qs = Order.objects.all().prefetch_related('items', 'status_history')
+        prefetch = ['items', 'status_history', 'delivery_assignments__assigned_to__profile']
+        qs = Order.objects.all().prefetch_related(*prefetch)
 
         status_filter = self.request.query_params.get('status')
         if status_filter:
@@ -43,6 +46,13 @@ class OrderViewSet(viewsets.ModelViewSet):
             if customer:
                 qs = qs.filter(user__email__icontains=customer)
             return qs
+
+        if self.request.user.role == 'DLV':
+            assigned = DeliveryAssignment.objects.filter(
+                order_id=OuterRef('id'),
+                assigned_to=self.request.user,
+            )
+            return qs.filter(Exists(assigned))
 
         return qs.filter(user=self.request.user)
 
@@ -175,11 +185,74 @@ class OrderViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(order)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+    @action(detail=True, methods=['post'])
+    @transaction.atomic
+    def reorder(self, request, pk=None):
+        order = self.get_object()
+
+        if order.user != request.user:
+            return Response({'detail': 'Not your order'}, status=status.HTTP_403_FORBIDDEN)
+
+        if order.current_status != 'DELIVERED':
+            return Response({'detail': 'Only delivered orders can be reordered'}, status=status.HTTP_400_BAD_REQUEST)
+
+        CartItem.objects.filter(user=request.user).delete()
+
+        added = []
+        skipped = []
+
+        for item in order.items.all():
+            product = Product.objects.filter(id=item.product_id).first()
+
+            if not product or not product.is_active or not product.is_available or product.stock < 1:
+                skipped.append({'product_name': item.product_name, 'reason': 'No longer available'})
+                continue
+
+            qty = item.quantity
+            if product.stock < qty:
+                skipped.append({'product_name': product.name, 'reason': f'Only {product.stock} in stock (ordered {qty})'})
+                qty = product.stock
+
+            cart_item, created = CartItem.objects.get_or_create(
+                user=request.user,
+                product=product,
+                defaults={'quantity': qty},
+            )
+            if not created:
+                cart_item.quantity += qty
+                cart_item.save()
+
+            added.append({'product_name': product.name, 'quantity': cart_item.quantity})
+
+        cart_count = CartItem.objects.filter(user=request.user).count()
+
+        return Response({
+            'added': added,
+            'skipped': skipped,
+            'cart_count': cart_count,
+        })
+
     def _is_cod_order(self, order):
         try:
             return order.payment.chosen_method == 'cod'
         except Exception:
             return False
+
+    def _update_delivery_assignment(self, order, status, user):
+        """Update the active DeliveryAssignment based on status transition."""
+        active = order.delivery_assignments.filter(completed_at__isnull=True).first()
+        if not active:
+            return
+        now = datetime.now()
+        if status == 'SHIPPED':
+            if not active.started_at:
+                active.started_at = now
+                active.save(update_fields=['started_at'])
+        elif status == 'DELIVERED':
+            active.completed_at = now
+            if not active.started_at:
+                active.started_at = now
+            active.save(update_fields=['completed_at', 'started_at'])
 
     @action(detail=True, methods=['patch'])
     @transaction.atomic
@@ -190,6 +263,16 @@ class OrderViewSet(viewsets.ModelViewSet):
             return Response({'detail': 'Invalid status'}, status=status.HTTP_400_BAD_REQUEST)
 
         old_status = order.current_status
+        user_role = request.user.role
+
+        if user_role == 'DLV':
+            active = order.delivery_assignments.filter(assigned_to=request.user, completed_at__isnull=True)
+            if not active.exists():
+                return Response({'detail': 'This order is not assigned to you'}, status=status.HTTP_403_FORBIDDEN)
+            allowed_dlv = [('PROCESSING', 'SHIPPED'), ('SHIPPED', 'DELIVERED')]
+            if (old_status, new_status) not in allowed_dlv:
+                return Response({'detail': f'You can only transition {", ".join(f"{a}→{b}" for a,b in allowed_dlv)}'}, status=status.HTTP_400_BAD_REQUEST)
+
         is_cod = self._is_cod_order(order)
 
         if is_cod:
@@ -210,6 +293,8 @@ class OrderViewSet(viewsets.ModelViewSet):
                 product.stock -= item.quantity
                 product.save(update_fields=['stock'])
 
+        self._update_delivery_assignment(order, new_status, request.user)
+
         order.save()
 
         OrderStatusHistory.objects.create(
@@ -220,5 +305,96 @@ class OrderViewSet(viewsets.ModelViewSet):
             remarks=request.data.get('remarks', ''),
         )
 
+        order.refresh_from_db()
         serializer = self.get_serializer(order)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['post'])
+    @transaction.atomic
+    def assign_delivery(self, request, pk=None):
+        if request.user.role != 'ADM':
+            return Response({'detail': 'Only admins can assign deliveries'}, status=status.HTTP_403_FORBIDDEN)
+        order = self.get_object()
+        delivery_person_id = request.data.get('delivery_person_id')
+        if not delivery_person_id:
+            return Response({'detail': 'delivery_person_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        from apps.accounts.models import User
+        try:
+            person = User.objects.get(id=delivery_person_id, role='DLV')
+        except User.DoesNotExist:
+            return Response({'detail': 'Delivery person not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        old_status = order.current_status
+        if old_status == 'PENDING':
+            for item in order.items.all():
+                product = Product.objects.select_for_update().get(id=item.product_id)
+                if product.stock < item.quantity:
+                    return Response(
+                        {'detail': f'Insufficient stock for "{product.name}". Available: {product.stock}, required: {item.quantity}'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                product.stock -= item.quantity
+                product.save(update_fields=['stock'])
+            order.current_status = 'PROCESSING'
+            order.save()
+
+        DeliveryAssignment.objects.create(
+            order=order,
+            assigned_to=person,
+            assigned_by=request.user,
+        )
+
+        if old_status == 'PENDING':
+            OrderStatusHistory.objects.create(
+                order=order,
+                from_status='PENDING',
+                to_status='PROCESSING',
+                changed_by=request.user,
+                remarks=f'Assigned to {person.email}',
+            )
+
+        OrderStatusHistory.objects.create(
+            order=order,
+            from_status=old_status,
+            to_status=order.current_status,
+            changed_by=request.user,
+            remarks=f'Delivery assigned to {person.email}',
+        )
+
+        order.refresh_from_db()
+        serializer = self.get_serializer(order)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=['get'])
+    def my_deliveries(self, request):
+        if request.user.role != 'DLV':
+            return Response({'detail': 'Only delivery persons can access this'}, status=status.HTTP_403_FORBIDDEN)
+        from django.utils import timezone
+        today = timezone.now().date()
+        assigned_ids = DeliveryAssignment.objects.filter(assigned_to=request.user).values('order_id')
+        orders = Order.objects.filter(id__in=assigned_ids).distinct().prefetch_related('items', 'status_history', 'delivery_assignments__assigned_to__profile')
+
+        stats = {
+            'assigned_today': orders.filter(
+                delivery_assignments__assigned_to=request.user,
+                delivery_assignments__created_at__date=today,
+            ).distinct().count(),
+            'active': orders.exclude(current_status__in=['DELIVERED', 'CANCELLED']).count(),
+            'completed_today': orders.filter(
+                current_status='DELIVERED',
+                delivery_assignments__assigned_to=request.user,
+                delivery_assignments__completed_at__date=today,
+            ).distinct().count(),
+        }
+
+        serializer = self.get_serializer(orders, many=True)
+        return Response({'orders': serializer.data, 'stats': stats})
+
+    @action(detail=False, methods=['get'])
+    def delivery_persons(self, request):
+        if request.user.role != 'ADM':
+            return Response({'detail': 'Only admins can view delivery persons'}, status=status.HTTP_403_FORBIDDEN)
+        from apps.accounts.models import User
+        persons = User.objects.filter(role='DLV').select_related('profile')
+        serializer = AdminUserSerializer(persons, many=True, context={'request': request})
         return Response(serializer.data)

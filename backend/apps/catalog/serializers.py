@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.db import models
-from .models import Category, Product, ProductImage, AdBanner, Offer
+from .models import Category, Product, ProductImage, ProductReview, AdBanner, Offer
 from .utils import build_absolute_file_url, get_ad_banner_url, get_homepage_banner_images, get_product_gallery_urls, get_product_primary_image
 import json
 from apps.commerce.utils import get_best_offer
@@ -28,7 +28,7 @@ class ProductImageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductImage
-        fields = ['id', 'image', 'image_url', 'sort_order', 'is_homepage_banner', 'created_at']
+        fields = ['id', 'image', 'image_url', 'sort_order', 'is_homepage_banner', 'object_position', 'created_at']
         extra_kwargs = {'image': {'write_only': True}}
 
     def get_image_url(self, obj):
@@ -105,6 +105,112 @@ class ProductSerializer(serializers.ModelSerializer):
             'discounted_price': round(float(obj.base_price) - discount, 2),
         }
 
+    # ── Image upload / banner helpers (used by create & update) ──
+
+    def _extract_uploaded_images(self):
+        request = self.context.get('request')
+        if not request:
+            return []
+        return request.FILES.getlist('images')
+
+    def _extract_json_payload(self, key, default):
+        request = self.context.get('request')
+        if not request:
+            return default
+        raw_value = request.data.get(key)
+        if not raw_value:
+            return default
+        try:
+            return json.loads(raw_value)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return default
+
+    def _apply_existing_image_flags(self, product):
+        states = self._extract_json_payload('existing_image_state', [])
+        if not states:
+            return
+        image_map = {str(image.id): image for image in product.images.all()}
+        for state in states:
+            image_id = str(state.get('id') or '')
+            image = image_map.get(image_id)
+            if not image:
+                continue
+            image.is_homepage_banner = bool(state.get('is_homepage_banner'))
+            if state.get('sort_order') is not None:
+                image.sort_order = int(state.get('sort_order') or 0)
+            if state.get('object_position'):
+                image.object_position = str(state.get('object_position'))
+            image.save(update_fields=['is_homepage_banner', 'sort_order', 'object_position'])
+
+    def _get_new_image_banner_flags(self):
+        flags = self._extract_json_payload('new_image_banners', [])
+        if isinstance(flags, list):
+            return [bool(flag) for flag in flags]
+        return []
+
+    def _get_new_image_positions(self):
+        positions = self._extract_json_payload('new_image_positions', [])
+        if isinstance(positions, list):
+            return [str(p) if p else '50% 50%' for p in positions]
+        return []
+
+    def create(self, validated_data):
+        uploaded_images = self._extract_uploaded_images()
+        banner_flags = self._get_new_image_banner_flags()
+        banner_positions = self._get_new_image_positions()
+        product = Product.objects.create(**validated_data)
+
+        if uploaded_images:
+            product.image = uploaded_images[0]
+            product.save(update_fields=['image'])
+            gallery_rows = []
+            for index, image in enumerate(uploaded_images):
+                gallery_rows.append(
+                    ProductImage(
+                        product=product,
+                        image=image,
+                        sort_order=index,
+                        is_homepage_banner=banner_flags[index] if index < len(banner_flags) else False,
+                        object_position=banner_positions[index] if index < len(banner_positions) else '50% 50%',
+                    )
+                )
+            ProductImage.objects.bulk_create(gallery_rows)
+
+        return product
+
+    def update(self, instance, validated_data):
+        uploaded_images = self._extract_uploaded_images()
+        banner_flags = self._get_new_image_banner_flags()
+        banner_positions = self._get_new_image_positions()
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+
+        instance.save()
+        if uploaded_images:
+            start_order = instance.images.aggregate(max_order=models.Max('sort_order')).get('max_order') or -1
+            gallery_rows = []
+            for offset, image in enumerate(uploaded_images, start=1):
+                gallery_rows.append(
+                    ProductImage(
+                        product=instance,
+                        image=image,
+                        sort_order=start_order + offset,
+                        is_homepage_banner=banner_flags[offset - 1] if offset - 1 < len(banner_flags) else False,
+                        object_position=banner_positions[offset - 1] if offset - 1 < len(banner_positions) else '50% 50%',
+                    )
+                )
+            ProductImage.objects.bulk_create(gallery_rows)
+
+        self._apply_existing_image_flags(instance)
+
+        primary_image = instance.images.order_by('sort_order', 'created_at').first()
+        if primary_image and primary_image.image:
+            instance.image = primary_image.image
+            instance.save(update_fields=['image'])
+
+        return instance
+
 
 class ProductReviewSerializer(serializers.ModelSerializer):
     user_name = serializers.SerializerMethodField()
@@ -143,114 +249,13 @@ class ProductReviewSerializer(serializers.ModelSerializer):
             order__current_status='DELIVERED',
         ).exists()
 
-    def _sync_gallery(self, product, images):
-        if not images:
-            return
-
-        ProductImage.objects.bulk_create([
-            ProductImage(product=product, image=image, sort_order=index)
-            for index, image in enumerate(images)
-        ])
-
-    def _extract_uploaded_images(self):
-        request = self.context.get('request')
-        if not request:
-            return []
-        return request.FILES.getlist('images')
-
-    def _extract_json_payload(self, key, default):
-        request = self.context.get('request')
-        if not request:
-            return default
-        raw_value = request.data.get(key)
-        if not raw_value:
-            return default
-        try:
-            return json.loads(raw_value)
-        except (TypeError, ValueError, json.JSONDecodeError):
-            return default
-
-    def _apply_existing_image_flags(self, product):
-        states = self._extract_json_payload('existing_image_state', [])
-        if not states:
-            return
-        image_map = {str(image.id): image for image in product.images.all()}
-        for state in states:
-            image_id = str(state.get('id') or '')
-            image = image_map.get(image_id)
-            if not image:
-                continue
-            image.is_homepage_banner = bool(state.get('is_homepage_banner'))
-            if state.get('sort_order') is not None:
-                image.sort_order = int(state.get('sort_order') or 0)
-            image.save(update_fields=['is_homepage_banner', 'sort_order'])
-
-    def _get_new_image_banner_flags(self):
-        flags = self._extract_json_payload('new_image_banners', [])
-        if isinstance(flags, list):
-            return [bool(flag) for flag in flags]
-        return []
-
-    def create(self, validated_data):
-        uploaded_images = self._extract_uploaded_images()
-        banner_flags = self._get_new_image_banner_flags()
-        product = Product.objects.create(**validated_data)
-
-        if uploaded_images:
-            product.image = uploaded_images[0]
-            product.save(update_fields=['image'])
-            gallery_rows = []
-            for index, image in enumerate(uploaded_images):
-                gallery_rows.append(
-                    ProductImage(
-                        product=product,
-                        image=image,
-                        sort_order=index,
-                        is_homepage_banner=banner_flags[index] if index < len(banner_flags) else False,
-                    )
-                )
-            ProductImage.objects.bulk_create(gallery_rows)
-
-        return product
-
-    def update(self, instance, validated_data):
-        uploaded_images = self._extract_uploaded_images()
-        banner_flags = self._get_new_image_banner_flags()
-
-        for attr, value in validated_data.items():
-            setattr(instance, attr, value)
-
-        instance.save()
-        if uploaded_images:
-            start_order = instance.images.aggregate(max_order=models.Max('sort_order')).get('max_order') or -1
-            gallery_rows = []
-            for offset, image in enumerate(uploaded_images, start=1):
-                gallery_rows.append(
-                    ProductImage(
-                        product=instance,
-                        image=image,
-                        sort_order=start_order + offset,
-                        is_homepage_banner=banner_flags[offset - 1] if offset - 1 < len(banner_flags) else False,
-                    )
-                )
-            ProductImage.objects.bulk_create(gallery_rows)
-
-        self._apply_existing_image_flags(instance)
-
-        primary_image = instance.images.order_by('sort_order', 'created_at').first()
-        if primary_image and primary_image.image:
-            instance.image = primary_image.image
-            instance.save(update_fields=['image'])
-
-        return instance
-
 
 class AdBannerSerializer(serializers.ModelSerializer):
     image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = AdBanner
-        fields = ['id', 'title', 'image', 'image_url', 'link_url', 'display_order', 'is_active', 'created_at', 'updated_at']
+        fields = ['id', 'title', 'image', 'image_url', 'link_url', 'display_order', 'is_active', 'object_position', 'created_at', 'updated_at']
         extra_kwargs = {
             'image': {'write_only': True},
             'link_url': {'required': False, 'allow_blank': True},

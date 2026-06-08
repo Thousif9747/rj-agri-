@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Order, OrderItem, OrderStatusHistory
+from .models import Order, OrderItem, OrderStatusHistory, DeliveryAssignment
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -14,13 +14,41 @@ class OrderStatusHistorySerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class DeliveryAssignmentSerializer(serializers.ModelSerializer):
+    assigned_to_name = serializers.SerializerMethodField()
+    assigned_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DeliveryAssignment
+        fields = '__all__'
+
+    def get_assigned_to_name(self, obj):
+        if obj.assigned_to:
+            try:
+                return obj.assigned_to.profile.full_name or obj.assigned_to.email
+            except Exception:
+                return obj.assigned_to.email
+        return ''
+
+    def get_assigned_by_name(self, obj):
+        if obj.assigned_by:
+            try:
+                return obj.assigned_by.profile.full_name or obj.assigned_by.email
+            except Exception:
+                return obj.assigned_by.email
+        return ''
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     status_history = OrderStatusHistorySerializer(many=True, read_only=True)
+    delivery_assignments = DeliveryAssignmentSerializer(many=True, read_only=True)
     payment = serializers.SerializerMethodField()
     user_email = serializers.SerializerMethodField()
     user_name = serializers.SerializerMethodField()
     user_phone = serializers.SerializerMethodField()
+    delivery_person_name = serializers.SerializerMethodField()
+    delivery_person_phone = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -47,3 +75,21 @@ class OrderSerializer(serializers.ModelSerializer):
             return obj.user.profile.phone
         except Exception:
             return ''
+
+    def get_delivery_person_name(self, obj):
+        current = obj.current_delivery_assignment
+        if current and current.assigned_to:
+            try:
+                return current.assigned_to.profile.full_name
+            except Exception:
+                return current.assigned_to.email
+        return ''
+
+    def get_delivery_person_phone(self, obj):
+        current = obj.current_delivery_assignment
+        if current and current.assigned_to:
+            try:
+                return current.assigned_to.profile.phone
+            except Exception:
+                return ''
+        return ''

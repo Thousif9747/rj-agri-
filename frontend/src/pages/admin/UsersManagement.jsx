@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { get, patch, extractList } from '../../api/client'
+import { get, post, patch, del, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
@@ -8,29 +8,67 @@ import Badge from '../../components/ui/Badge'
 import Modal from '../../components/ui/Modal'
 import { formatDate } from '../../utils/formatters'
 
+const ROLE_TABS = [
+  { key: '', label: 'All' },
+  { key: 'ADM', label: 'Admin' },
+  { key: 'CUS', label: 'Customer' },
+  { key: 'DLV', label: 'Delivery Partner' },
+]
+
+const ROLE_STYLE = {
+  ADM: 'bg-purple-100 text-purple-800 border border-purple-200',
+  CUS: 'bg-gray-100 text-gray-800 border border-gray-200',
+  DLV: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+}
+
+const ROLE_LABEL = { ADM: 'Admin', CUS: 'Customer', DLV: 'Delivery Partner' }
+
+function ConfirmDialog({ isOpen, title, message, onConfirm, onCancel, loading }) {
+  return (
+    <Modal isOpen={isOpen} onClose={onCancel} title={title}>
+      <div className="space-y-4">
+        <p className="text-sm text-gray-600">{message}</p>
+        <div className="flex gap-3">
+          <Button onClick={onConfirm} disabled={loading} variant="danger">
+            {loading ? 'Processing...' : 'Confirm'}
+          </Button>
+          <Button onClick={onCancel} variant="outline">Cancel</Button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 export default function UsersManagement() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
+  const [roleFilter, setRoleFilter] = useState('')
   const [selected, setSelected] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [showAddModal, setShowAddModal] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const [addForm, setAddForm] = useState({ email: '', password: '', confirmPassword: '', full_name: '', phone: '' })
+  const [addError, setAddError] = useState('')
+  const [addSaving, setAddSaving] = useState(false)
 
   useEffect(() => {
-    get('/auth/users/')
-      .then(res => {
-        if (res.ok) setUsers(extractList(res.data))
-      })
-      .finally(() => setLoading(false))
-  }, [])
+    fetchUsers()
+  }, [roleFilter])
 
-  async function toggleRole(user) {
-    setSaving(true)
-    const newRole = user.role === 'ADM' ? 'CUS' : 'ADM'
-    const res = await patch(`/auth/users/${user.id}/`, { role: newRole })
-    if (res.ok) {
-      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, role: newRole } : u))
-      if (selected?.id === user.id) setSelected({ ...selected, role: newRole })
-    }
-    setSaving(false)
+  useEffect(() => {
+    if (showAddModal || !selected) return
+  }, [showAddModal, selected])
+
+  async function fetchUsers() {
+    setLoading(true)
+    const url = roleFilter ? `/auth/users/?role=${roleFilter}` : '/auth/users/'
+    const res = await get(url)
+    if (res.ok) setUsers(extractList(res.data))
+    setLoading(false)
+  }
+
+  function filterByRole(role) {
+    setRoleFilter(role)
   }
 
   function getUserName(user) {
@@ -45,6 +83,77 @@ export default function UsersManagement() {
     return user.date_joined || user.created_at
   }
 
+  async function toggleRole(user) {
+    setSaving(true)
+    const newRole = user.role === 'ADM' ? 'CUS' : user.role === 'DLV' ? 'CUS' : 'ADM'
+    const res = await patch(`/auth/users/${user.id}/`, { role: newRole })
+    if (res.ok) {
+      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, role: newRole } : u))
+      if (selected?.id === user.id) setSelected({ ...selected, role: newRole })
+    }
+    setSaving(false)
+  }
+
+  async function toggleActive(user) {
+    setSaving(true)
+    const res = await post(`/auth/users/${user.id}/toggle-active/`, {})
+    if (res.ok) {
+      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_active: res.data.is_active } : u))
+      if (selected?.id === user.id) setSelected({ ...selected, is_active: res.data.is_active })
+    }
+    setSaving(false)
+  }
+
+  async function handleDelete(user) {
+    setConfirmDelete(user)
+  }
+
+  async function confirmDeleteUser() {
+    if (!confirmDelete) return
+    setSaving(true)
+    const res = await del(`/auth/users/${confirmDelete.id}/`)
+    if (res.ok) {
+      setUsers(prev => prev.filter(u => u.id !== confirmDelete.id))
+      if (selected?.id === confirmDelete.id) setSelected(null)
+    }
+    setConfirmDelete(null)
+    setSaving(false)
+  }
+
+  async function handleAddSubmit(e) {
+    e.preventDefault()
+    setAddError('')
+    if (!addForm.email.trim()) return setAddError('Email is required')
+    if (!addForm.password || addForm.password.length < 8) return setAddError('Password must be at least 8 characters')
+    if (addForm.password !== addForm.confirmPassword) return setAddError('Passwords do not match')
+    if (!addForm.full_name.trim()) return setAddError('Full name is required')
+
+    setAddSaving(true)
+    const res = await post('/auth/users/', {
+      email: addForm.email.trim(),
+      password: addForm.password,
+      full_name: addForm.full_name.trim(),
+      phone: addForm.phone.trim(),
+      role: 'DLV',
+    })
+    if (res.ok) {
+      setAddForm({ email: '', password: '', confirmPassword: '', full_name: '', phone: '' })
+      setShowAddModal(false)
+      fetchUsers()
+    } else {
+      const msg = Object.values(res.data || {}).flat().join(', ')
+      setAddError(msg || 'Failed to create user')
+    }
+    setAddSaving(false)
+  }
+
+  const counts = {
+    total: users.length,
+    ADM: users.filter(u => u.role === 'ADM').length,
+    CUS: users.filter(u => u.role === 'CUS').length,
+    DLV: users.filter(u => u.role === 'DLV').length,
+  }
+
   if (loading) return <Spinner />
 
   return (
@@ -55,28 +164,39 @@ export default function UsersManagement() {
           <div className="max-w-2xl">
             <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">User Management</p>
             <h1 className="font-display text-4xl md:text-5xl">Users</h1>
-            <p className="mt-3 text-gray-700 max-w-xl">View and manage registered users, roles, and permissions.</p>
+            <p className="mt-3 text-gray-700 max-w-xl">View and manage users, roles, and delivery partners.</p>
           </div>
+          <Button onClick={() => setShowAddModal(true)}>
+            + Add Delivery Partner
+          </Button>
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-3 mb-6">
-        <div className="rounded-2xl border border-eco-900/8 bg-white/70 backdrop-blur-md p-5 shadow-[0_4px_20px_rgba(26,61,31,0.05)]">
-          <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Total Users</p>
-          <p className="mt-2 text-3xl font-bold text-eco-900">{users.length}</p>
-        </div>
-        <div className="rounded-2xl border border-eco-900/8 bg-white/70 backdrop-blur-md p-5 shadow-[0_4px_20px_rgba(26,61,31,0.05)]">
-          <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Admins</p>
-          <p className="mt-2 text-3xl font-bold text-purple-600">{users.filter(u => u.role === 'ADM').length}</p>
-        </div>
-        <div className="rounded-2xl border border-eco-900/8 bg-white/70 backdrop-blur-md p-5 shadow-[0_4px_20px_rgba(26,61,31,0.05)]">
-          <p className="text-xs uppercase tracking-[0.2em] text-gray-500">Customers</p>
-          <p className="mt-2 text-3xl font-bold text-primary-600">{users.filter(u => u.role === 'CUS').length}</p>
-        </div>
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-4 mb-6">
+        <StatCard label="Total Users" value={counts.total} color="text-eco-900" />
+        <StatCard label="Admins" value={counts.ADM} color="text-purple-600" />
+        <StatCard label="Customers" value={counts.CUS} color="text-primary-600" />
+        <StatCard label="Delivery Partners" value={counts.DLV} color="text-emerald-600" />
       </div>
 
-      {users.length > 0 ? (
-        <Card className="overflow-hidden bg-white/90 border-beige-200 shadow-card">
+      <Card className="overflow-hidden bg-white/90 border-beige-200 shadow-card">
+        <div className="flex items-center gap-2 px-4 pt-4 pb-2 border-b border-beige-100">
+          {ROLE_TABS.map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => filterByRole(tab.key)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                roleFilter === tab.key
+                  ? 'bg-primary-100 text-primary-700'
+                  : 'text-gray-500 hover:bg-beige-50'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {users.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -85,6 +205,7 @@ export default function UsersManagement() {
                   <th className="px-4 py-3 font-medium">Email</th>
                   <th className="px-4 py-3 font-medium">Phone</th>
                   <th className="px-4 py-3 font-medium">Role</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Joined</th>
                   <th className="px-4 py-3 font-medium">Actions</th>
                 </tr>
@@ -96,9 +217,19 @@ export default function UsersManagement() {
                     <td className="px-4 py-3 text-gray-600">{user.email}</td>
                     <td className="px-4 py-3 text-gray-600">{getUserPhone(user)}</td>
                     <td className="px-4 py-3">
-                      <Badge className={user.role === 'ADM' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800'}>
-                        {user.role === 'ADM' ? 'Admin' : 'Customer'}
+                      <Badge className={ROLE_STYLE[user.role] || ROLE_STYLE.CUS}>
+                        {ROLE_LABEL[user.role] || 'Unknown'}
                       </Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                        user.is_active ? 'text-emerald-600' : 'text-red-500'
+                      }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          user.is_active ? 'bg-emerald-500' : 'bg-red-400'
+                        }`} />
+                        {user.is_active ? 'Active' : 'Inactive'}
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-gray-500">{formatDate(getJoinedDate(user))}</td>
                     <td className="px-4 py-3">
@@ -109,12 +240,14 @@ export default function UsersManagement() {
               </tbody>
             </table>
           </div>
-        </Card>
-      ) : (
-        <EmptyState emoji="👥" title="No users found" />
-      )}
+        ) : (
+          <div className="p-6">
+            <EmptyState emoji="👥" title="No users found" />
+          </div>
+        )}
+      </Card>
 
-      <Modal isOpen={!!selected} onClose={() => setSelected(null)} title={`User: ${selected ? getUserName(selected) : 'User'}`}>
+      <Modal isOpen={!!selected} onClose={() => setSelected(null)} title={`User: ${selected ? getUserName(selected) : ''}`}>
         {selected && (
           <div className="space-y-4">
             <div className="rounded-2xl border border-beige-200 bg-beige-50 p-4 space-y-3">
@@ -133,22 +266,123 @@ export default function UsersManagement() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Role</span>
-                <Badge className={selected.role === 'ADM' ? 'bg-purple-100 text-purple-800 border border-purple-200' : 'bg-gray-100 text-gray-800 border border-gray-200'}>
-                  {selected.role === 'ADM' ? 'Admin' : 'Customer'}
+                <Badge className={ROLE_STYLE[selected.role] || ROLE_STYLE.CUS}>
+                  {ROLE_LABEL[selected.role] || 'Unknown'}
                 </Badge>
               </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Status</span>
+                <span className={`font-medium ${selected.is_active ? 'text-emerald-600' : 'text-red-500'}`}>
+                  {selected.is_active ? 'Active' : 'Inactive'}
+                </span>
+              </div>
             </div>
-            <Button
-              onClick={() => toggleRole(selected)}
-              disabled={saving}
-              variant={selected.role === 'ADM' ? 'danger' : 'primary'}
-              className="w-full"
-            >
-              {saving ? 'Updating...' : selected.role === 'ADM' ? 'Revoke Admin' : 'Make Admin'}
-            </Button>
+
+            <div className="space-y-2">
+              <Button
+                onClick={() => toggleRole(selected)}
+                disabled={saving}
+                variant={selected.role === 'ADM' || selected.role === 'DLV' ? 'outline' : 'primary'}
+                className="w-full"
+              >
+                {saving ? 'Updating...' : selected.role === 'ADM' ? 'Demote to Customer' : selected.role === 'DLV' ? 'Demote to Customer' : 'Promote to Admin'}
+              </Button>
+
+              <Button
+                onClick={() => toggleActive(selected)}
+                disabled={saving}
+                variant={selected.is_active ? 'outline' : 'primary'}
+                className="w-full"
+              >
+                {saving ? 'Updating...' : selected.is_active ? 'Deactivate Account' : 'Activate Account'}
+              </Button>
+
+              <Button
+                onClick={() => handleDelete(selected)}
+                disabled={saving}
+                variant="danger"
+                className="w-full"
+              >
+                {saving ? 'Processing...' : 'Delete Account'}
+              </Button>
+            </div>
           </div>
         )}
       </Modal>
+
+      <Modal isOpen={showAddModal} onClose={() => { setShowAddModal(false); setAddError('') }} title="Add Delivery Partner">
+        <form onSubmit={handleAddSubmit} className="space-y-4">
+          {addError && (
+            <div className="text-sm p-3 rounded-lg bg-red-50 text-red-600">{addError}</div>
+          )}
+          <div>
+            <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Email *</label>
+            <input
+              type="email" required
+              value={addForm.email}
+              onChange={e => setAddForm({ ...addForm, email: e.target.value })}
+              className="w-full rounded-xl border border-beige-300 px-4 py-3 text-sm bg-white/90 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Full Name *</label>
+            <input
+              type="text" required
+              value={addForm.full_name}
+              onChange={e => setAddForm({ ...addForm, full_name: e.target.value })}
+              className="w-full rounded-xl border border-beige-300 px-4 py-3 text-sm bg-white/90 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Phone</label>
+            <input
+              type="text"
+              value={addForm.phone}
+              onChange={e => setAddForm({ ...addForm, phone: e.target.value })}
+              className="w-full rounded-xl border border-beige-300 px-4 py-3 text-sm bg-white/90 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Password *</label>
+            <input
+              type="password" required minLength={8}
+              value={addForm.password}
+              onChange={e => setAddForm({ ...addForm, password: e.target.value })}
+              className="w-full rounded-xl border border-beige-300 px-4 py-3 text-sm bg-white/90 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Confirm Password *</label>
+            <input
+              type="password" required minLength={8}
+              value={addForm.confirmPassword}
+              onChange={e => setAddForm({ ...addForm, confirmPassword: e.target.value })}
+              className="w-full rounded-xl border border-beige-300 px-4 py-3 text-sm bg-white/90 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            />
+          </div>
+          <Button type="submit" disabled={addSaving} className="w-full">
+            {addSaving ? 'Creating...' : 'Create Delivery Partner'}
+          </Button>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        isOpen={!!confirmDelete}
+        title="Delete User"
+        message={`Are you sure you want to deactivate "${confirmDelete ? getUserName(confirmDelete) : ''}"? This will prevent them from logging in.`}
+        onConfirm={confirmDeleteUser}
+        onCancel={() => setConfirmDelete(null)}
+        loading={saving}
+      />
+    </div>
+  )
+}
+
+function StatCard({ label, value, color }) {
+  return (
+    <div className="rounded-2xl border border-eco-900/8 bg-white/70 backdrop-blur-md p-5 shadow-[0_4px_20px_rgba(26,61,31,0.05)]">
+      <p className="text-xs uppercase tracking-[0.2em] text-gray-500">{label}</p>
+      <p className={`mt-2 text-3xl font-bold ${color}`}>{value}</p>
     </div>
   )
 }

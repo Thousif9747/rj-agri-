@@ -4,6 +4,7 @@ import { CartProvider } from './context/CartContext'
 import { ToastProvider } from './context/ToastContext'
 import MainLayout from './components/layout/MainLayout'
 import AdminLayout from './components/layout/AdminLayout'
+import DeliveryLayout from './components/layout/DeliveryLayout'
 import Spinner from './components/ui/Spinner'
 import Login from './pages/Login'
 import Home from './pages/customer/Home'
@@ -25,7 +26,9 @@ import InventoryManagement from './pages/admin/InventoryManagement'
 import UsersManagement from './pages/admin/UsersManagement'
 import OffersManagement from './pages/admin/OffersManagement'
 import PaymentSettings from './pages/admin/PaymentSettings'
-import ReturnManagement from './pages/admin/ReturnManagement'
+import DeliveryDashboard from './pages/delivery/DeliveryDashboard'
+import DeliveryOrderDetail from './pages/delivery/DeliveryOrderDetail'
+import DeliveryHistory from './pages/delivery/DeliveryHistory'
 
 function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth()
@@ -58,8 +61,12 @@ function AppRoutes() {
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="users" element={<UsersManagement />} />
         <Route path="offers" element={<OffersManagement />} />
-        <Route path="returns" element={<ReturnManagement />} />
         <Route path="payment-settings" element={<PaymentSettings />} />
+      </Route>
+      <Route path="/delivery" element={<ProtectedRoute><DeliveryLayout /></ProtectedRoute>}>
+        <Route index element={<DeliveryDashboard />} />
+        <Route path="orders/:id" element={<DeliveryOrderDetail />} />
+        <Route path="history" element={<DeliveryHistory />} />
       </Route>
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />

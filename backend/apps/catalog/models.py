@@ -1,5 +1,7 @@
 import uuid
+from django.conf import settings
 from django.db import models
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 
 class Category(models.Model):
@@ -52,6 +54,7 @@ class ProductImage(models.Model):
     image = models.ImageField(upload_to='products/gallery/')
     sort_order = models.PositiveIntegerField(default=0)
     is_homepage_banner = models.BooleanField(default=False)
+    object_position = models.CharField(max_length=20, default='50% 50%')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -62,6 +65,25 @@ class ProductImage(models.Model):
         return f'{self.product.name} image #{self.sort_order + 1}'
 
 
+class ProductReview(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='product_reviews')
+    rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    title = models.CharField(max_length=255, blank=True)
+    content = models.TextField()
+    is_approved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'catalog_product_review'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.product.name} review by {self.user.email}'
+
+
 class AdBanner(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(max_length=255, blank=True)
@@ -69,6 +91,7 @@ class AdBanner(models.Model):
     link_url = models.URLField(blank=True)
     display_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    object_position = models.CharField(max_length=20, default='50% 50%')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

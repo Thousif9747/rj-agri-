@@ -47,6 +47,7 @@ def get_homepage_banner_images(product, request=None):
             'image_url': build_absolute_file_url(request, image.image),
             'sort_order': image.sort_order,
             'is_homepage_banner': image.is_homepage_banner,
+            'object_position': image.object_position,
         }
         for image in images
         if image.image

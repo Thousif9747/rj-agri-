@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { get, post, patch, del, extractList } from '../../api/client'
+import Cropper from 'react-easy-crop'
+import { get, post, patch, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -8,6 +9,7 @@ import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import Modal from '../../components/ui/Modal'
 import { formatPrice } from '../../utils/formatters'
+import 'react-easy-crop/react-easy-crop.css'
 
 function slugify(value) {
   return value
@@ -22,20 +24,11 @@ export default function ProductsManagement() {
   const navigate = useNavigate()
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
-  const [adBanners, setAdBanners] = useState([])
   const [loading, setLoading] = useState(true)
-  const [adSaving, setAdSaving] = useState(false)
-  const [adPreview, setAdPreview] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
-  const [adForm, setAdForm] = useState({
-    title: '',
-    display_order: 0,
-    is_active: true,
-    image: null,
-    preview: '',
-  })
+  const [imageCrops, setImageCrops] = useState({}) // key -> { crop: {x,y}, zoom }
   const [form, setForm] = useState({
     name: '',
     slug: '',
@@ -51,54 +44,21 @@ export default function ProductsManagement() {
   })
 
   useEffect(() => {
-    Promise.all([get('/catalog/products/', { all: 1 }), get('/catalog/categories/'), get('/catalog/ad-banners/', { all: 1 })])
-      .then(([productsRes, categoriesRes, adRes]) => {
+    Promise.all([get('/catalog/products/', { all: 1 }), get('/catalog/categories/')])
+      .then(([productsRes, categoriesRes]) => {
         if (productsRes.ok) setProducts(extractList(productsRes.data))
         if (categoriesRes.ok) setCategories(extractList(categoriesRes.data))
-        if (adRes.ok) setAdBanners(extractList(adRes.data))
       })
       .finally(() => setLoading(false))
   }, [])
 
   function openCreate() {
-    setEditing(null)
-    setForm({
-      name: '',
-      slug: '',
-      description: '',
-      base_price: '',
-      category: '',
-      unit_label: '',
-      existingImages: [],
-      newImages: [],
-      is_active: true,
-      is_available: true,
-      is_featured: false,
-    })
-    setModalOpen(true)
+    // Navigate to dedicated product creation page
+    navigate('/admin/products/new')
   }
 
   function openEdit(product) {
-    setEditing(product)
-    setForm({
-      name: product.name,
-      slug: product.slug,
-      description: product.description || '',
-      base_price: product.base_price,
-      category: typeof product.category === 'object' ? product.category?.id || '' : product.category || '',
-      unit_label: product.unit_label || '',
-      existingImages: (product.images || []).map(img => ({
-        id: img.id,
-        image_url: img.image_url,
-        is_homepage_banner: !!img.is_homepage_banner,
-        sort_order: img.sort_order ?? 0,
-      })),
-      newImages: [],
-      is_active: product.is_active ?? false,
-      is_available: product.is_available ?? false,
-      is_featured: product.is_featured ?? false,
-    })
-    setModalOpen(true)
+    navigate(`/admin/products/${product.slug}/edit`)
   }
 
   function toggleExistingImageBanner(imageId, checked) {
@@ -119,35 +79,48 @@ export default function ProductsManagement() {
     }))
   }
 
-  async function handleAdSave(e) {
-    e.preventDefault()
-    if (!adForm.image) return
-    setAdSaving(true)
-    const fd = new FormData()
-    fd.append('title', adForm.title)
-    fd.append('display_order', String(adForm.display_order || 0))
-    fd.append('is_active', adForm.is_active ? 'true' : 'false')
-    fd.append('image', adForm.image)
-    const res = await post('/catalog/ad-banners/', fd)
-    if (res.ok) {
-      setAdForm({
-        title: '',
-        display_order: 0,
-        is_active: true,
-        image: null,
-        preview: '',
-      })
-      const refreshed = await get('/catalog/ad-banners/', { all: 1 })
-      if (refreshed.ok) setAdBanners(extractList(refreshed.data))
-    }
-    setAdSaving(false)
+  /* ── react-easy-crop handlers for banner images ── */
+  const onBannerCropComplete = useCallback((key) => (croppedArea) => {
+    const cx = Math.round(croppedArea.x + croppedArea.width / 2)
+    const cy = Math.round(croppedArea.y + croppedArea.height / 2)
+    const objPos = `${Math.max(0, Math.min(100, cx))}% ${Math.max(0, Math.min(100, cy))}%`
+    // Store object_position on the image state
+    setForm(prev => {
+      // Determine if it's existing or new
+      if (key.startsWith('existing-')) {
+        const id = key.replace('existing-', '')
+        return {
+          ...prev,
+          existingImages: prev.existingImages.map(img =>
+            img.id === id ? { ...img, object_position: objPos } : img
+          ),
+        }
+      }
+      if (key.startsWith('new-')) {
+        const idx = parseInt(key.replace('new-', ''), 10)
+        return {
+          ...prev,
+          newImages: prev.newImages.map((img, i) =>
+            i === idx ? { ...img, object_position: objPos } : img
+          ),
+        }
+      }
+      return prev
+    })
+  }, [])
+
+  function handleCropChange(key, newCrop) {
+    setImageCrops(prev => ({
+      ...prev,
+      [key]: { ...(prev[key] || { zoom: 1 }), crop: newCrop },
+    }))
   }
 
-  async function handleDeleteAd(id) {
-    const res = await del(`/catalog/ad-banners/${id}/`)
-    if (res.ok) {
-      setAdBanners(prev => prev.filter(item => item.id !== id))
-    }
+  function handleZoomChange(key, newZoom) {
+    setImageCrops(prev => ({
+      ...prev,
+      [key]: { ...(prev[key] || { crop: { x: 0, y: 0 } }), zoom: newZoom },
+    }))
   }
 
   async function handleSave(e) {
@@ -165,9 +138,10 @@ export default function ProductsManagement() {
     payload.append('is_featured', form.is_featured ? 'true' : 'false')
     payload.append('existing_image_state', JSON.stringify(form.existingImages))
     payload.append('new_image_banners', JSON.stringify(form.newImages.map(img => !!img.is_homepage_banner)))
+    payload.append('new_image_positions', JSON.stringify(form.newImages.map(img => img.object_position || '50% 50%')))
     if (form.newImages.length > 0) {
-      form.newImages.forEach((file, index) => {
-        payload.append('images', file)
+      form.newImages.forEach((item, index) => {
+        payload.append('images', item.file)
       })
     }
     let res
@@ -217,124 +191,6 @@ export default function ProductsManagement() {
           <p className="mt-2 text-3xl font-bold text-eco-900">Live</p>
         </Card>
       </div>
-
-      <section className="rounded-[2rem] border border-beige-200 bg-white/90 p-5 lg:p-6 shadow-card space-y-5">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Homepage ads</p>
-            <h2 className="font-display text-3xl text-eco-900">Standalone advertisement banners</h2>
-            <p className="mt-2 text-sm text-gray-600 max-w-2xl">
-              Upload external ad creatives here. These banners do not need to belong to a product and will show in the homepage carousel dynamically.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-primary-50 px-4 py-3 border border-primary-200">
-            <p className="text-xs uppercase tracking-[0.2em] text-primary-700">Active ads</p>
-            <p className="mt-1 text-2xl font-bold text-eco-900">{adBanners.length}</p>
-          </div>
-        </div>
-
-        <form onSubmit={handleAdSave} className="grid gap-4 lg:grid-cols-[1fr_0.7fr_auto] items-end">
-          <Input
-            label="Ad Title"
-            name="ad_title"
-            value={adForm.title}
-            onChange={e => setAdForm(prev => ({ ...prev, title: e.target.value }))}
-            placeholder="Summer sale, new launch, etc."
-          />
-          <Input
-            label="Display Order"
-            name="ad_display_order"
-            type="number"
-            value={adForm.display_order}
-            onChange={e => setAdForm(prev => ({ ...prev, display_order: e.target.value }))}
-          />
-          <Button type="submit" disabled={adSaving || !adForm.image} className="h-[48px]">
-            {adSaving ? 'Saving...' : 'Add Ad'}
-          </Button>
-
-          <div className="lg:col-span-3 grid gap-4 lg:grid-cols-[1fr_1.1fr]">
-            <Input
-              label="Banner Image"
-              name="ad_image"
-              type="file"
-              accept="image/*"
-              onChange={e => {
-                const file = e.target.files?.[0] || null
-                setAdForm(prev => ({
-                  ...prev,
-                  image: file,
-                  preview: file ? URL.createObjectURL(file) : '',
-                }))
-              }}
-            />
-            <label className="flex items-center gap-3 rounded-2xl border border-beige-200 bg-beige-50 px-4 py-3">
-              <input
-                type="checkbox"
-                checked={adForm.is_active}
-                onChange={e => setAdForm(prev => ({ ...prev, is_active: e.target.checked }))}
-                className="h-4 w-4 rounded border-gray-300 text-primary-600 accent-primary-500"
-              />
-              <div>
-                <p className="text-sm font-medium text-eco-900">Active</p>
-                <p className="text-xs text-gray-500">Show this banner on the homepage</p>
-              </div>
-            </label>
-          </div>
-
-        </form>
-
-        {adBanners.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {adBanners.map(ad => (
-              <div key={ad.id} className="rounded-2xl border border-beige-200 bg-white p-4 space-y-4 shadow-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-eco-900">{ad.title || 'Untitled banner'}</p>
-                    <p className="mt-1 text-xs text-gray-500">Display order {ad.display_order ?? 0}</p>
-                  </div>
-                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${ad.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>
-                    {ad.is_active ? 'Active' : 'Inactive'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setAdPreview(ad)}>
-                    View
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => handleDeleteAd(ad.id)}>
-                    Delete
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-gray-500">No standalone advertisement banners yet.</p>
-        )}
-      </section>
-
-      <Modal
-        isOpen={!!adPreview}
-        onClose={() => setAdPreview(null)}
-        title={adPreview?.title || 'Advertisement preview'}
-      >
-        {adPreview && (
-          <div className="space-y-4">
-            <div className="overflow-hidden rounded-2xl border border-beige-200 bg-beige-50">
-              <img
-                src={adPreview.image_url}
-                alt={adPreview.title || 'Advertisement'}
-                className="h-auto w-full object-cover"
-              />
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${adPreview.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>
-                {adPreview.is_active ? 'Active' : 'Inactive'}
-              </span>
-              <p className="text-xs text-gray-500">Display order {adPreview.display_order ?? 0}</p>
-            </div>
-          </div>
-        )}
-      </Modal>
 
       {products.length > 0 ? (
         <Card className="overflow-hidden bg-white/90 border-beige-200 shadow-card">
@@ -397,163 +253,7 @@ export default function ProductsManagement() {
         </EmptyState>
       )}
 
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Product' : 'Add Product'}>
-        <form onSubmit={handleSave} className="space-y-4">
-          <section className="rounded-2xl border border-beige-200 bg-white p-4 space-y-4">
-            <div>
-              <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Product Details</p>
-              <h3 className="mt-1 text-base font-semibold text-eco-900">Basic information</h3>
-            </div>
-            <Input label="Name" name="name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
-            <Input label="Slug" name="slug" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} required />
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-              <textarea
-                name="description"
-                rows={3}
-                value={form.description}
-                onChange={e => setForm({ ...form, description: e.target.value })}
-                className="w-full px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-              />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input label="Base Price" name="base_price" type="number" step="0.01" value={form.base_price} onChange={e => setForm({ ...form, base_price: e.target.value })} required />
-              <Input label="Unit Label" name="unit_label" value={form.unit_label} onChange={e => setForm({ ...form, unit_label: e.target.value })} placeholder="kg, pack, piece, etc." />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <label htmlFor="category" className="block text-sm font-medium text-eco-800">Category</label>
-                <Button type="button" variant="outline" size="sm" onClick={() => navigate('/admin/categories')}>
-                  Add Category
-                </Button>
-              </div>
-              <select
-                id="category"
-                name="category"
-                value={form.category}
-                onChange={e => setForm({ ...form, category: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-beige-300 bg-white/90 text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                required
-              >
-                <option value="">Select category</option>
-                {categories.map(category => (
-                  <option key={category.id} value={category.id}>
-                    {category.name} ({category.slug})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-beige-200 bg-white p-4 space-y-4">
-            <div>
-              <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Media</p>
-              <h3 className="mt-1 text-base font-semibold text-eco-900">Product gallery</h3>
-            </div>
-            <div className="space-y-3">
-              <Input
-                label="Upload Images"
-                name="images"
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={e => {
-                  const files = Array.from(e.target.files || [])
-                  setForm(prev => ({
-                    ...prev,
-                    newImages: [
-                      ...prev.newImages,
-                      ...files.map(file => ({
-                        file,
-                        preview: URL.createObjectURL(file),
-                        is_homepage_banner: false,
-                      })),
-                    ],
-                  }))
-                }}
-              />
-              <p className="text-xs text-gray-500">Upload one or more images. Existing images stay in the gallery, and you can choose which ones appear in the homepage banner.</p>
-
-              {form.existingImages.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-eco-700">Current gallery</p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-xl border border-beige-200 bg-beige-50 p-3">
-                    {form.existingImages.map((image, index) => (
-                      <div key={image.id} className="relative overflow-hidden rounded-lg border border-white shadow-sm bg-white">
-                        <img src={image.image_url} alt={`Product image ${index + 1}`} className="h-32 w-full object-cover" />
-                        <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-eco-700 shadow">
-                          {index + 1}
-                        </span>
-                        <label className="absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-full bg-white/92 px-3 py-2 text-[11px] font-semibold text-eco-800 shadow-sm">
-                          <input
-                            type="checkbox"
-                            checked={image.is_homepage_banner}
-                            onChange={e => toggleExistingImageBanner(image.id, e.target.checked)}
-                            className="h-4 w-4 rounded border-gray-300 text-primary-600 accent-primary-500"
-                          />
-                          Homepage ad
-                        </label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {form.newImages.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-eco-700">New uploads</p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-xl border border-beige-200 bg-beige-50 p-3">
-                    {form.newImages.map((image, index) => (
-                      <div key={`${image.preview}-${index}`} className="relative overflow-hidden rounded-lg border border-white shadow-sm bg-white">
-                        <img src={image.preview} alt={`New product image ${index + 1}`} className="h-32 w-full object-cover" />
-                        <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-eco-700 shadow">
-                          {index + 1}
-                        </span>
-                        <label className="absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-full bg-white/92 px-3 py-2 text-[11px] font-semibold text-eco-800 shadow-sm">
-                          <input
-                            type="checkbox"
-                            checked={image.is_homepage_banner}
-                            onChange={e => toggleNewImageBanner(index, e.target.checked)}
-                            className="h-4 w-4 rounded border-gray-300 text-primary-600 accent-primary-500"
-                          />
-                          Homepage ad
-                        </label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-beige-200 bg-white p-4 space-y-3">
-            <div>
-              <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Status</p>
-              <h3 className="mt-1 text-base font-semibold text-eco-900">Product visibility & availability</h3>
-            </div>
-            {[
-              { key: 'is_active', label: 'Active', desc: 'Show in product listings' },
-              { key: 'is_available', label: 'Available', desc: 'Can be purchased' },
-              { key: 'is_featured', label: 'Featured', desc: 'Highlight on homepage' },
-            ].map(({ key, label, desc }) => (
-              <label key={key} className="flex items-center gap-3 px-1 py-1.5">
-                <input
-                  type="checkbox"
-                  checked={form[key]}
-                  onChange={e => setForm({ ...form, [key]: e.target.checked })}
-                  className="h-4 w-4 rounded border-gray-300 text-primary-600 accent-primary-500"
-                />
-                <div>
-                  <span className="text-sm font-medium text-eco-800">{label}</span>
-                  <p className="text-xs text-gray-400">{desc}</p>
-                </div>
-              </label>
-            ))}
-          </section>
-
-          <Button type="submit" className="w-full" disabled={saving}>{saving ? 'Saving...' : editing ? 'Update Product' : 'Create Product'}</Button>
-        </form>
-      </Modal>
+      {/* Product create/edit moved to dedicated pages */}
     </div>
   )
 }

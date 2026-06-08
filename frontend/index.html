@@ -7,12 +7,28 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/icons/icon-192x192.svg" />
-    <link rel="apple-touch-icon" href="/icons/icon-192x192.svg" />
+    <!-- Site favicon; replace /icons/logo-192x192.png with your logo file in public/icons/ -->
+    <!-- Try backend media logo first (URL-encoded spaces) with cache busting -->
+    <link rel="icon" type="image/png" href="/media/logoimage/actual%20logo%20image.png?v=2" />
+    <link rel="icon" type="image/png" href="/icons/logo-192x192.png?v=2" />
+    <!-- Fallback to local PNG icons -->
+    <link rel="icon" href="/icons/logo-192x192.png?v=2" />
+    <link rel="apple-touch-icon" href="/icons/logo-512x512.png" />
     <title>GNS - Shop Smarter, Live Better</title>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <!-- Dev helper: unregister service workers and clear caches on localhost to force favicon update -->
+    <script>
+      if (location.hostname === 'localhost' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(regs => {
+          regs.forEach(reg => reg.unregister().then(() => console.log('ServiceWorker unregistered:', reg.scope)));
+        });
+        if (window.caches) {
+          caches.keys().then(keys => keys.forEach(k => caches.delete(k).then(() => console.log('Cache deleted:', k))));
+        }
+      }
+    </script>
   </body>
 </html>

@@ -36,6 +36,7 @@ export default function Home() {
               category_name: product.category_name,
               offer_info: product.offer_info,
               base_price: product.base_price,
+              object_position: image.object_position || product.object_position || '50% 50%',
             }))
           )
         : []
@@ -51,6 +52,7 @@ export default function Home() {
             base_price: null,
             link_url: ad.link_url || '',
             title: ad.title || '',
+            object_position: ad.object_position || '50% 50%',
           }))
         : []
       setBannerSlides([...adSlides, ...productSlides])
@@ -74,10 +76,9 @@ export default function Home() {
         category_name: product.category_name,
         offer_info: product.offer_info,
         base_price: product.base_price,
+        object_position: product.object_position || '50% 50%',
       }))
   const categoryPreview = categories.slice(0, 4)
-  const moreCategories = categories.slice(0, 6)
-  const heroProducts = featured.slice(0, 2)
 
   return (
     <div className="bg-[#f4faf4]">
@@ -92,7 +93,7 @@ export default function Home() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
-              className="flex h-full flex-col justify-between rounded-[2.25rem] border border-white/70 bg-white/82 p-6 lg:p-8 shadow-[0_20px_70px_rgba(26,61,31,0.10)] backdrop-blur-xl"
+              className="flex flex-col justify-between rounded-[2.25rem] border border-white/70 bg-white/82 p-6 lg:p-8 shadow-[0_20px_70px_rgba(26,61,31,0.10)] backdrop-blur-xl h-[420px] lg:h-[520px] overflow-hidden"
             >
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-primary-700">
@@ -138,107 +139,50 @@ export default function Home() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
-              className="flex h-full flex-col gap-3"
+              className="flex flex-col gap-3 h-[420px] lg:h-[520px]"
             >
-              <div className="rounded-[2rem] border border-white/70 bg-white/72 px-5 py-3.5 shadow-[0_18px_55px_rgba(26,61,31,0.08)] backdrop-blur-xl">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm text-eco-500">Homepage banners</p>
-                    <h2 className="mt-1 font-display text-2xl text-eco-900">Auto scrolling ads</h2>
-                  </div>
-                  <div className="rounded-2xl bg-primary-100 px-4 py-2 text-right ring-1 ring-primary-200">
-                    <p className="text-[11px] uppercase tracking-[0.18em] text-primary-700">Live</p>
-                    <p className="text-sm font-semibold text-eco-900">{heroProducts.length} slides</p>
-                  </div>
-                </div>
-              </div>
-
               {heroProducts.length > 0 ? (
                 <AutoCarousel
                   slides={heroProducts}
                   interval={4200}
-                  className="rounded-[2.25rem] border border-white/70 bg-white/72 p-3 shadow-[0_20px_70px_rgba(26,61,31,0.10)] backdrop-blur-xl"
-                  viewportClassName="rounded-[1.85rem]"
+                  className="rounded-[2.25rem] border border-white/70 bg-white/72 shadow-[0_20px_70px_rgba(26,61,31,0.10)] backdrop-blur-xl h-full"
+                  /* make the carousel fill the column height */
+                  viewportClassName="rounded-[1.85rem] h-full"
                   slideClassName="h-full"
                   showControls
                   showDots
-                  renderSlide={(product) => (
-                    product.kind === 'ad' && product.link_url ? (
-                      <a href={product.link_url} target="_blank" rel="noreferrer" className="block h-full">
-                        <div className="grid h-full gap-3 rounded-[1.6rem] bg-gradient-to-br from-[#edf9ed] via-[#cfead0] to-[#8fc08f] p-3 lg:grid-cols-[1.12fr_0.88fr]">
-                          <div className="flex h-full flex-col justify-between rounded-[1.4rem] bg-white/82 p-3.5 text-eco-900">
-                            <div>
-                              <Badge variant="eco" className="mb-2.5">Advertisement</Badge>
-                              <h3 className="font-display text-2xl lg:text-[2.15rem] leading-tight">{product.product_name}</h3>
-                              {product.category_name && (
-                                <p className="mt-2.5 text-sm font-medium text-eco-700">{product.category_name}</p>
-                              )}
-                            </div>
-                            <div className="mt-4">
-                              <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-eco-800">External link</span>
-                            </div>
-                          </div>
-
-                          <div className="relative min-h-[250px] overflow-hidden rounded-[1.4rem] bg-[#eef8ee]">
-                            <img
-                              src={product.image_url || `https://placehold.co/900x900/d4ebd4/1a3d1f?text=${product.product_name?.charAt(0) || 'A'}`}
-                              alt={product.product_name}
-                              className="h-full w-full object-cover"
-                            />
-                            <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-white/92 p-3 shadow-lg ring-1 ring-black/5">
-                              <p className="text-[11px] uppercase tracking-[0.18em] text-primary-700">Advertisement</p>
-                              <p className="mt-1 text-sm font-semibold text-eco-900 line-clamp-1">{product.product_name}</p>
-                            </div>
-                          </div>
-                        </div>
-                      </a>
-                    ) : (
-                      <Link to={`/products/${product.product_slug}`} className="block h-full">
-                      <div className="grid h-full gap-3 rounded-[1.6rem] bg-gradient-to-br from-[#edf9ed] via-[#cfead0] to-[#8fc08f] p-3 lg:grid-cols-[1.12fr_0.88fr]">
-                        <div className="flex h-full flex-col justify-between rounded-[1.4rem] bg-white/82 p-3.5 text-eco-900">
-                          <div>
-                            <Badge variant="eco" className="mb-2.5">Featured</Badge>
-                            <h3 className="font-display text-2xl lg:text-[2.15rem] leading-tight">{product.product_name}</h3>
-                            {product.category_name && (
-                              <p className="mt-2.5 text-sm font-medium text-eco-700">{product.category_name}</p>
-                            )}
-                          </div>
-
-                          <div className="mt-4 flex flex-wrap items-end gap-3">
-                            {product.offer_info ? (
-                              <>
-                                <p className="text-2xl lg:text-[2rem] font-bold text-eco-900">{formatPrice(product.offer_info.discounted_price)}</p>
-                                <p className="text-sm text-eco-700 line-through">{formatPrice(product.base_price)}</p>
-                              </>
-                            ) : (
-                              <p className="text-2xl lg:text-[2rem] font-bold text-eco-900">
-                                {product.base_price ? formatPrice(product.base_price) : 'New arrival'}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="mt-4">
-                            <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-eco-800">Tap to view</span>
-                          </div>
-                        </div>
-
-                        <div className="relative min-h-[250px] overflow-hidden rounded-[1.4rem] bg-[#eef8ee]">
-                          <img
-                            src={product.image_url || `https://placehold.co/900x900/d4ebd4/1a3d1f?text=${product.product_name?.charAt(0) || 'G'}`}
-                            alt={product.product_name}
-                            className="h-full w-full object-cover"
-                          />
-                          <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-white/92 p-3 shadow-lg ring-1 ring-black/5">
-                            <p className="text-[11px] uppercase tracking-[0.18em] text-primary-700">
-                              {product.kind === 'ad' ? 'Advertisement' : 'Now showing'}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold text-eco-900 line-clamp-1">{product.product_name}</p>
-                          </div>
-                        </div>
-                      </div>
-                    </Link>
+                  renderSlide={(product) => {
+                    const img = (
+                      <img
+                        src={product.image_url || `https://placehold.co/1200x800/d4ebd4/1a3d1f?text=${product.product_name?.charAt(0) || 'A'}`}
+                        alt={product.product_name}
+                        className="h-full w-full object-cover"
+                        style={product.object_position ? { objectPosition: product.object_position } : {}}
+                      />
                     )
-                  )}
+                    // Ad with link → external link
+                    if (product.kind === 'ad' && product.link_url) {
+                      return (
+                        <a href={product.link_url} target="_blank" rel="noreferrer" className="block h-full w-full overflow-hidden rounded-[1.85rem] bg-[#eef8ee]">
+                          {img}
+                        </a>
+                      )
+                    }
+                    // Ad without link or product banner → link to product or just image
+                    if (product.product_slug) {
+                      return (
+                        <Link to={`/products/${product.product_slug}`} className="block h-full w-full overflow-hidden rounded-[1.85rem] bg-[#eef8ee]">
+                          {img}
+                        </Link>
+                      )
+                    }
+                    // Fallback — just the image
+                    return (
+                      <div className="block h-full w-full overflow-hidden rounded-[1.85rem] bg-[#eef8ee]">
+                        {img}
+                      </div>
+                    )
+                  }}
                 />
               ) : (
                 <div className="rounded-[2.25rem] border border-white/70 bg-white/72 p-6 shadow-[0_20px_70px_rgba(26,61,31,0.10)] backdrop-blur-xl">
@@ -365,7 +309,7 @@ export default function Home() {
         )}
       </section>
 
-      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 pb-16 lg:pb-20">
+      <section id="contact" className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 pb-16 lg:pb-20">
         <div className="text-center mb-10">
           <p className="text-xs uppercase tracking-[0.28em] text-primary-600 mb-2">Find us</p>
           <h2 className="font-display text-4xl md:text-5xl text-eco-800">Our Location</h2>
@@ -416,7 +360,13 @@ export default function Home() {
                   <svg className="w-4 h-4 flex-shrink-0 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                   </svg>
-                  <span>+91 XXXXXXXXXX</span>
+                  <span>+91 9738085880</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <svg className="w-4 h-4 flex-shrink-0 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                  <span>gnspaperproducts50@gmail.com</span>
                 </div>
               </div>
             </div>

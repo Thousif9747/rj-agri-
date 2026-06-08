@@ -25,6 +25,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     ROLE_CHOICES = [
         ('ADM', 'Admin'),
         ('CUS', 'Customer'),
+        ('DLV', 'Delivery Person'),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

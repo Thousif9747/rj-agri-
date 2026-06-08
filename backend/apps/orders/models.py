@@ -42,6 +42,10 @@ class Order(models.Model):
     def __str__(self):
         return self.order_number
 
+    @property
+    def current_delivery_assignment(self):
+        return self.delivery_assignments.filter(completed_at__isnull=True).first()
+
 
 class OrderItem(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -72,3 +76,22 @@ class OrderStatusHistory(models.Model):
     class Meta:
         db_table = 'orders_orderstatushistory'
         ordering = ['created_at']
+
+
+class DeliveryAssignment(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='delivery_assignments')
+    assigned_to = models.ForeignKey('accounts.User', on_delete=models.SET_NULL, null=True, related_name='delivery_assignments')
+    assigned_by = models.ForeignKey('accounts.User', on_delete=models.SET_NULL, null=True, related_name='+')
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'orders_deliveryassignment'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        name = self.assigned_to.email if self.assigned_to else 'None'
+        return f'{self.order.order_number} → {name}'

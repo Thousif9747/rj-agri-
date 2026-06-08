@@ -21,9 +21,14 @@ export default function Login() {
   const [regStep, setRegStep] = useState('form')  // 'form' | 'otp'
   const [otp, setOtp] = useState('')
 
+  function getHomeRoute(userRole) {
+    if (userRole === 'ADM') return '/admin'
+    if (userRole === 'DLV') return '/delivery'
+    return '/'
+  }
+
   if (user) {
-    if (user.role === 'ADM') navigate('/admin', { replace: true })
-    else navigate('/', { replace: true })
+    navigate(getHomeRoute(user.role), { replace: true })
   }
 
   function handleLogin(e) {
@@ -32,7 +37,7 @@ export default function Login() {
     if (!loginForm.email || !loginForm.password) { setError('All fields are required'); return }
     setLoading(true)
     login(loginForm.email, loginForm.password)
-      .then(d => { navigate(d.user?.role === 'ADM' ? '/admin' : '/', { replace: true }) })
+      .then(d => { navigate(getHomeRoute(d.user?.role), { replace: true }) })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))
   }

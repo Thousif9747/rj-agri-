@@ -6,8 +6,8 @@ from rest_framework.views import APIView
 from .models import User, UserProfile, DeviceToken
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer,
-    ProfileSerializer, AdminUserSerializer, AddressSerializer,
-    DeviceTokenSerializer, FcmTokenRemoveSerializer,
+    ProfileSerializer, AdminUserSerializer, CreateUserSerializer,
+    AddressSerializer, DeviceTokenSerializer, FcmTokenRemoveSerializer,
     SendOtpSerializer, VerifyOtpSerializer, SetPasswordSerializer,
 )
 
@@ -69,6 +69,8 @@ class UserViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
         if self.action == 'profile':
             return ProfileSerializer
+        if self.action == 'create':
+            return CreateUserSerializer
         if self.request.user.role == 'ADM':
             return AdminUserSerializer
         return UserSerializer
@@ -84,6 +86,14 @@ class UserViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(email__iexact=email)
             return qs
         return User.objects.filter(id=self.request.user.id)
+
+    def create(self, request, *args, **kwargs):
+        if request.user.role != 'ADM':
+            return Response({'detail': 'Only admins can create users.'}, status=status.HTTP_403_FORBIDDEN)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(AdminUserSerializer(user, context={'request': request}).data, status=status.HTTP_201_CREATED)
 
     def get_profile_or_create(self, user):
         profile, _ = UserProfile.objects.get_or_create(user=user)
@@ -223,10 +233,21 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response({'status': 'token removed'}, status=status.HTTP_200_OK)
 
     def destroy(self, request, *args, **kwargs):
+        if request.user.role != 'ADM':
+            return Response({'detail': 'Only admins can delete users.'}, status=status.HTTP_403_FORBIDDEN)
         user = self.get_object()
         user.is_active = False
         user.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=['post'])
+    def toggle_active(self, request, pk=None):
+        if request.user.role != 'ADM':
+            return Response({'detail': 'Only admins can toggle user status.'}, status=status.HTTP_403_FORBIDDEN)
+        user = self.get_object()
+        user.is_active = not user.is_active
+        user.save(update_fields=['is_active'])
+        return Response({'is_active': user.is_active})
 
 
 from .utils import create_and_send_otp

@@ -4,6 +4,7 @@ export default function AutoCarousel({
   slides = [],
   renderSlide,
   interval = 4500,
+  autoPlay = true,
   className = '',
   viewportClassName = '',
   slideClassName = '',
@@ -19,12 +20,12 @@ export default function AutoCarousel({
   }, [activeIndex, slides.length])
 
   useEffect(() => {
-    if (slides.length <= 1) return undefined
+    if (!autoPlay || slides.length <= 1) return undefined
     const timer = setInterval(() => {
       setActiveIndex(prev => (prev + 1) % slides.length)
     }, interval)
     return () => clearInterval(timer)
-  }, [slides.length, interval])
+  }, [autoPlay, slides.length, interval])
 
   if (!slides.length) {
     return null

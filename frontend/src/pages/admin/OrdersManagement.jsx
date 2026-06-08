@@ -26,6 +26,26 @@ export default function OrdersManagement() {
   const [statusFilter, setStatusFilter] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [deliveryPersons, setDeliveryPersons] = useState([])
+  const [assigning, setAssigning] = useState(false)
+
+  useEffect(() => {
+    if (manageOrder) {
+      get('/orders/delivery_persons/').then(res => {
+        if (res.ok) setDeliveryPersons(extractList(res.data))
+      })
+    }
+  }, [manageOrder])
+
+  async function assignDelivery(orderId, personId) {
+    setAssigning(true)
+    const res = await post(`/orders/${orderId}/assign_delivery/`, { delivery_person_id: personId })
+    if (res.ok) {
+      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, ...res.data } : o))
+      setManageOrder(prev => prev?.id === orderId ? res.data : prev)
+    }
+    setAssigning(false)
+  }
 
   // Fetch orders
   useEffect(() => {
@@ -320,6 +340,56 @@ export default function OrdersManagement() {
               ) : (
                 <div className="p-3 bg-yellow-50 rounded-lg text-sm text-yellow-700">
                   ⏳ Status updates available after payment is approved.
+                </div>
+              )}
+            </Card>
+
+            {/* Delivery Assignment */}
+            <Card className="p-4">
+              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Delivery Assignment</h3>
+              {manageOrder.delivery_person_name ? (
+                <div className="space-y-2">
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="text-emerald-600 font-medium">{manageOrder.delivery_person_name}</span>
+                    </div>
+                    {manageOrder.delivery_person_phone && (
+                      <p className="text-xs text-gray-500 mt-0.5">{manageOrder.delivery_person_phone}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                      defaultValue=""
+                      onChange={e => {
+                        if (e.target.value) assignDelivery(manageOrder.id, e.target.value)
+                      }}
+                    >
+                      <option value="" disabled>Reassign...</option>
+                      {deliveryPersons.map(p => (
+                        <option key={p.id} value={p.id}>{p.profile?.full_name || p.email}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-xs text-gray-400">Not yet assigned</p>
+                  <div className="flex items-center gap-2">
+                    <select
+                      className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                      defaultValue=""
+                      disabled={assigning}
+                      onChange={e => {
+                        if (e.target.value) assignDelivery(manageOrder.id, e.target.value)
+                      }}
+                    >
+                      <option value="" disabled>Select delivery person...</option>
+                      {deliveryPersons.map(p => (
+                        <option key={p.id} value={p.id}>{p.profile?.full_name || p.email}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               )}
             </Card>

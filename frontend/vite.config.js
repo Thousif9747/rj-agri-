@@ -18,15 +18,15 @@ export default defineConfig({
         background_color: '#f8fafc',
         display: 'standalone',
         icons: [
-          { src: 'icons/icon-192x192.svg', sizes: '192x192', type: 'image/svg+xml' },
-          { src: 'icons/icon-512x512.svg', sizes: '512x512', type: 'image/svg+xml' },
+          { src: 'icons/logo-512x512.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/logo-512x512.png', sizes: '512x512', type: 'image/png' },
         ],
       },
     }),
   ],
   server: {
     host: '0.0.0.0',
-    port: 5174,
+    port: 5173,
     proxy: { '/api': 'http://backend:8000' },
   },
   build: { outDir: 'dist', sourcemap: false },
