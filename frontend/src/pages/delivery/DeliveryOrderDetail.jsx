@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { get, patch } from '../../api/client'
+import { get, patch, post } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
@@ -12,10 +12,28 @@ export default function DeliveryOrderDetail() {
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState(false)
+  const [payment, setPayment] = useState(null)
+  const [paymentLoading, setPaymentLoading] = useState(true)
+  const [collecting, setCollecting] = useState(false)
 
   useEffect(() => {
     loadOrder()
   }, [id])
+
+  useEffect(() => {
+    if (order?.id) {
+      get('/payments/')
+        .then(res => {
+          if (res.ok) {
+            const allPayments = res.data.results || res.data
+            const p = allPayments.find(pay => String(pay.order) === String(order.id))
+            if (p) setPayment(p)
+          }
+          setPaymentLoading(false)
+        })
+        .catch(() => setPaymentLoading(false))
+    }
+  }, [order?.id])
 
   async function loadOrder() {
     const res = await get(`/orders/${id}/`)
@@ -28,6 +46,21 @@ export default function DeliveryOrderDetail() {
     const res = await patch(`/orders/${id}/update_status/`, { status })
     if (res.ok) setOrder(res.data)
     setUpdating(false)
+  }
+
+  async function collectPayment() {
+    if (!payment || payment.chosen_method !== 'cod' || payment.current_status !== 'COD') return
+    setCollecting(true)
+    try {
+      const res = await post(`/payments/${payment.id}/mark_collected/`, { remarks: 'Payment collected on delivery' })
+      if (res.ok) {
+        setPayment(prev => ({ ...prev, current_status: 'COLLECTED' }))
+        loadOrder()
+      }
+    } catch {
+      // network error — just reset collecting state
+    }
+    setCollecting(false)
   }
 
   function openMaps() {
@@ -44,6 +77,8 @@ export default function DeliveryOrderDetail() {
     </Card>
   )
 
+  const isCODAwaitingCash = payment?.chosen_method === 'cod' && payment?.current_status === 'COD'
+
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
@@ -58,6 +93,18 @@ export default function DeliveryOrderDetail() {
           <Badge className={`text-sm px-3 py-1 ${getStatusColor(order.current_status)}`}>
             {order.current_status}
           </Badge>
+          {payment && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {payment.chosen_method === 'cod' && (
+                <Badge className="text-xs bg-amber-100 text-amber-800">COD</Badge>
+              )}
+              {(payment.current_status === 'COD' || payment.current_status === 'COLLECTED') && (
+                <Badge className={`text-xs ${getStatusColor(payment.current_status)}`}>
+                  {payment.current_status === 'COD' ? 'Awaiting Cash' : 'Cash Collected'}
+                </Badge>
+              )}
+            </div>
+          )}
         </Card>
         <Card className="p-5">
           <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold mb-3">Total</p>
@@ -91,13 +138,26 @@ export default function DeliveryOrderDetail() {
               </svg>
               Navigate
             </Button>
-            <Button
-              onClick={() => updateOrderStatus('DELIVERED')}
-              disabled={updating}
-            >
-              {updating ? 'Marking...' : 'Mark as Delivered'}
-            </Button>
+            {isCODAwaitingCash ? (
+              <Button
+                onClick={collectPayment}
+                disabled={collecting}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              >
+                {collecting ? 'Collecting...' : 'Collect Cash'}
+              </Button>
+            ) : (
+              <Button
+                onClick={() => updateOrderStatus('DELIVERED')}
+                disabled={updating}
+              >
+                {updating ? 'Marking...' : 'Mark as Delivered'}
+              </Button>
+            )}
           </div>
+          {isCODAwaitingCash && (
+            <p className="text-xs text-amber-600 mt-3">Collect cash before marking as delivered</p>
+          )}
         </Card>
       )}
 
