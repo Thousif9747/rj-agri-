@@ -111,6 +111,10 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 # Firebase Cloud Messaging
 FIREBASE_CREDENTIALS = BASE_DIR / 'credentials' / 'firebase-service-account.json'
 
+# Android Play Store (Digital Asset Links)
+ANDROID_PACKAGE_NAME = config('ANDROID_PACKAGE_NAME', default='com.gns.app')
+ANDROID_SHA256_FINGERPRINT = config('ANDROID_SHA256_FINGERPRINT', default='')
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = 'accounts.User'

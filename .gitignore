@@ -17,3 +17,8 @@ media/
 # Firebase service account credentials (sensitive!)
 backend/credentials/
 !backend/credentials/.gitkeep
+
+# Android TWA — generated project (regenerate from twa-manifest.json)
+android/*
+!android/twa-manifest.json
+!android/README.md
