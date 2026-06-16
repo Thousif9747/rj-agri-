@@ -30,6 +30,7 @@ const STATUS_STYLES = {
 export default function Dashboard() {
   const [analytics, setAnalytics] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [codStats, setCodStats] = useState({ total: 0, pending: 0, collected: 0, amount: 0 })
 
   // ── Filter state ──
   const [dateFrom, setDateFrom] = useState('')
@@ -72,10 +73,27 @@ export default function Dashboard() {
     if (dateTo) params.to = dateTo
     if (statusFilter) params.status = statusFilter
 
-    const res = await get('/orders/analytics/', params)
-    if (res.ok) {
-      setAnalytics(res.data)
+    const [analyticsRes, paymentsRes] = await Promise.all([
+      get('/orders/analytics/', params),
+      get('/payments/'),
+    ])
+
+    if (analyticsRes.ok) {
+      setAnalytics(analyticsRes.data)
     }
+
+    if (paymentsRes.ok) {
+      const allPayments = paymentsRes.data.results || paymentsRes.data
+      const codPayments = allPayments.filter(p => p.chosen_method === 'cod')
+      const total = codPayments.length
+      const pending = codPayments.filter(p => p.current_status === 'COD').length
+      const collected = codPayments.filter(p => p.current_status === 'COLLECTED').length
+      const amount = codPayments
+        .filter(p => p.current_status === 'COLLECTED')
+        .reduce((sum, p) => sum + parseFloat(p.amount_paid || p.amount || 0), 0)
+      setCodStats({ total, pending, collected, amount })
+    }
+
     setLoading(false)
   }, [dateFrom, dateTo, statusFilter])
 
@@ -210,6 +228,14 @@ export default function Dashboard() {
           const today = new Date().toISOString().split('T')[0]
           return o.created_at.startsWith(today)
         }).length} color="text-amber-600" bg="bg-amber-100/60" />
+      </motion.div>
+
+      {/* ── COD Collection KPIs ── */}
+      <motion.div variants={container} initial="hidden" animate="show" className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <StatCard label="COD Orders" value={codStats.total} color="text-amber-600" bg="bg-amber-100/60" />
+        <StatCard label="COD Pending" value={codStats.pending} color="text-orange-600" bg="bg-orange-100/60" />
+        <StatCard label="COD Collected" value={codStats.collected} color="text-emerald-600" bg="bg-emerald-100/60" />
+        <StatCard label="COD Revenue" value={formatPrice(codStats.amount)} color="text-gold-600" bg="bg-gold-100/60" />
       </motion.div>
 
       {/* ── Two-column layout ── */}

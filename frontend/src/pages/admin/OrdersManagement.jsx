@@ -28,6 +28,7 @@ export default function OrdersManagement() {
   const [dateTo, setDateTo] = useState('')
   const [deliveryPersons, setDeliveryPersons] = useState([])
   const [assigning, setAssigning] = useState(false)
+  const [deliveryPartnerFilter, setDeliveryPartnerFilter] = useState('')
 
   useEffect(() => {
     if (manageOrder) {
@@ -36,6 +37,12 @@ export default function OrdersManagement() {
       })
     }
   }, [manageOrder])
+
+  useEffect(() => {
+    get('/orders/delivery_persons/').then(res => {
+      if (res.ok) setDeliveryPersons(extractList(res.data))
+    })
+  }, [])
 
   async function assignDelivery(orderId, personId) {
     setAssigning(true)
@@ -53,6 +60,7 @@ export default function OrdersManagement() {
     if (statusFilter) params.append('status', statusFilter)
     if (dateFrom) params.append('date_from', dateFrom)
     if (dateTo) params.append('date_to', dateTo)
+    if (deliveryPartnerFilter) params.append('delivery_person', deliveryPartnerFilter)
     const query = params.toString() ? `?${params.toString()}` : ''
     get(`/orders/${query}`)
       .then(res => {
@@ -63,7 +71,7 @@ export default function OrdersManagement() {
       })
       .catch(() => setOrders([]))
       .finally(() => setLoading(false))
-  }, [statusFilter, dateFrom, dateTo])
+  }, [statusFilter, dateFrom, dateTo, deliveryPartnerFilter])
 
   // Fetch payment data for the selected manage order
   useEffect(() => {
@@ -180,7 +188,12 @@ export default function OrdersManagement() {
                   <p className="font-medium text-gray-900 text-lg">{manageOrder.user_email || manageOrder.user || '-'}</p>
                   <p className="text-sm text-gray-400">{formatPrice(manageOrder.total_amount || manageOrder.total || 0)} &bull; {manageOrder.items?.length || 0} items</p>
                 </div>
-                <Badge className={`text-sm px-3 py-1 ${getStatusColor(manageOrder.status)}`}>{manageOrder.status}</Badge>
+                <div className="flex items-center gap-2">
+                  <Badge className={`text-sm px-3 py-1 ${getStatusColor(manageOrder.status)}`}>{manageOrder.status}</Badge>
+                  {payment?.chosen_method === 'cod' && (
+                    <Badge className="text-sm px-3 py-1 bg-amber-100 text-amber-800">COD</Badge>
+                  )}
+                </div>
               </div>
             </Card>
 
@@ -456,7 +469,7 @@ export default function OrdersManagement() {
                       }}
                       disabled={reviewing}
                     >
-                      {reviewing ? 'Processing...' : '💵 Mark COD as Collected'}
+                      {reviewing ? 'Processing...' : 'Mark COD as Collected'}
                     </Button>
                   </div>
                 )}
@@ -586,6 +599,19 @@ export default function OrdersManagement() {
               className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
             />
           </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Delivery Partner</label>
+            <select
+              value={deliveryPartnerFilter}
+              onChange={e => setDeliveryPartnerFilter(e.target.value)}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            >
+              <option value="">All Partners</option>
+              {deliveryPersons.map(p => (
+                <option key={p.id} value={p.id}>{p.profile?.full_name || p.email}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </Card>
 
@@ -601,6 +627,7 @@ export default function OrdersManagement() {
                   <th className="px-4 py-4 font-medium">Items</th>
                   <th className="px-4 py-4 font-medium">Total</th>
                   <th className="px-4 py-4 font-medium">Status</th>
+                  <th className="px-4 py-4 font-medium">Partner</th>
                   <th className="px-4 py-4 font-medium">Date</th>
                   <th className="px-4 py-4 font-medium">Actions</th>
                 </tr>
@@ -614,6 +641,12 @@ export default function OrdersManagement() {
                     <td className="px-4 py-3 font-medium">{formatPrice(order.total_amount || order.total)}</td>
                     <td className="px-4 py-3">
                       <Badge className={getStatusColor(order.current_status)}>{order.current_status}</Badge>
+                      {order.payment?.chosen_method === 'cod' && (
+                        <Badge className="ml-1 bg-amber-100 text-amber-800 text-[10px]">COD</Badge>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-gray-500 text-xs">
+                      {order.delivery_person_name || <span className="text-gray-300 italic">Unassigned</span>}
                     </td>
                     <td className="px-4 py-3 text-gray-500">{formatDate(order.created_at)}</td>
                     <td className="px-4 py-3">

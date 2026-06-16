@@ -269,13 +269,23 @@ class AdBannerSerializer(serializers.ModelSerializer):
 class OfferSerializer(serializers.ModelSerializer):
     product_count = serializers.SerializerMethodField()
     products = serializers.SerializerMethodField()
+    image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Offer
         fields = '__all__'
+        extra_kwargs = {
+            'image': {'write_only': True},
+        }
 
     def validate_code(self, value):
         return value if value else None
+
+    def get_image_url(self, obj):
+        if obj.image:
+            request = self.context.get('request')
+            return get_ad_banner_url(obj, request)
+        return ''
 
     def get_product_count(self, obj):
         return len(obj.product_ids) if obj.product_ids else 0

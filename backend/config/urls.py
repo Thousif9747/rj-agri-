@@ -3,10 +3,24 @@ from django.urls import path, include
 from django.http import JsonResponse
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.decorators.csrf import csrf_exempt
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 def health_check(request):
     return JsonResponse({'status': 'ok'})
+
+@csrf_exempt
+def assetlinks(request):
+    package_name = getattr(settings, 'ANDROID_PACKAGE_NAME', 'com.gns.app')
+    sha256 = getattr(settings, 'ANDROID_SHA256_FINGERPRINT', '')
+    return JsonResponse([{
+        'relation': ['delegate_permission/common.handle_all_urls'],
+        'target': {
+            'namespace': 'android_app',
+            'package_name': package_name,
+            'sha256_cert_fingerprints': [sha256],
+        },
+    }], safe=False)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -20,6 +34,7 @@ urlpatterns = [
     path('api/notifications/', include('apps.notifications.urls')),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('.well-known/assetlinks.json', assetlinks, name='assetlinks'),
 ]
 
 if settings.DEBUG:

@@ -18,10 +18,11 @@ export default function Home() {
 
   useEffect(() => {
     async function load() {
-      const [catRes, bannerRes, adRes, prodRes] = await Promise.all([
+      const [catRes, bannerRes, adRes, offerRes, prodRes] = await Promise.all([
         get('/catalog/categories/'),
         get('/catalog/products/', { homepage_banner: true }),
         get('/catalog/ad-banners/'),
+        get('/catalog/offers/', { is_homepage_banner: true }),
         get('/catalog/products/', { is_featured: true }),
       ])
       if (catRes.ok) setCategories(extractList(catRes.data))
@@ -55,7 +56,22 @@ export default function Home() {
             object_position: ad.object_position || '50% 50%',
           }))
         : []
-      setBannerSlides([...adSlides, ...productSlides])
+      const offerSlides = offerRes.ok
+        ? extractList(offerRes.data).map((offer, index) => ({
+            kind: 'offer',
+            id: offer.id || `offer-${index}`,
+            image_url: offer.image_url,
+            product_slug: '',
+            product_name: offer.name,
+            category_name: 'offer',
+            offer_info: { discount_type: offer.discount_type, discount_value: offer.discount_value, badge_label: offer.badge_label },
+            base_price: null,
+            link_url: '',
+            title: offer.name,
+            object_position: offer.object_position || '50% 50%',
+          }))
+        : []
+      setBannerSlides([...adSlides, ...offerSlides, ...productSlides])
       if (prodRes.ok) setFeatured(extractList(prodRes.data))
       setLoading(false)
     }
@@ -160,6 +176,14 @@ export default function Home() {
                         style={product.object_position ? { objectPosition: product.object_position } : {}}
                       />
                     )
+                    // Offer banner → link to offers page
+                    if (product.kind === 'offer') {
+                      return (
+                        <Link to="/offers" className="block h-full w-full overflow-hidden rounded-[1.85rem] bg-[#eef8ee]">
+                          {img}
+                        </Link>
+                      )
+                    }
                     // Ad with link → external link
                     if (product.kind === 'ad' && product.link_url) {
                       return (
