@@ -109,7 +109,7 @@ export default function Home() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
-              className="flex flex-col justify-between rounded-[2.25rem] border border-white/70 bg-white/82 p-6 lg:p-8 shadow-[0_20px_70px_rgba(26,61,31,0.10)] backdrop-blur-xl h-[420px] lg:h-[520px] overflow-hidden"
+              className="flex flex-col justify-between rounded-[2.25rem] border border-white/70 bg-white/82 p-6 lg:p-8 shadow-[0_20px_70px_rgba(26,61,31,0.10)] backdrop-blur-xl min-h-[300px] lg:h-[520px] overflow-hidden"
             >
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-primary-700">
@@ -155,7 +155,7 @@ export default function Home() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
-              className="flex flex-col gap-3 h-[420px] lg:h-[520px]"
+              className="flex flex-col gap-3 min-h-[250px] lg:h-[520px]"
             >
               {heroProducts.length > 0 ? (
                 <AutoCarousel
