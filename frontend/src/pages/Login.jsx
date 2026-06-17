@@ -12,7 +12,7 @@ export default function Login() {
   const location = useLocation()
   const [tab, setTab] = useState('login')
   const [error, setError] = useState(location.state?.message ? '' : '')
-  const [success] = useState(location.state?.message || '')
+  const [success, setSuccess] = useState(location.state?.message || '')
   const [loading, setLoading] = useState(false)
 
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })

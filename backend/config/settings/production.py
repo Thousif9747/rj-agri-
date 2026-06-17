@@ -13,3 +13,7 @@ SECURE_BROWSER_XSS_FILTER = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 X_FRAME_OPTIONS = 'DENY'
+
+# Ensure static files go to the volume-mounted location
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+MEDIA_ROOT = config('MEDIA_ROOT', default=BASE_DIR / 'media')

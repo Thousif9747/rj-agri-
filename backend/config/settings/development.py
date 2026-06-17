@@ -6,7 +6,7 @@ CORS_ALLOW_ALL_ORIGINS = True
 
 INSTALLED_APPS += ['django_extensions']
 
-STATIC_ROOT = BASE_DIR / 'staticfiles_dev'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_ROOT = config('MEDIA_ROOT', default=BASE_DIR / 'media')
 
 LOGGING = {
