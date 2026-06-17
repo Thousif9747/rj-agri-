@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { get, post, del, extractList } from '../../api/client'
@@ -94,11 +94,32 @@ export default function ProductListing() {
   }
 
   const filteredCount = useMemo(() => products.length, [products])
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const sidebarRef = useRef(null)
 
   return (
     <div className="flex flex-1 min-h-0 overflow-hidden bg-cream">
-        <aside className="w-72 shrink-0 border-r border-beige-200 bg-gradient-to-b from-white to-beige-50 overflow-y-auto">
+        {/* Mobile sidebar overlay */}
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+
+        <aside
+          ref={sidebarRef}
+          className={`fixed lg:static inset-y-0 left-0 z-50 w-72 shrink-0 border-r border-beige-200 bg-gradient-to-b from-white to-beige-50 overflow-y-auto transition-transform duration-300 lg:translate-x-0 ${
+            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
           <div className="px-5 py-6 border-b border-beige-200/80">
+            <div className="flex items-center justify-between lg:hidden mb-2">
+              <p className="text-xs uppercase tracking-[0.3em] text-primary-600">Filters</p>
+              <button onClick={() => setSidebarOpen(false)} className="p-1 text-gray-500 hover:text-gray-700">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
             <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Collections</p>
             <h2 className="text-2xl font-bold text-eco-900">Products</h2>
             {search && <p className="mt-2 text-sm text-gray-500">Search results for "{search}"</p>}
@@ -107,7 +128,7 @@ export default function ProductListing() {
           <div className="p-4 space-y-2">
             <button
               type="button"
-              onClick={() => updateParam('category', '')}
+              onClick={() => { updateParam('category', ''); setSidebarOpen(false) }}
               className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-left transition-all ${
                 !category
                   ? 'bg-primary-50 text-primary-700 border-primary-200 shadow-sm'
@@ -122,7 +143,7 @@ export default function ProductListing() {
               <button
                 key={cat.slug}
                 type="button"
-                onClick={() => updateParam('category', cat.slug)}
+                onClick={() => { updateParam('category', cat.slug); setSidebarOpen(false) }}
                 className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-left transition-all ${
                   category === cat.slug
                     ? 'bg-primary-50 text-primary-700 border-primary-200 shadow-sm'
@@ -150,6 +171,15 @@ export default function ProductListing() {
 
         <main className="flex-1 min-w-0 overflow-y-auto">
           <div className="px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+            {/* Mobile filter toggle */}
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden flex items-center gap-2 mb-4 px-4 py-2.5 rounded-xl border border-beige-300 bg-white text-sm font-medium text-gray-700 shadow-sm hover:bg-beige-50"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+              Filters
+              {category && <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary-100 text-primary-700 text-[10px] font-semibold">1</span>}
+            </button>
             <section className="rounded-[2rem] overflow-hidden border border-beige-200 bg-white/90 shadow-card mb-6">
               <div className="p-6 lg:p-8 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
                 <div>

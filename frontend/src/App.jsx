@@ -31,6 +31,8 @@ import DeliveryDashboard from './pages/delivery/DeliveryDashboard'
 import DeliveryOrderDetail from './pages/delivery/DeliveryOrderDetail'
 import DeliveryHistory from './pages/delivery/DeliveryHistory'
 import DeliveryPartnerTracking from './pages/admin/DeliveryPartnerTracking'
+import ProductCreatePage from './pages/admin/ProductCreatePage'
+import ProductEditPage from './pages/admin/ProductEditPage'
 
 function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth()
@@ -60,6 +62,8 @@ function AppRoutes() {
         <Route path="categories" element={<CategoriesManagement />} />
         <Route path="orders" element={<OrdersManagement />} />
         <Route path="products" element={<ProductsManagement />} />
+        <Route path="products/new" element={<ProductCreatePage />} />
+        <Route path="products/:slug/edit" element={<ProductEditPage />} />
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="users" element={<UsersManagement />} />
         <Route path="offers" element={<OffersManagement />} />
