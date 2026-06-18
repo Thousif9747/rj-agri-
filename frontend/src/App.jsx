@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { ToastProvider } from './context/ToastContext'
@@ -8,6 +8,8 @@ import DeliveryLayout from './components/layout/DeliveryLayout'
 import Spinner from './components/ui/Spinner'
 import Login from './pages/Login'
 import Home from './pages/customer/Home'
+import About from './pages/customer/About'
+import Contact from './pages/customer/Contact'
 import ProductListing from './pages/customer/ProductListing'
 import ProductDetails from './pages/customer/ProductDetails'
 import Cart from './pages/customer/Cart'
@@ -38,8 +40,12 @@ import AdvertisementsManagement from './pages/admin/AdvertisementsManagement'
 
 function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) {
+    sessionStorage.setItem('redirect_after_login', location.pathname)
+    return <Navigate to="/login" replace />
+  }
   if (adminOnly && user.role !== 'ADM') return <Navigate to="/" replace />
   return children
 }
@@ -58,6 +64,8 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
         <Route path="/products" element={<ProductListing />} />
         <Route path="/products/:slug" element={<ProductDetails />} />
         <Route path="/offers" element={<Offers />} />

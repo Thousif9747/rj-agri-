@@ -2,7 +2,8 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Count, Sum, Q
+from django.db.models.functions import TruncMonth
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -111,6 +112,20 @@ class OrderViewSet(viewsets.ModelViewSet):
         cgst = (net_items_total * Decimal('0.09')).quantize(Decimal('0.01'))
         sgst = (net_items_total * Decimal('0.09')).quantize(Decimal('0.01'))
         total_amount = net_items_total + cgst + sgst
+
+        # ── Validate stock for ALL items before deducting (prevent partial deduction) ──
+        for data in order_items_data:
+            product = Product.objects.select_for_update().get(id=data['cart_item'].product_id)
+            if product.stock < data['cart_item'].quantity:
+                return Response(
+                    {'detail': f'Insufficient stock for "{product.name}". Available: {product.stock}, required: {data["cart_item"].quantity}'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        # ── Deduct stock for all items ──
+        for data in order_items_data:
+            product = Product.objects.select_for_update().get(id=data['cart_item'].product_id)
+            product.stock -= data['cart_item'].quantity
+            product.save(update_fields=['stock'])
 
         order_number = generate_order_number()
         addr = self._resolve_shipping_address(request)
@@ -293,6 +308,14 @@ class OrderViewSet(viewsets.ModelViewSet):
                 product.stock -= item.quantity
                 product.save(update_fields=['stock'])
 
+        # ── Restore stock when order is CANCELLED after stock was deducted ──
+        stock_deducted_statuses = {'PROCESSING', 'SHIPPED', 'DELIVERED'}
+        if new_status == 'CANCELLED' and old_status in stock_deducted_statuses:
+            for item in order.items.all():
+                product = Product.objects.select_for_update().get(id=item.product_id)
+                product.stock += item.quantity
+                product.save(update_fields=['stock'])
+
         self._update_delivery_assignment(order, new_status, request.user)
 
         order.save()
@@ -398,3 +421,120 @@ class OrderViewSet(viewsets.ModelViewSet):
         persons = User.objects.filter(role='DLV').select_related('profile')
         serializer = AdminUserSerializer(persons, many=True, context={'request': request})
         return Response(serializer.data)
+
+    @action(detail=False, methods=['get'])
+    def analytics(self, request):
+        if request.user.role != 'ADM':
+            return Response({'detail': 'Only admins can access analytics'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Parse filter params
+        date_from = request.query_params.get('from')
+        date_to = request.query_params.get('to')
+        status_filter = request.query_params.get('status')
+
+        qs = Order.objects.all()
+        if date_from:
+            qs = qs.filter(created_at__gte=date_from)
+        if date_to:
+            qs = qs.filter(created_at__lte=date_to)
+        if status_filter:
+            qs = qs.filter(current_status=status_filter)
+
+        # ── Summary ──
+        summary_data = qs.aggregate(
+            total_revenue=Sum('total_amount'),
+            total_orders=Count('id'),
+        )
+        total_orders = summary_data['total_orders'] or 0
+        total_revenue = summary_data['total_revenue'] or 0
+        avg_order_value = total_revenue / total_orders if total_orders else 0
+        summary = {
+            'total_revenue': float(total_revenue),
+            'total_orders': total_orders,
+            'avg_order_value': float(round(avg_order_value, 2)),
+        }
+
+        # ── Products stats ──
+        active_products = Product.objects.filter(is_active=True).count()
+        total_products = Product.objects.count()
+        out_of_stock = Product.objects.filter(stock=0).count()
+        products = {
+            'active': active_products,
+            'total': total_products,
+            'out_of_stock': out_of_stock,
+        }
+
+        # ── Users stats ──
+        from apps.accounts.models import User
+        total_users = User.objects.count()
+        if date_from:
+            new_users = User.objects.filter(date_joined__gte=date_from).count()
+        else:
+            new_users = User.objects.count()
+        users = {
+            'total': total_users,
+            'new': new_users,
+        }
+
+        # ── Status breakdown ──
+        status_breakdown = []
+        for code, _ in Order.STATUS_CHOICES:
+            count = qs.filter(current_status=code).count()
+            if count > 0:
+                status_breakdown.append({'status': code, 'count': count})
+
+        # ── Monthly revenue ──
+        monthly_qs = (
+            qs
+            .annotate(month=TruncMonth('created_at'))
+            .values('month')
+            .annotate(
+                revenue=Sum('total_amount'),
+                count=Count('id'),
+            )
+            .order_by('month')
+        )
+        monthly_revenue = [
+            {
+                'month': item['month'].strftime('%b %Y') if item['month'] else 'N/A',
+                'revenue': float(item['revenue'] or 0),
+                'count': item['count'],
+            }
+            for item in monthly_qs
+        ]
+
+        # ── Top products ──
+        top_products_qs = (
+            OrderItem.objects
+            .filter(order__in=qs)
+            .values('product_id', 'product_name', 'product_slug')
+            .annotate(
+                total_qty=Sum('quantity'),
+                total_revenue=Sum('line_total'),
+            )
+            .order_by('-total_qty')[:10]
+        )
+        top_products = [
+            {
+                'product_id': str(item['product_id']),
+                'product_name': item['product_name'],
+                'product_slug': item['product_slug'],
+                'total_qty': item['total_qty'],
+                'total_revenue': float(item['total_revenue'] or 0),
+            }
+            for item in top_products_qs
+        ]
+
+        # ── Recent orders ──
+        recent = qs.order_by('-created_at')[:10]
+        serializer = OrderSerializer(recent, many=True, context={'request': request})
+
+        return Response({
+            'summary': summary,
+            'products': products,
+            'users': users,
+            'status_breakdown': status_breakdown,
+            'monthly_revenue': monthly_revenue,
+            'top_products': top_products,
+            'recent_orders': serializer.data,
+        })

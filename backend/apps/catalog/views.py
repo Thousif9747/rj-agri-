@@ -21,6 +21,8 @@ class CategoryViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         if self.action == 'list' and self.request.query_params.get('all'):
             return Category.objects.all()
+        if self.action in ('update', 'partial_update', 'destroy'):
+            return Category.objects.all()
         return Category.objects.filter(is_active=True)
 
 

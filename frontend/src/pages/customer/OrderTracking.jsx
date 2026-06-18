@@ -657,6 +657,7 @@ export default function OrderTracking() {
                   </select>
                 </div>
                 <input type="file" accept="image/*,.pdf" onChange={e => setFile(e.target.files[0])} className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100" />
+                <p className="text-[10px] text-gray-400">Max 10MB per file</p>
                 <textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Notes (optional)" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent" />
                 <Button type="submit" disabled={uploading}>{uploading ? 'Uploading...' : 'Submit Proof'}</Button>
               </form>

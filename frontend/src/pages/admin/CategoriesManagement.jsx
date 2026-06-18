@@ -20,7 +20,7 @@ export default function CategoriesManagement() {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [form, setForm] = useState({ name: '', slug: '', description: '', image: null })
+  const [form, setForm] = useState({ name: '', slug: '', description: '', image: null, is_active: true })
   const [editingId, setEditingId] = useState(null)
   const [editingSlug, setEditingSlug] = useState(null)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -58,6 +58,7 @@ export default function CategoriesManagement() {
       slug: category.slug,
       description: category.description || '',
       image: null,
+      is_active: category.is_active,
     })
     setEditingId(category.id)
     setEditingSlug(category.slug)
@@ -65,7 +66,7 @@ export default function CategoriesManagement() {
   }
 
   function handleCancelEdit() {
-    setForm({ name: '', slug: '', description: '', image: null })
+    setForm({ name: '', slug: '', description: '', image: null, is_active: true })
     setEditingId(null)
     setEditingSlug(null)
     setPreview(null)
@@ -106,6 +107,7 @@ export default function CategoriesManagement() {
     formData.append('slug', slugify(form.slug || form.name))
     formData.append('description', form.description)
     if (form.image) formData.append('image', form.image)
+    formData.append('is_active', form.is_active)
 
     if (editingSlug) {
       const res = await patch(`/catalog/categories/${editingSlug}/`, formData)
@@ -198,9 +200,33 @@ export default function CategoriesManagement() {
               }}
               className="w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
             />
+            <p className="text-[10px] text-gray-400 mt-1">Max 10MB per image</p>
             {preview && (
               <img src={preview} alt="Preview" className="mt-2 h-24 w-24 rounded-xl object-cover border border-beige-200" />
             )}
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-eco-800 mb-1">Status</label>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={form.is_active}
+                onClick={() => setForm(prev => ({ ...prev, is_active: !prev.is_active }))}
+                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ${
+                  form.is_active ? 'bg-emerald-500' : 'bg-gray-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                    form.is_active ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+              <span className={`text-sm font-medium ${form.is_active ? 'text-emerald-700' : 'text-gray-500'}`}>
+                {form.is_active ? 'Active' : 'Inactive'}
+              </span>
+            </div>
           </div>
           <div className="md:col-span-2">
             <Button type="submit" disabled={saving}>{saving ? 'Saving...' : editingSlug ? 'Update Category' : 'Create Category'}</Button>
@@ -218,6 +244,7 @@ export default function CategoriesManagement() {
                   <th className="px-4 py-4 font-medium">Name</th>
                   <th className="px-4 py-4 font-medium">Slug</th>
                   <th className="px-4 py-4 font-medium">Description</th>
+                  <th className="px-4 py-4 font-medium">Status</th>
                   <th className="px-4 py-4 font-medium">Actions</th>
                 </tr>
               </thead>
@@ -236,6 +263,18 @@ export default function CategoriesManagement() {
                     <td className="px-4 py-3 font-medium text-eco-900">{category.name}</td>
                     <td className="px-4 py-3 text-gray-500">{category.slug}</td>
                     <td className="px-4 py-3 text-gray-500">{category.description || '-'}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        category.is_active
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-gray-100 text-gray-500'
+                      }`}>
+                        <span className={`inline-block h-1.5 w-1.5 rounded-full ${
+                          category.is_active ? 'bg-emerald-500' : 'bg-gray-400'
+                        }`} />
+                        {category.is_active ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Button size="sm" variant="outline" onClick={() => handleEdit(category)}>

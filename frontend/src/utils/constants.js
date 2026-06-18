@@ -6,6 +6,8 @@ export const NAV_LINKS = [
   { label: 'Products', path: '/products' },
   { label: 'Offers', path: '/offers' },
   { label: 'Orders', path: '/orders' },
+  { label: 'About', path: '/about' },
+  { label: 'Contact', path: '/contact' },
 ]
 
 export const CATEGORIES = [

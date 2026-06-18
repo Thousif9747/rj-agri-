@@ -139,6 +139,7 @@ export default function ProductEditPage() {
                 const files = Array.from(e.target.files || [])
                 setForm(prev => ({ ...prev, newImages: [ ...prev.newImages, ...files.map(file => ({ file, preview: URL.createObjectURL(file), is_homepage_banner: false })) ] }))
               }} />
+              <p className="text-[10px] text-gray-400">Max 10MB per image</p>
 
               {form.existingImages.length > 0 && (
                 <div className="space-y-2">
