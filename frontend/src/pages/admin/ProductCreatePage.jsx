@@ -103,11 +103,11 @@ export default function ProductCreatePage() {
               <Input label="Slug" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} required />
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                <textarea rows={4} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="w-full px-3 py-2.5 rounded-lg border border-gray-300" />
+                <textarea rows={6} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="w-full px-3 py-2.5 rounded-lg border border-gray-300 resize-y min-h-[120px]" placeholder="Enter product description..." />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input label="Base Price" type="number" value={form.base_price} onChange={e => setForm({ ...form, base_price: e.target.value })} />
-                <Input label="Unit Label" value={form.unit_label} onChange={e => setForm({ ...form, unit_label: e.target.value })} />
+                <Input label="Unit Label" value={form.unit_label} onChange={e => setForm({ ...form, unit_label: e.target.value })} placeholder="e.g. per piece, per pack, per kg" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-eco-800">Category</label>

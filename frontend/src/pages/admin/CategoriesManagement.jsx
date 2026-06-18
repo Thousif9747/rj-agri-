@@ -262,7 +262,7 @@ export default function CategoriesManagement() {
                     </td>
                     <td className="px-4 py-3 font-medium text-eco-900">{category.name}</td>
                     <td className="px-4 py-3 text-gray-500">{category.slug}</td>
-                    <td className="px-4 py-3 text-gray-500">{category.description || '-'}</td>
+                    <td className="px-4 py-3 text-gray-500 max-w-[200px] truncate" title={category.description || '-'}>{category.description || '-'}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                         category.is_active

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 
 export default function AutoCarousel({
   slides = [],
@@ -12,6 +12,10 @@ export default function AutoCarousel({
   showDots = true,
 }) {
   const [activeIndex, setActiveIndex] = useState(0)
+  const dragStartX = useRef(null)
+  const dragStartY = useRef(null)
+  const isDragging = useRef(false)
+  const hasSwiped = useRef(false)
 
   useEffect(() => {
     if (activeIndex >= slides.length) {
@@ -27,17 +31,57 @@ export default function AutoCarousel({
     return () => clearInterval(timer)
   }, [autoPlay, slides.length, interval])
 
+  const goTo = useCallback(index => {
+    const nextIndex = (index + slides.length) % slides.length
+    setActiveIndex(nextIndex)
+  }, [])
+
+  const handleDragStart = useCallback((clientX, clientY) => {
+    dragStartX.current = clientX
+    dragStartY.current = clientY
+    isDragging.current = true
+    hasSwiped.current = false
+  }, [])
+
+  const handleDragMove = useCallback((clientX, clientY) => {
+    if (!isDragging.current || hasSwiped.current) return
+    const diffX = clientX - dragStartX.current
+    const diffY = clientY - dragStartY.current
+    // Only trigger swipe if horizontal drag exceeds threshold and is more horizontal than vertical
+    if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY)) {
+      hasSwiped.current = true
+      isDragging.current = false
+      if (diffX < 0) {
+        goTo(activeIndex + 1)
+      } else {
+        goTo(activeIndex - 1)
+      }
+    }
+  }, [activeIndex, goTo])
+
+  const handleDragEnd = useCallback(() => {
+    isDragging.current = false
+  }, [])
+
+  const touchHandlers = {
+    onTouchStart: e => handleDragStart(e.touches[0].clientX, e.touches[0].clientY),
+    onTouchMove: e => handleDragMove(e.touches[0].clientX, e.touches[0].clientY),
+    onTouchEnd: handleDragEnd,
+  }
+
+  const mouseHandlers = {
+    onMouseDown: e => handleDragStart(e.clientX, e.clientY),
+    onMouseMove: e => { if (isDragging.current) handleDragMove(e.clientX, e.clientY) },
+    onMouseUp: handleDragEnd,
+    onMouseLeave: handleDragEnd,
+  }
+
   if (!slides.length) {
     return null
   }
 
-  const goTo = index => {
-    const nextIndex = (index + slides.length) % slides.length
-    setActiveIndex(nextIndex)
-  }
-
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative select-none ${className}`} {...touchHandlers} {...mouseHandlers}>
       <div className={`overflow-hidden ${viewportClassName}`}>
         <div
           className="flex h-full transition-transform duration-700 ease-out"
@@ -73,7 +117,7 @@ export default function AutoCarousel({
       )}
 
       {showDots && slides.length > 1 && (
-        <div className="mt-4 flex items-center justify-center gap-2">
+        <div className="absolute bottom-3 left-0 right-0 z-10 flex items-center justify-center gap-2">
           {slides.map((slide, index) => (
             <button
               key={slide.id || slide.slug || slide.image_url || `dot-${index}`}

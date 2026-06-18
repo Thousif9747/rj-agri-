@@ -205,7 +205,7 @@ export default function ProductListing() {
             {loading ? (
               <div className="py-20"><Spinner /></div>
             ) : products.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 lg:gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                 <AnimatePresence mode="popLayout">
                   {products.map((product, i) => (
                     <motion.div
@@ -218,7 +218,7 @@ export default function ProductListing() {
                     >
                       <Card hover className={`overflow-hidden h-full flex flex-col group ${!product.is_available ? 'opacity-60 grayscale' : ''}`}>
                         <Link to={`/products/${product.slug}`}>
-                          <div className="aspect-[0.95] bg-beige-100 overflow-hidden relative">
+                          <div className="aspect-square bg-beige-100 overflow-hidden relative">
                             {product.offer_info?.badge_label && (
                               <span className="absolute top-2 left-2 z-10 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-500 text-white shadow-md">
                                 {product.offer_info.badge_label}
@@ -246,7 +246,7 @@ export default function ProductListing() {
                             />
                           </div>
                         </Link>
-                        <div className="p-3.5 flex-1 flex flex-col">
+                        <div className="p-2.5 flex-1 flex flex-col">
                           {product.category_name && (
                             <Badge variant="eco" className="self-start mb-2">
                               {product.category_name}

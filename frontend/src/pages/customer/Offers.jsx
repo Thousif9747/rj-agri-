@@ -49,7 +49,7 @@ export default function Offers() {
           <Link to="/products"><button className="px-5 py-2.5 bg-primary-500 text-white rounded-full text-sm font-medium hover:bg-primary-600 transition-colors">Browse Products</button></Link>
         </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-8">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-3">
           {offers.map((offer, i) => (
             <motion.div
               key={offer.id}
