@@ -6,6 +6,7 @@ import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Spinner from '../../components/ui/Spinner'
+import ImageCropperModal from '../../components/ui/ImageCropperModal'
 import { formatPrice } from '../../utils/formatters'
 import 'react-easy-crop/react-easy-crop.css'
 
@@ -43,6 +44,21 @@ export default function ProductCreatePage() {
   }
   function handleZoomChange(key, newZoom) {
     setImageCrops(prev => ({ ...prev, [key]: { ...(prev[key] || { crop: { x: 0, y: 0 } }), zoom: newZoom } }))
+  }
+
+  const [cropModal, setCropModal] = useState(null)
+
+  function handleCropModalSave({ objectPosition }) {
+    if (!cropModal) return
+    const { key } = cropModal
+    const idx = parseInt(key.replace('new-', ''), 10)
+    setForm(prev => ({
+      ...prev,
+      newImages: prev.newImages.map((img, i) =>
+        i === idx ? { ...img, is_homepage_banner: true, object_position: objectPosition } : img
+      ),
+    }))
+    setCropModal(null)
   }
 
   async function handleSave(e) {
@@ -110,6 +126,7 @@ export default function ProductCreatePage() {
                 const files = Array.from(e.target.files || [])
                 setForm(prev => ({ ...prev, newImages: [ ...prev.newImages, ...files.map(file => ({ file, preview: URL.createObjectURL(file), is_homepage_banner: false })) ] }))
               }} />
+              <p className="text-[10px] text-gray-400">Max 10MB per image</p>
 
               {form.newImages.length > 0 && (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -117,9 +134,43 @@ export default function ProductCreatePage() {
                     <div key={index} className="space-y-2">
                       <div className="relative overflow-hidden rounded-lg border bg-white">
                           <img src={image.preview} className="h-32 w-full object-cover" />
-                        <label className="absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-full bg-white/92 px-3 py-2 text-[11px] font-semibold">
-                          <input type="checkbox" checked={image.is_homepage_banner} onChange={e => setForm(prev => ({ ...prev, newImages: prev.newImages.map((img,i) => i===index?{...img,is_homepage_banner:e.target.checked}:img) }))} /> Homepage ad
-                        </label>
+                        {image.is_homepage_banner ? (
+                          <div className="absolute inset-x-2 bottom-2 flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const cropKey = `new-${index}`
+                                const cropState = imageCrops[cropKey] || { crop: { x: 0, y: 0 }, zoom: 1 }
+                                setCropModal({ key: cropKey, imageUrl: image.preview, currentPos: image.object_position || '50% 50%', initialCrop: cropState.crop, initialZoom: cropState.zoom })
+                              }}
+                              className="flex-1 flex items-center gap-1.5 rounded-full bg-primary-500/90 px-3 py-1.5 text-[10px] font-semibold text-white shadow-sm hover:bg-primary-600 transition-colors"
+                            >
+                              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                              Edit Crop
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setForm(prev => ({ ...prev, newImages: prev.newImages.map((img, i) => i === index ? { ...img, is_homepage_banner: false } : img) }))}
+                              className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-full bg-red-400/80 text-white shadow-sm hover:bg-red-500 transition-colors"
+                              title="Remove as homepage ad"
+                            >
+                              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const cropKey = `new-${index}`
+                              const cropState = imageCrops[cropKey] || { crop: { x: 0, y: 0 }, zoom: 1 }
+                              setCropModal({ key: cropKey, imageUrl: image.preview, currentPos: image.object_position || '50% 50%', initialCrop: cropState.crop, initialZoom: cropState.zoom })
+                            }}
+                            className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-white/92 px-3 py-1.5 text-[10px] font-semibold text-eco-800 shadow-sm hover:bg-white transition-colors"
+                          >
+                            <svg className="w-3 h-3 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                            Set as Homepage Ad
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -145,6 +196,18 @@ export default function ProductCreatePage() {
           </Card>
         </div>
       </form>
+      {cropModal && (
+        <ImageCropperModal
+          isOpen={!!cropModal}
+          onClose={() => setCropModal(null)}
+          onSave={handleCropModalSave}
+          imageUrl={cropModal.imageUrl}
+          aspectRatio={1.4}
+          initialCrop={cropModal.initialCrop || { x: 0, y: 0 }}
+          initialZoom={cropModal.initialZoom || 1}
+          title="Position Image for Homepage Ad"
+        />
+      )}
     </div>
   )
 }

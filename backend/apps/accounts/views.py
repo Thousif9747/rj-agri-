@@ -3,6 +3,9 @@ from rest_framework import permissions, viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.views import TokenRefreshView as BaseTokenRefreshView
 from .models import User, UserProfile, DeviceToken
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer,
@@ -12,9 +15,14 @@ from .serializers import (
 )
 
 
+class TokenRefreshView(BaseTokenRefreshView):
+    throttle_scope = 'refresh'
+
+
 class RegisterView(APIView):
     """Step 1: Validate registration data and send OTP. User is NOT created yet."""
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'register'
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
@@ -50,6 +58,7 @@ class RegisterView(APIView):
 
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'login'
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={'request': request})
@@ -59,6 +68,21 @@ class LoginView(APIView):
             'refresh': serializer.validated_data['refresh'],
             'user': UserSerializer(serializer.validated_data['user']).data,
         })
+
+
+class LogoutView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = 'logout'
+
+    def post(self, request):
+        token = request.data.get('refresh')
+        if not token:
+            return Response({'detail': 'Refresh token is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            RefreshToken(token).blacklist()
+        except TokenError:
+            pass
+        return Response({'detail': 'Logged out successfully.'}, status=status.HTTP_200_OK)
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -257,6 +281,7 @@ from .models import EmailOTP
 class SendOtpView(APIView):
     """Send OTP to email for verification, password reset, or password change."""
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'send_otp'
 
     def post(self, request):
         serializer = SendOtpSerializer(data=request.data)
@@ -273,6 +298,7 @@ class SendOtpView(APIView):
 class VerifyOtpView(APIView):
     """Verify OTP for email verification or password reset step 1."""
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'verify_otp'
 
     def post(self, request):
         serializer = VerifyOtpSerializer(data=request.data)
@@ -307,6 +333,7 @@ class VerifyOtpView(APIView):
 class SetPasswordView(APIView):
     """Set a new password after OTP verification (forgot password / change password)."""
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'set_password'
 
     def post(self, request):
         serializer = SetPasswordSerializer(data=request.data)
@@ -333,6 +360,7 @@ class SetPasswordView(APIView):
 class CompleteRegistrationView(APIView):
     """Step 2: Verify OTP and create the user account."""
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'register'
 
     def post(self, request):
         email = request.data.get('email')

@@ -291,7 +291,7 @@ export default function OfferFormPage() {
                       setObjectPosition({ x: 50, y: 50 })
                     }}
                   />
-                  <p className="mt-1.5 text-[11px] text-gray-400">Recommended: 1200 x 900 px. Max 2 MB.</p>
+                  <p className="mt-1.5 text-[11px] text-gray-400">Recommended: 1200 x 900 px. Max 10 MB.</p>
 
                   {preview && (
                     <div className="space-y-2">

@@ -14,6 +14,7 @@ export default function Home() {
   const [categories, setCategories] = useState([])
   const [featured, setFeatured] = useState([])
   const [bannerSlides, setBannerSlides] = useState([])
+  const [offers, setOffers] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -73,6 +74,7 @@ export default function Home() {
         : []
       setBannerSlides([...adSlides, ...offerSlides, ...productSlides])
       if (prodRes.ok) setFeatured(extractList(prodRes.data))
+      if (offerRes.ok) setOffers(extractList(offerRes.data))
       setLoading(false)
     }
     load()
@@ -104,7 +106,7 @@ export default function Home() {
         <div className="absolute -bottom-24 left-[-5rem] h-80 w-80 rounded-full bg-eco-300/25 blur-3xl" />
 
         <div className="relative max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 pt-8 pb-12 lg:pt-12 lg:pb-16">
-          <div className="grid items-stretch gap-4 xl:grid-cols-[0.95fr_1.25fr]">
+          <div className="grid items-stretch gap-4 xl:grid-cols-[1fr_1.2fr]">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -331,6 +333,242 @@ export default function Home() {
         ) : (
           <EmptyState emoji="*" title="No featured products" description="Check back soon for your latest product drops." />
         )}
+      </section>
+
+      {/* ── Why GrowNest? ── */}
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-14">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-12"
+        >
+          <p className="text-xs uppercase tracking-[0.28em] text-primary-600 mb-2">Why GrowNest?</p>
+          <h2 className="font-display text-4xl md:text-5xl text-eco-800 mb-3">We&apos;re committed to a greener future</h2>
+          <div className="w-20 h-1 bg-primary-500 mx-auto rounded-full" />
+        </motion.div>
+
+        <div className="grid gap-5 md:grid-cols-3">
+          {[
+            {
+              title: '100% Biodegradable',
+              description: 'All our products decompose naturally within 90 days. No harmful chemicals, no microplastics — just pure, sustainable materials.',
+              icon: (
+                <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+                </svg>
+              ),
+            },
+            {
+              title: 'Carbon Neutral Delivery',
+              description: 'We offset 100% of our shipping emissions through verified carbon credits and reforestation partnerships worldwide.',
+              icon: (
+                <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                </svg>
+              ),
+            },
+            {
+              title: 'Premium Quality',
+              description: 'Restaurant-grade durability that doesn\'t compromise the planet. Our products are rigorously tested for strength, safety, and sustainability.',
+              icon: (
+                <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                </svg>
+              ),
+            },
+          ].map((item, i) => (
+            <motion.div
+              key={item.title}
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.08 }}
+            >
+              <Card hover className="h-full p-6 lg:p-7 bg-white/90 border-beige-200">
+                <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 mb-4">
+                  {item.icon}
+                </div>
+                <h3 className="font-display text-xl text-eco-800 mb-2">{item.title}</h3>
+                <p className="text-sm text-gray-600 leading-relaxed">{item.description}</p>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Offers Section ── */}
+      {offers.length > 0 && (
+        <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-14">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-10"
+          >
+            <p className="text-xs uppercase tracking-[0.28em] text-primary-600 mb-2">Limited time</p>
+            <h2 className="font-display text-4xl md:text-5xl text-eco-800 mb-3">Special Offers</h2>
+            <div className="w-20 h-1 bg-primary-500 mx-auto rounded-full" />
+          </motion.div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {offers.slice(0, 6).map((offer, i) => (
+              <motion.div
+                key={offer.id || i}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.05 }}
+              >
+                <Link to="/offers" className="block h-full">
+                  <Card hover className="overflow-hidden h-full bg-white/90 border-beige-200 group">
+                    {offer.image_url ? (
+                      <div className="relative aspect-[1.8] overflow-hidden bg-gradient-to-br from-[#f4fbf4] to-[#dceddc]">
+                        <img
+                          src={offer.image_url}
+                          alt={offer.name}
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                    ) : (
+                      <div className="aspect-[1.8] bg-gradient-to-br from-primary-100 to-eco-100 flex items-center justify-center">
+                        <p className="text-4xl font-display text-primary-600">%</p>
+                      </div>
+                    )}
+                    <div className="p-4">
+                      {offer.badge_label && (
+                        <Badge variant="eco" className="mb-2">{offer.badge_label}</Badge>
+                      )}
+                      <h3 className="font-medium text-eco-900">{offer.name}</h3>
+                      {offer.description && (
+                        <p className="mt-1 text-xs text-gray-500 line-clamp-2">{offer.description}</p>
+                      )}
+                    </div>
+                  </Card>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+
+          {offers.length > 6 && (
+            <div className="mt-8 text-center">
+              <Link to="/offers">
+                <Button variant="outline">View All Offers &rarr;</Button>
+              </Link>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ── For Businesses ── */}
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-14">
+        <div className="rounded-[2.25rem] bg-gradient-to-br from-eco-900 via-eco-800 to-eco-900 text-white overflow-hidden">
+          <div className="absolute inset-0 opacity-[0.07] bg-[linear-gradient(rgba(255,255,255,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.12)_1px,transparent_1px)] bg-[size:48px_48px]" />
+          <div className="relative p-8 lg:p-12">
+            <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
+              <div>
+                <p className="text-xs uppercase tracking-[0.28em] text-primary-300 mb-2">For Businesses</p>
+                <h2 className="font-display text-4xl md:text-5xl text-white mb-4">Need in Bulk?</h2>
+                <p className="text-eco-100/90 leading-relaxed max-w-lg">
+                  From restaurants to corporate events, we supply premium eco-friendly products at wholesale prices.
+                  Custom branding available for orders over 100 units.
+                </p>
+                <div className="mt-6">
+                  <Link to="/products">
+                    <Button className="!bg-white !text-eco-900 hover:!bg-eco-100 px-8">Explore Bulk Deals</Button>
+                  </Link>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[
+                  { value: '500+', label: 'Business Partners', icon: (
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+                    </svg>
+                  )},
+                  { value: '50K+', label: 'Trees Planted', icon: (
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v18m0-18a9 9 0 019 9m-9-9a9 9 0 00-9 9m18 0a9 9 0 01-9 9m9-9h-3m3 0h3m-12 0a9 9 0 019 9m-9-9a9 9 0 00-9 9m18 0a9 9 0 01-9 9m-9-9h3m-3 0H3" />
+                    </svg>
+                  )},
+                  { value: '98%', label: 'Customer Satisfaction', icon: (
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.182 15.182a4.5 4.5 0 01-6.364 0M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75zm-.375 0h.008v.015h-.008V9.75zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75zm-.375 0h.008v.015h-.008V9.75z" />
+                    </svg>
+                  )},
+                ].map((stat, i) => (
+                  <motion.div
+                    key={stat.label}
+                    initial={{ opacity: 0, y: 18 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.08 }}
+                    className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 p-4 lg:p-5 text-center"
+                  >
+                    <div className="w-10 h-10 mx-auto rounded-xl bg-white/15 flex items-center justify-center text-primary-300 mb-3">
+                      {stat.icon}
+                    </div>
+                    <p className="text-3xl font-bold text-white">{stat.value}</p>
+                    <p className="text-xs text-eco-100/80 mt-1">{stat.label}</p>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── About Us ── */}
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-14">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+        >
+          <div className="rounded-[2.25rem] bg-gradient-to-br from-primary-50 via-white to-eco-50 border border-primary-100 overflow-hidden">
+            <div className="p-8 lg:p-12">
+              <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.28em] text-primary-600 mb-2">About GNS</p>
+                  <h2 className="font-display text-4xl md:text-5xl text-eco-800 mb-4">India&apos;s Trusted Eco-Friendly Paper Products Manufacturer</h2>
+                  <p className="text-gray-600 leading-relaxed max-w-lg">
+                    We supply premium paper plates and glasses to wholesale buyers, retailers, and event planners across India.
+                    With sustainable materials and consistent quality, we&apos;re building a greener future for the food service industry.
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <Link to="/about">
+                      <Button className="!bg-eco-900 !text-white hover:!bg-eco-800 px-8">Learn Our Story</Button>
+                    </Link>
+                    <Link to="/products">
+                      <Button variant="outline" className="border-eco-900/15 text-eco-800 px-8">View Products</Button>
+                    </Link>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  {[
+                    { value: '10+', label: 'Years in Industry' },
+                    { value: '500+', label: 'Business Partners' },
+                    { value: '50+', label: 'Products Available' },
+                    { value: '98%', label: 'Satisfaction Rate' },
+                  ].map((stat, i) => (
+                    <motion.div
+                      key={stat.label}
+                      initial={{ opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ delay: i * 0.07 }}
+                      className="rounded-2xl bg-white/90 border border-eco-900/10 p-5 text-center"
+                    >
+                      <p className="text-3xl font-bold text-primary-600">{stat.value}</p>
+                      <p className="text-xs text-gray-500 mt-1">{stat.label}</p>
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
       </section>
 
       <section id="contact" className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 pb-16 lg:pb-20">

@@ -1,9 +1,11 @@
+from django.db import transaction
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.utils import timezone
 from .models import Refund, RefundStatusHistory
 from .serializers import RefundSerializer
+from apps.catalog.models import Product
 
 
 class RefundViewSet(viewsets.ModelViewSet):
@@ -65,6 +67,7 @@ class RefundViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(refund)
         return Response(serializer.data)
 
+    @transaction.atomic
     @action(detail=True, methods=['post'])
     def complete(self, request, pk=None):
         if request.user.role != 'ADM':
@@ -78,6 +81,13 @@ class RefundViewSet(viewsets.ModelViewSet):
                 {'detail': 'Only approved refunds can be marked as completed'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        # ── Restore stock for each item in the order ──
+        order = refund.order
+        for item in order.items.all():
+            product = Product.objects.select_for_update().get(id=item.product_id)
+            product.stock += item.quantity
+            product.save(update_fields=['stock'])
 
         old_status = refund.current_status
         refund.current_status = 'COMPLETED'

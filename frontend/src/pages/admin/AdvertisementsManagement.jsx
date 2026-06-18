@@ -262,7 +262,7 @@ export default function AdvertisementsManagement() {
                     }}
                   />
                   <p className="mt-1.5 text-[11px] text-gray-400">
-                    Recommended: 1200 x 900 px. Max 2 MB.
+                    Recommended: 1200 x 900 px. Max 10 MB.
                   </p>
                 </div>
 
@@ -402,6 +402,60 @@ export default function AdvertisementsManagement() {
                   <p className="text-sm text-gray-400 py-4 text-center">No products match &ldquo;{productSearch}&rdquo;.</p>
                 ) : (
                   <p className="text-sm text-gray-400">No products with images yet.</p>
+                )}
+
+                {/* Crop frame for product-sourced image */}
+                {adForm.preview && (
+                  <div className="mt-4 space-y-2">
+                    <p className="text-xs font-medium text-eco-800">Frame adjustment</p>
+                    <p className="text-[10px] text-gray-400">Move and scale the image within the carousel frame.</p>
+                    <div className="relative overflow-hidden rounded-xl border-2 border-primary-300 bg-black/5" style={{ aspectRatio: '1.4 / 1', maxHeight: 200 }}>
+                      <Cropper
+                        image={adForm.preview}
+                        crop={crop}
+                        zoom={zoom}
+                        aspect={2.7 / 1}
+                        objectFit="cover"
+                        onCropChange={setCrop}
+                        onZoomChange={setZoom}
+                        onCropComplete={onCropComplete}
+                        restrictPosition
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center gap-3">
+                        <span className="text-[10px] text-gray-400 font-mono w-6">1×</span>
+                        <input
+                          type="range"
+                          min={1}
+                          max={3}
+                          step={0.01}
+                          value={zoom}
+                          onChange={e => setZoom(Number(e.target.value))}
+                          className="flex-1 h-1.5 accent-primary-500 rounded-full cursor-pointer"
+                        />
+                        <span className="text-[10px] text-gray-400 font-mono w-6 text-right">3×</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <span className="text-[10px] font-mono text-gray-500">X: {adForm.objectPosition.x}%</span>
+                          <span className="text-[10px] font-mono text-gray-500">Y: {adForm.objectPosition.y}%</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCrop({ x: 0, y: 0 })
+                            setZoom(1)
+                            setAdForm(prev => ({ ...prev, objectPosition: { x: 50, y: 50 } }))
+                          }}
+                          className="text-[10px] text-primary-600 hover:text-primary-800 font-medium underline underline-offset-2"
+                        >
+                          Reset
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-gray-400">Drag to reposition. Use the slider to zoom. The frame matches the homepage carousel aspect ratio.</p>
+                  </div>
                 )}
               </div>
             )}
