@@ -13,7 +13,7 @@
            ├── /media/ ──────►  Local filesystem
            ├── /static/ ─────►  Django staticfiles
            ├── /api/ ───────►  Backend (Django REST / Gunicorn)
-           └── /admin/ ─────►  Backend (Django Admin)
+            └── /django-admin/ ─────►  Backend (Django Admin)
                                    │
                               PostgreSQL + Redis
 ```
@@ -192,7 +192,7 @@ docker compose exec backend python manage.py collectstatic --noinput --clear
 
 ```
 https://yourdomain.com/api/health/         → {"status": "ok"}
-https://yourdomain.com/admin/              → Django Admin login
+https://yourdomain.com/django-admin/       → Django Admin login
 https://yourdomain.com/                    → Frontend SPA
 https://yourdomain.com/api/docs/           → Swagger API docs
 ```
@@ -256,7 +256,7 @@ Render offers Blueprint deployments from `render.yaml` or manual service setup:
 docker compose exec backend python manage.py createsuperuser
 
 # Set up payment configuration via Django Admin
-# Go to: https://yourdomain.com/admin/payments/payment/
+# Go to: https://yourdomain.com/django-admin/payments/payment/
 # Create a Payment with no order (order=None) to set QR code, UPI ID, bank details
 ```
 
