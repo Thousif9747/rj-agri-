@@ -23,9 +23,11 @@ async function request(endpoint, options = {}) {
       if (r.ok) {
         const d = await r.json()
         localStorage.setItem('access_token', d.access)
+        if (d.refresh) localStorage.setItem('refresh_token', d.refresh)
         return request(endpoint, { ...options, _retry: true })
       }
     }
+    sessionStorage.setItem('redirect_after_login', window.location.pathname)
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
     window.location.href = '/login'
@@ -91,10 +93,12 @@ export async function downloadFile(endpoint, defaultName = 'download.pdf') {
         if (r.ok) {
           const d = await r.json()
           localStorage.setItem('access_token', d.access)
+          if (d.refresh) localStorage.setItem('refresh_token', d.refresh)
           // Retry with new token
           return downloadFile(endpoint, defaultName)
         }
       }
+      sessionStorage.setItem('redirect_after_login', window.location.pathname)
       localStorage.removeItem('access_token')
       localStorage.removeItem('refresh_token')
       window.location.href = '/login'

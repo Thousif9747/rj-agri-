@@ -49,6 +49,9 @@ export function AuthProvider({ children }) {
   async function login(email, password) {
     const res = await post('/auth/login/', { email, password })
     if (!res.ok) {
+      if (res.status === 429) {
+        throw new Error('Too many login attempts. Please try again later.')
+      }
       throw new Error(res.data?.non_field_errors?.[0] || 'Login failed')
     }
     localStorage.setItem('access_token', res.data.access)
@@ -62,6 +65,9 @@ export function AuthProvider({ children }) {
   async function register(data) {
     const res = await post('/auth/register/', data)
     if (!res.ok) {
+      if (res.status === 429) {
+        throw new Error('Too many registration attempts. Please try again later.')
+      }
       const m = Object.values(res.data).flat().join(', ')
       throw new Error(m || 'Registration failed')
     }
@@ -71,6 +77,10 @@ export function AuthProvider({ children }) {
   async function logout() {
     // Remove FCM token from backend before clearing local state
     await removeFcmToken()
+    const refresh = localStorage.getItem('refresh_token')
+    if (refresh) {
+      await post('/auth/logout/', { refresh }).catch(() => {})
+    }
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
     setUser(null)
@@ -79,6 +89,9 @@ export function AuthProvider({ children }) {
   async function sendOtp(email, purpose) {
     const res = await post('/auth/send-otp/', { email, purpose })
     if (!res.ok) {
+      if (res.status === 429) {
+        throw new Error('Too many OTP requests. Please try again later.')
+      }
       const m = Object.values(res.data).flat().join(', ')
       throw new Error(m || 'Failed to send OTP')
     }

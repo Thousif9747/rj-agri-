@@ -28,7 +28,13 @@
     }
 
     if (user) {
-      navigate(getHomeRoute(user.role), { replace: true })
+      const redirectTo = sessionStorage.getItem('redirect_after_login')
+      if (redirectTo) {
+        sessionStorage.removeItem('redirect_after_login')
+        navigate(redirectTo, { replace: true })
+      } else {
+        navigate(getHomeRoute(user.role), { replace: true })
+      }
     }
 
     function handleLogin(e) {
@@ -37,7 +43,15 @@
       if (!loginForm.email || !loginForm.password) { setError('All fields are required'); return }
       setLoading(true)
       login(loginForm.email, loginForm.password)
-        .then(d => { navigate(getHomeRoute(d.user?.role), { replace: true }) })
+        .then(d => {
+          const redirectTo = sessionStorage.getItem('redirect_after_login')
+          if (redirectTo) {
+            sessionStorage.removeItem('redirect_after_login')
+            navigate(redirectTo, { replace: true })
+          } else {
+            navigate(getHomeRoute(d.user?.role), { replace: true })
+          }
+        })
         .catch(e => setError(e.message))
         .finally(() => setLoading(false))
     }

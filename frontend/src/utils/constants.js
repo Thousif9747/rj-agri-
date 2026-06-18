@@ -3,7 +3,6 @@ export const SITE_TAGLINE = 'Shop Smarter, Live Better'
 
 export const NAV_LINKS = [
   { label: 'Home', path: '/' },
-  { label: 'About', path: '/about' },
   { label: 'Products', path: '/products' },
   { label: 'Offers', path: '/offers' },
   { label: 'Orders', path: '/orders' },
