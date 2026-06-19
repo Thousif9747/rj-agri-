@@ -213,7 +213,7 @@ export default function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-lg border border-beige-200 z-50 overflow-hidden"
+            className="absolute right-0 mt-2 w-80 max-sm:fixed max-sm:left-4 max-sm:right-4 max-sm:w-auto bg-white rounded-2xl shadow-lg border border-beige-200 z-50 overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-beige-200">

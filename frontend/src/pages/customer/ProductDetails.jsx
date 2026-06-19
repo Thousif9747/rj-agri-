@@ -203,9 +203,14 @@ export default function ProductDetails() {
 
           <div className="mt-6 rounded-[1.5rem] border border-white/70 bg-white p-5 shadow-[0_10px_30px_rgba(26,61,31,0.06)]">
             <h3 className="text-sm font-medium text-gray-900 mb-2">Description</h3>
-            <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
-              {product.description || 'No description available.'}
-            </p>
+            <div className="max-h-72 overflow-y-auto pr-1 text-sm text-gray-600 leading-relaxed whitespace-pre-line break-words">
+              {product.description || <span className="text-gray-400 italic">No description available.</span>}
+            </div>
+            {product.description && product.description.length > 500 && (
+              <div className="mt-1 text-[11px] text-gray-400 text-center border-t border-gray-100 pt-2">
+                Scroll to read full description &darr;
+              </div>
+            )}
           </div>
 
           <div className="mt-8 flex items-center gap-4">
@@ -284,7 +289,7 @@ export default function ProductDetails() {
       {related.length > 0 && (
         <section>
           <h2 className="text-xl font-bold text-gray-900 mb-6">Related Products</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {related.map(p => (
               <Link key={p.id} to={`/products/${p.slug}`}>
                 <Card hover className="overflow-hidden">
