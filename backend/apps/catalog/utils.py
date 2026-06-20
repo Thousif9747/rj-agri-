@@ -18,6 +18,18 @@ def get_product_primary_image(product, request=None):
     return ''
 
 
+def get_product_primary_image_positions(product):
+    gallery_image = getattr(product, 'images', None)
+    if gallery_image is not None:
+        first_image = gallery_image.order_by('sort_order', 'created_at').first()
+        if first_image:
+            return {
+                'card_object_position': first_image.card_object_position or '50% 50%',
+                'object_position': first_image.object_position or '50% 50%',
+            }
+    return {'card_object_position': '50% 50%', 'object_position': '50% 50%'}
+
+
 def get_product_gallery_urls(product, request=None):
     gallery = getattr(product, 'images', None)
     urls = []

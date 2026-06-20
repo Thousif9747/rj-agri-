@@ -102,7 +102,13 @@ export default function ProductDetails() {
 
   const categoryName = typeof product.category === 'object' ? product.category?.name : ''
   const catSlug = product.category_slug || (typeof product.category === 'object' ? product.category?.slug : product.category)
-  const productImages = product.image_urls?.length ? product.image_urls : [product.image_url].filter(Boolean)
+  const productImages = product.images?.length
+    ? product.images
+    : product.image_urls?.length
+      ? product.image_urls.map(url => ({ image_url: url, card_object_position: product.card_object_position }))
+      : product.image_url
+        ? [{ image_url: product.image_url, card_object_position: product.card_object_position }]
+        : []
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -139,9 +145,10 @@ export default function ProductDetails() {
                   onClick={() => setLightboxIndex(index)}
                 >
                   <img
-                    src={image}
+                    src={image.image_url || image}
                     alt={`${product.name} ${index + 1}`}
                     className="h-full w-full object-cover"
+                    style={image.card_object_position ? { objectPosition: image.card_object_position } : {}}
                   />
                   <div className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-eco-700 shadow-sm">
                     {index + 1} / {productImages.length}
@@ -298,6 +305,7 @@ export default function ProductDetails() {
                       src={p.image_url || `https://placehold.co/300x300/f1f5f9/64748b?text=${p.name?.charAt(0)}`}
                       alt={p.name}
                       className="w-full h-full object-cover"
+                      style={p.card_object_position ? { objectPosition: p.card_object_position } : {}}
                     />
                   </div>
                   <div className="p-3">
@@ -360,7 +368,7 @@ export default function ProductDetails() {
 
           {/* Image */}
           <img
-            src={productImages[lightboxIndex]}
+            src={productImages[lightboxIndex]?.image_url || productImages[lightboxIndex]}
             alt={`${product.name} ${lightboxIndex + 1}`}
             className="max-h-[90vh] max-w-[90vw] object-contain select-none"
             onClick={(e) => e.stopPropagation()}

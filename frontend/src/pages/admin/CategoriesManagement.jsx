@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { get, post, extractList, patch } from '../../api/client'
+import ImageCropFrame from '../../components/ui/ImageCropFrame'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -27,6 +28,38 @@ export default function CategoriesManagement() {
   const [categoryToDelete, setCategoryToDelete] = useState(null)
   const [preview, setPreview] = useState(null)
 
+  // Crop state
+  const [rawImageUrl, setRawImageUrl] = useState(null)
+  const cropDataRef = useRef(null)
+
+  async function getCroppedImg(imageSrc, pixelCrop) {
+    const createImage = (url) =>
+      new Promise((resolve, reject) => {
+        const img = new Image()
+        img.crossOrigin = 'anonymous'
+        img.onload = () => resolve(img)
+        img.onerror = (e) => reject(e)
+        img.src = url
+      })
+    const image = await createImage(imageSrc)
+    const canvas = document.createElement('canvas')
+    canvas.width = pixelCrop.width
+    canvas.height = pixelCrop.height
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(image, pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height, 0, 0, pixelCrop.width, pixelCrop.height)
+    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.92))
+  }
+
+  async function handleApplyCrop() {
+    if (!rawImageUrl || !cropDataRef.current?.pixels) return
+    const blob = await getCroppedImg(rawImageUrl, cropDataRef.current.pixels)
+    const croppedFile = new File([blob], 'category-image.jpg', { type: 'image/jpeg' })
+    setForm(prev => ({ ...prev, image: croppedFile }))
+    setPreview(URL.createObjectURL(blob))
+    setRawImageUrl(null)
+    cropDataRef.current = null
+  }
+
   useEffect(() => {
     get('/catalog/categories/?all=1')
       .then(res => {
@@ -41,14 +74,6 @@ export default function CategoriesManagement() {
       setForm(prev => ({ ...prev, name, slug: slugify(name) }))
     } else {
       setForm(prev => ({ ...prev, name }))
-    }
-  }
-
-  function handleImageChange(e) {
-    const file = e.target.files[0]
-    if (file) {
-      setForm(prev => ({ ...prev, image: file }))
-      setPreview(URL.createObjectURL(file))
     }
   }
 
@@ -70,6 +95,7 @@ export default function CategoriesManagement() {
     setEditingId(null)
     setEditingSlug(null)
     setPreview(null)
+    setRawImageUrl(null)
   }
 
   function handleDeleteClick(category) {
@@ -194,14 +220,48 @@ export default function CategoriesManagement() {
               onChange={e => {
                 const file = e.target.files?.[0]
                 if (file) {
-                  setForm({ ...form, image: file })
-                  setPreview(URL.createObjectURL(file))
+                  setRawImageUrl(URL.createObjectURL(file))
+                  setForm(prev => ({ ...prev, image: file }))
+                  cropDataRef.current = null
                 }
               }}
               className="w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
             />
-            <p className="text-[10px] text-gray-400 mt-1">Max 10MB per image</p>
-            {preview && (
+            <p className="text-[10px] text-gray-400 mt-1">Max 10MB per image. Drag to crop after selecting.</p>
+
+            {rawImageUrl && (
+              <div className="mt-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-eco-800">Crop for category card</p>
+                  <span className="text-[10px] text-gray-400">Frame matches homepage category grid</span>
+                </div>
+                <ImageCropFrame
+                  key={rawImageUrl}
+                  src={rawImageUrl}
+                  aspect={2.1}
+                  onChange={data => { cropDataRef.current = data }}
+                />
+                <p className="text-[10px] text-gray-400">Drag frame to reposition. Drag the <span className="text-primary-600 font-medium">green corner</span> to resize.</p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleApplyCrop}
+                    className="px-4 py-1.5 rounded-lg bg-primary-500 text-white text-xs font-semibold hover:bg-primary-600 transition-colors"
+                  >
+                    Apply Crop
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setRawImageUrl(null); cropDataRef.current = null }}
+                    className="px-4 py-1.5 rounded-lg border border-beige-300 text-gray-600 text-xs font-medium hover:bg-beige-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {preview && !rawImageUrl && (
               <img src={preview} alt="Preview" className="mt-2 h-24 w-24 rounded-xl object-cover border border-beige-200" />
             )}
           </div>

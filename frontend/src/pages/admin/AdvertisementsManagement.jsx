@@ -1,12 +1,11 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
-import Cropper from 'react-easy-crop'
+import { useState, useEffect } from 'react'
 import { get, post, del, extractList } from '../../api/client'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Spinner from '../../components/ui/Spinner'
 import Modal from '../../components/ui/Modal'
-import 'react-easy-crop/react-easy-crop.css'
+import ImageCropFrame from '../../components/ui/ImageCropFrame'
 
 export default function AdvertisementsManagement() {
   const [products, setProducts] = useState([])
@@ -14,20 +13,16 @@ export default function AdvertisementsManagement() {
   const [loading, setLoading] = useState(true)
   const [adSaving, setAdSaving] = useState(false)
   const [adPreview, setAdPreview] = useState(null)
-  const cropRef = useRef(null)
   const [adForm, setAdForm] = useState({
     title: '',
     display_order: 0,
     is_active: true,
     image: null,
     preview: '',
-    _originalPreview: '',
     imageSource: 'upload',
     selectedProductRef: null,
     objectPosition: { x: 50, y: 50 },
   })
-  const [crop, setCrop] = useState({ x: 0, y: 0 })
-  const [zoom, setZoom] = useState(1)
   const [productSearch, setProductSearch] = useState('')
 
   // Helper to select a product image and populate the ad form (shared by suggestions and image grid)
@@ -47,7 +42,6 @@ export default function AdvertisementsManagement() {
       ...prev,
       selectedProductRef: { productName: product.name, imageUrl: img.image_url },
       preview: img.image_url,
-      _originalPreview: img.image_url,
       image: fileObj,
     }))
   }
@@ -79,7 +73,6 @@ export default function AdvertisementsManagement() {
         is_active: true,
         image: null,
         preview: '',
-        _originalPreview: '',
         imageSource: 'upload',
         selectedProductRef: null,
         objectPosition: { x: 50, y: 50 },
@@ -97,63 +90,11 @@ export default function AdvertisementsManagement() {
     }
   }
 
-  /* ── react-easy-crop handler: generate pixel-accurate cropped preview using canvas ── */
-  async function getCroppedImg(imageSrc, pixelCrop) {
-    const createImage = url =>
-      new Promise((resolve, reject) => {
-        const img = new Image()
-        img.crossOrigin = 'anonymous'
-        img.onload = () => resolve(img)
-        img.onerror = e => reject(e)
-        img.src = url
-      })
-
-    const image = await createImage(imageSrc)
-    const canvas = document.createElement('canvas')
-    canvas.width = pixelCrop.width
-    canvas.height = pixelCrop.height
-    const ctx = canvas.getContext('2d')
-
-    ctx.drawImage(
-      image,
-      pixelCrop.x,
-      pixelCrop.y,
-      pixelCrop.width,
-      pixelCrop.height,
-      0,
-      0,
-      pixelCrop.width,
-      pixelCrop.height
+  function handleAdCropChange({ objectPosition }) {
+    const [x, y] = objectPosition.split('% ').map(v => parseInt(v, 10))
+    setAdForm(prev => ({ ...prev, objectPosition: { x: isNaN(x) ? 50 : x, y: isNaN(y) ? 50 : y } })
     )
-
-    return new Promise(resolve => canvas.toBlob(blob => resolve(URL.createObjectURL(blob)), 'image/jpeg'))
   }
-
-  const onCropComplete = useCallback(async (_, croppedAreaPixels) => {
-    // Use pixel crop area to produce a cropped preview that exactly matches the frame
-    try {
-      const src = adForm._originalPreview || adForm.preview || adForm.selectedProductRef?.imageUrl
-      if (!src || !croppedAreaPixels) return
-      const croppedUrl = await getCroppedImg(src, croppedAreaPixels)
-
-      // compute objectPosition (center of cropped area in percent) so backend receives consistent placement
-      const createImage = url =>
-        new Promise((resolve, reject) => {
-          const img = new Image()
-          img.crossOrigin = 'anonymous'
-          img.onload = () => resolve(img)
-          img.onerror = e => reject(e)
-          img.src = url
-        })
-      const img = await createImage(src)
-      const centerX = Math.round(((croppedAreaPixels.x + croppedAreaPixels.width / 2) / img.width) * 100)
-      const centerY = Math.round(((croppedAreaPixels.y + croppedAreaPixels.height / 2) / img.height) * 100)
-
-      setAdForm(prev => ({ ...prev, preview: croppedUrl, objectPosition: { x: centerX, y: centerY } }))
-    } catch (err) {
-      // fallback: ignore
-    }
-  }, [adForm._originalPreview, adForm.preview, adForm.selectedProductRef])
 
   if (loading) return <Spinner />
 
@@ -256,8 +197,8 @@ export default function AdvertisementsManagement() {
                         ...prev,
                         image: file,
                         preview: url,
-                        _originalPreview: url,
                         selectedProductRef: null,
+                        objectPosition: { x: 50, y: 50 },
                       }))
                     }}
                   />
@@ -266,68 +207,16 @@ export default function AdvertisementsManagement() {
                   </p>
                 </div>
 
-                {/* react-easy-crop frame — move + scale */}
                 {adForm.preview && (
                   <div className="space-y-2">
-                    <p className="text-xs font-medium text-eco-800">Frame adjustment</p>
-                    <p className="text-[10px] text-gray-400">Move and scale the image within the carousel frame.</p>
-
-                    {/* Cropper container */}
-                    <div
-                      ref={cropRef}
-                      className="relative overflow-hidden rounded-xl border-2 border-primary-300 bg-black/5"
-                      style={{ aspectRatio: '1.4 / 1', maxHeight: 200 }}
-                    >
-                      <Cropper
-                        image={adForm.preview}
-                        crop={crop}
-                        zoom={zoom}
-                        aspect={2.7 / 1}
-                        objectFit="cover"
-                        onCropChange={setCrop}
-                        onZoomChange={setZoom}
-                        onCropComplete={onCropComplete}
-                        restrictPosition
-                      />
-                    </div>
-
-                    {/* Zoom slider + position indicators + reset */}
-                    <div className="flex flex-col gap-2">
-                      {/* Zoom slider */}
-                      <div className="flex items-center gap-3">
-                        <span className="text-[10px] text-gray-400 font-mono w-6">1×</span>
-                        <input
-                          type="range"
-                          min={1}
-                          max={3}
-                          step={0.01}
-                          value={zoom}
-                          onChange={e => setZoom(Number(e.target.value))}
-                          className="flex-1 h-1.5 accent-primary-500 rounded-full cursor-pointer"
-                        />
-                        <span className="text-[10px] text-gray-400 font-mono w-6 text-right">3×</span>
-                      </div>
-
-                      {/* Position + reset */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-mono text-gray-500">X: {adForm.objectPosition.x}%</span>
-                          <span className="text-[10px] font-mono text-gray-500">Y: {adForm.objectPosition.y}%</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCrop({ x: 0, y: 0 })
-                            setZoom(1)
-                            setAdForm(prev => ({ ...prev, objectPosition: { x: 50, y: 50 } }))
-                          }}
-                          className="text-[10px] text-primary-600 hover:text-primary-800 font-medium underline underline-offset-2"
-                        >
-                          Reset
-                        </button>
-                      </div>
-                    </div>
-                    <p className="text-[10px] text-gray-400">Drag to reposition. Use the slider to zoom. The frame matches the homepage carousel aspect ratio.</p>
+                    <p className="text-xs font-medium text-eco-800">Crop frame — homepage carousel (2.7 : 1)</p>
+                    <ImageCropFrame
+                      key={adForm.preview}
+                      src={adForm.preview}
+                      aspect={2.7}
+                      onChange={handleAdCropChange}
+                    />
+                    <p className="text-[10px] text-gray-400">Drag frame to reposition. Drag the <span className="text-primary-600 font-medium">green corner</span> to resize. Frame matches the homepage carousel.</p>
                   </div>
                 )}
               </>
@@ -404,57 +293,16 @@ export default function AdvertisementsManagement() {
                   <p className="text-sm text-gray-400">No products with images yet.</p>
                 )}
 
-                {/* Crop frame for product-sourced image */}
                 {adForm.preview && (
                   <div className="mt-4 space-y-2">
-                    <p className="text-xs font-medium text-eco-800">Frame adjustment</p>
-                    <p className="text-[10px] text-gray-400">Move and scale the image within the carousel frame.</p>
-                    <div className="relative overflow-hidden rounded-xl border-2 border-primary-300 bg-black/5" style={{ aspectRatio: '1.4 / 1', maxHeight: 200 }}>
-                      <Cropper
-                        image={adForm.preview}
-                        crop={crop}
-                        zoom={zoom}
-                        aspect={2.7 / 1}
-                        objectFit="cover"
-                        onCropChange={setCrop}
-                        onZoomChange={setZoom}
-                        onCropComplete={onCropComplete}
-                        restrictPosition
-                      />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center gap-3">
-                        <span className="text-[10px] text-gray-400 font-mono w-6">1×</span>
-                        <input
-                          type="range"
-                          min={1}
-                          max={3}
-                          step={0.01}
-                          value={zoom}
-                          onChange={e => setZoom(Number(e.target.value))}
-                          className="flex-1 h-1.5 accent-primary-500 rounded-full cursor-pointer"
-                        />
-                        <span className="text-[10px] text-gray-400 font-mono w-6 text-right">3×</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-mono text-gray-500">X: {adForm.objectPosition.x}%</span>
-                          <span className="text-[10px] font-mono text-gray-500">Y: {adForm.objectPosition.y}%</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCrop({ x: 0, y: 0 })
-                            setZoom(1)
-                            setAdForm(prev => ({ ...prev, objectPosition: { x: 50, y: 50 } }))
-                          }}
-                          className="text-[10px] text-primary-600 hover:text-primary-800 font-medium underline underline-offset-2"
-                        >
-                          Reset
-                        </button>
-                      </div>
-                    </div>
-                    <p className="text-[10px] text-gray-400">Drag to reposition. Use the slider to zoom. The frame matches the homepage carousel aspect ratio.</p>
+                    <p className="text-xs font-medium text-eco-800">Crop frame — homepage carousel (2.7 : 1)</p>
+                    <ImageCropFrame
+                      key={adForm.preview}
+                      src={adForm.preview}
+                      aspect={2.7}
+                      onChange={handleAdCropChange}
+                    />
+                    <p className="text-[10px] text-gray-400">Drag frame to reposition. Drag the <span className="text-primary-600 font-medium">green corner</span> to resize.</p>
                   </div>
                 )}
               </div>

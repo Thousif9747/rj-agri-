@@ -301,6 +301,7 @@ export default function Home() {
                         src={product.image_url || `https://placehold.co/300x300/dceddc/64748b?text=${product.name?.charAt(0)}`}
                         alt={product.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        style={product.card_object_position ? { objectPosition: product.card_object_position } : {}}
                       />
                       {product.offer_info?.badge_label && (
                         <div className="absolute left-3 top-3">

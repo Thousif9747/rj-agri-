@@ -22,10 +22,7 @@ export default function ProductEditPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [categories, setCategories] = useState([])
-  const [cropModal, setCropModal] = useState(null) // { key, imageUrl, currentPos } or null
-  const [imageCrops, setImageCrops] = useState({})
-  function handleCropChange(key, newCrop) { setImageCrops(prev => ({ ...prev, [key]: { ...(prev[key] || { zoom: 1 }), crop: newCrop } })) }
-  function handleZoomChange(key, newZoom) { setImageCrops(prev => ({ ...prev, [key]: { ...(prev[key] || { crop: { x: 0, y: 0 } }), zoom: newZoom } })) }
+  const [cropModal, setCropModal] = useState(null)
   const [form, setForm] = useState(null)
 
   useEffect(() => {
@@ -41,7 +38,7 @@ export default function ProductEditPage() {
           base_price: p.base_price,
           category: typeof p.category === 'object' ? p.category?.id || '' : p.category || '',
           unit_label: p.unit_label || '',
-          existingImages: (p.images || []).map(img => ({ id: img.id, image_url: img.image_url, is_homepage_banner: !!img.is_homepage_banner, sort_order: img.sort_order ?? 0, object_position: img.object_position || '50% 50%' })),
+          existingImages: (p.images || []).map(img => ({ id: img.id, image_url: img.image_url, is_homepage_banner: !!img.is_homepage_banner, sort_order: img.sort_order ?? 0, object_position: img.object_position || '50% 50%', card_object_position: img.card_object_position || '50% 50%' })),
           newImages: [],
           is_active: p.is_active ?? false,
           is_available: p.is_available ?? false,
@@ -53,18 +50,19 @@ export default function ProductEditPage() {
     load()
   }, [slug])
 
-  function handleCropModalSave({ objectPosition }) {
+  function handleCropModalSave({ objectPosition, positions }) {
     if (!cropModal) return
     const { key } = cropModal
+    const cardPos = positions?.['Product Card'] || objectPosition
     setForm(prev => {
       if (!prev) return prev
       if (key.startsWith('existing-')) {
         const id = key.replace('existing-', '')
-        return { ...prev, existingImages: prev.existingImages.map(img => img.id === id ? { ...img, is_homepage_banner: true, object_position: objectPosition } : img) }
+        return { ...prev, existingImages: prev.existingImages.map(img => String(img.id) === id ? { ...img, is_homepage_banner: true, object_position: objectPosition, card_object_position: cardPos } : img) }
       }
       if (key.startsWith('new-')) {
         const idx = parseInt(key.replace('new-', ''), 10)
-        return { ...prev, newImages: prev.newImages.map((img, i) => i === idx ? { ...img, is_homepage_banner: true, object_position: objectPosition } : img) }
+        return { ...prev, newImages: prev.newImages.map((img, i) => i === idx ? { ...img, is_homepage_banner: true, object_position: objectPosition, card_object_position: cardPos } : img) }
       }
       return prev
     })
@@ -88,6 +86,7 @@ export default function ProductEditPage() {
     payload.append('existing_image_state', JSON.stringify(form.existingImages))
     payload.append('new_image_banners', JSON.stringify(form.newImages.map(img => !!img.is_homepage_banner)))
     payload.append('new_image_positions', JSON.stringify(form.newImages.map(img => img.object_position || '50% 50%')))
+    payload.append('new_card_positions', JSON.stringify(form.newImages.map(img => img.card_object_position || '50% 50%')))
     if (form.newImages.length > 0) form.newImages.forEach(item => payload.append('images', item.file))
     const res = await patch(`/catalog/products/${slug}/`, payload)
     if (res.ok) navigate('/admin/products')
@@ -157,8 +156,7 @@ export default function ProductEditPage() {
                                 type="button"
                                 onClick={() => {
                                   const cropKey = `existing-${image.id}`
-                                  const cropState = imageCrops[cropKey] || { crop: { x: 0, y: 0 }, zoom: 1 }
-                                  setCropModal({ key: cropKey, imageUrl: image.image_url, currentPos: image.object_position || '50% 50%', initialCrop: cropState.crop, initialZoom: cropState.zoom })
+                                  setCropModal({ key: cropKey, imageUrl: image.image_url, objectPosition: image.object_position, cardObjectPosition: image.card_object_position })
                                 }}
                                 className="flex-1 flex items-center gap-1.5 rounded-full bg-primary-500/90 px-3 py-1.5 text-[10px] font-semibold text-white shadow-sm hover:bg-primary-600 transition-colors"
                               >
@@ -179,8 +177,7 @@ export default function ProductEditPage() {
                               type="button"
                               onClick={() => {
                                 const cropKey = `existing-${image.id}`
-                                const cropState = imageCrops[cropKey] || { crop: { x: 0, y: 0 }, zoom: 1 }
-                                setCropModal({ key: cropKey, imageUrl: image.image_url, currentPos: image.object_position || '50% 50%', initialCrop: cropState.crop, initialZoom: cropState.zoom })
+                                setCropModal({ key: cropKey, imageUrl: image.image_url, objectPosition: image.object_position, cardObjectPosition: image.card_object_position })
                               }}
                               className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-white/92 px-3 py-1.5 text-[10px] font-semibold text-eco-800 shadow-sm hover:bg-white transition-colors"
                             >
@@ -211,8 +208,7 @@ export default function ProductEditPage() {
                                 type="button"
                                 onClick={() => {
                                   const cropKey = `new-${index}`
-                                  const cropState = imageCrops[cropKey] || { crop: { x: 0, y: 0 }, zoom: 1 }
-                                  setCropModal({ key: cropKey, imageUrl: image.preview, currentPos: image.object_position || '50% 50%', initialCrop: cropState.crop, initialZoom: cropState.zoom })
+                                  setCropModal({ key: cropKey, imageUrl: image.preview, objectPosition: image.object_position, cardObjectPosition: image.card_object_position })
                                 }}
                                 className="flex-1 flex items-center gap-1.5 rounded-full bg-primary-500/90 px-3 py-1.5 text-[10px] font-semibold text-white shadow-sm hover:bg-primary-600 transition-colors"
                               >
@@ -233,8 +229,7 @@ export default function ProductEditPage() {
                               type="button"
                               onClick={() => {
                                 const cropKey = `new-${index}`
-                                const cropState = imageCrops[cropKey] || { crop: { x: 0, y: 0 }, zoom: 1 }
-                                setCropModal({ key: cropKey, imageUrl: image.preview, currentPos: image.object_position || '50% 50%', initialCrop: cropState.crop, initialZoom: cropState.zoom })
+                                setCropModal({ key: cropKey, imageUrl: image.preview, objectPosition: image.object_position, cardObjectPosition: image.card_object_position })
                               }}
                               className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-white/92 px-3 py-1.5 text-[10px] font-semibold text-eco-800 shadow-sm hover:bg-white transition-colors"
                             >
@@ -276,9 +271,15 @@ export default function ProductEditPage() {
           onSave={handleCropModalSave}
           imageUrl={cropModal.imageUrl}
           aspectRatio={1.4}
-          initialCrop={cropModal.initialCrop || { x: 0, y: 0 }}
-          initialZoom={cropModal.initialZoom || 1}
-          title="Position Image for Homepage Ad"
+          cropContexts={[
+            { label: 'Product Card', ratio: 1 },
+            { label: 'Homepage Banner', ratio: 1.4 },
+          ]}
+          initialPositions={{
+            'Homepage Banner': cropModal.objectPosition || '50% 50%',
+            'Product Card': cropModal.cardObjectPosition || '50% 50%',
+          }}
+          title="Position Image"
         />
       )}
     </div>

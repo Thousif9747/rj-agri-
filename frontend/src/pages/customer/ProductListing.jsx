@@ -243,6 +243,7 @@ export default function ProductListing() {
                               src={product.image_url || `https://placehold.co/300x300/f1f5f9/64748b?text=${product.name?.charAt(0)}`}
                               alt={product.name}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                              style={product.card_object_position ? { objectPosition: product.card_object_position } : {}}
                             />
                           </div>
                         </Link>
