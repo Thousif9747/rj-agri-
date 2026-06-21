@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { get, post, patch, del, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
@@ -50,6 +51,7 @@ export default function UsersManagement() {
   const [addForm, setAddForm] = useState({ email: '', password: '', confirmPassword: '', full_name: '', phone: '' })
   const [addError, setAddError] = useState('')
   const [addSaving, setAddSaving] = useState(false)
+  const { showToast } = useToast()
 
   useEffect(() => {
     fetchUsers()
@@ -64,6 +66,7 @@ export default function UsersManagement() {
     const url = roleFilter ? `/auth/users/?role=${roleFilter}` : '/auth/users/'
     const res = await get(url)
     if (res.ok) setUsers(extractList(res.data))
+    else showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Failed to load users', type: 'error' })
     setLoading(false)
   }
 
@@ -90,6 +93,9 @@ export default function UsersManagement() {
     if (res.ok) {
       setUsers(prev => prev.map(u => u.id === user.id ? { ...u, role: newRole } : u))
       if (selected?.id === user.id) setSelected({ ...selected, role: newRole })
+      showToast({ title: 'Updated', message: `User role changed to ${newRole}`, type: 'success' })
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
     }
     setSaving(false)
   }
@@ -100,6 +106,9 @@ export default function UsersManagement() {
     if (res.ok) {
       setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_active: res.data.is_active } : u))
       if (selected?.id === user.id) setSelected({ ...selected, is_active: res.data.is_active })
+      showToast({ title: 'Updated', message: `User ${res.data.is_active ? 'activated' : 'deactivated'} successfully`, type: 'success' })
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
     }
     setSaving(false)
   }
@@ -115,6 +124,9 @@ export default function UsersManagement() {
     if (res.ok) {
       setUsers(prev => prev.filter(u => u.id !== confirmDelete.id))
       if (selected?.id === confirmDelete.id) setSelected(null)
+      showToast({ title: 'Deleted', message: 'User deleted successfully', type: 'success' })
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
     }
     setConfirmDelete(null)
     setSaving(false)
@@ -140,6 +152,7 @@ export default function UsersManagement() {
       setAddForm({ email: '', password: '', confirmPassword: '', full_name: '', phone: '' })
       setShowAddModal(false)
       fetchUsers()
+      showToast({ title: 'Created', message: 'Delivery partner created successfully', type: 'success' })
     } else {
       const msg = Object.values(res.data || {}).flat().join(', ')
       setAddError(msg || 'Failed to create user')

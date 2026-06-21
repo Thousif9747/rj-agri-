@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { get, patch, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -46,6 +47,7 @@ function getStockStatus(stock) {
 }
 
 function RestockModal({ product, isOpen, onClose, onSaved }) {
+  const { showToast } = useToast()
   const [delta, setDelta] = useState('10')
   const [active, setActive] = useState(true)
   const [available, setAvailable] = useState(true)
@@ -78,6 +80,9 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
     if (res.ok) {
       onSaved?.(res.data)
       onClose()
+      showToast({ title: 'Updated', message: 'Stock updated successfully', type: 'success' })
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
     }
     setSaving(false)
   }
@@ -157,6 +162,7 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
 }
 
 export default function InventoryManagement() {
+  const { showToast: showToastMain } = useToast()
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [restockProduct, setRestockProduct] = useState(null)
@@ -171,11 +177,6 @@ export default function InventoryManagement() {
   })
 
   useEffect(() => {
-    get('/catalog/products/', { all: 1, ordering: '-stock' })
-      .then(res => {
-        if (res.ok) setProducts(extractList(res.data))
-      })
-      .finally(() => setLoading(false))
     loadProducts()
   }, [])
 
@@ -286,6 +287,9 @@ export default function InventoryManagement() {
         available: 'keep',
         featured: 'keep',
       })
+      showToastMain({ title: 'Updated', message: 'Bulk changes applied successfully', type: 'success' })
+    } else {
+      showToastMain({ title: 'Error', message: 'Some updates failed. Please try again.', type: 'error' })
     }
     setBulkSaving(false)
   }

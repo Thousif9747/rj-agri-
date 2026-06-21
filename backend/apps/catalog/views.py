@@ -1,10 +1,12 @@
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets, permissions, status
+from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
 from django.db.models import Q, Avg, Count
 import uuid
-from .models import Category, Product, ProductReview, AdBanner, Offer
-from .serializers import CategorySerializer, ProductSerializer, ProductReviewSerializer, AdBannerSerializer, OfferSerializer
+from .models import Category, Product, ProductReview, ProductImage, AdBanner, Offer
+from .serializers import CategorySerializer, ProductSerializer, ProductReviewSerializer, AdBannerSerializer, OfferSerializer, ProductImageSerializer
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
@@ -14,7 +16,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_permissions(self):
-        if self.action in ('create', 'update', 'partial_update', 'destroy'):
+        if self.action in ('create', 'update', 'partial_update', 'destroy', 'remove_image'):
             return [permissions.IsAdminUser()]
         return [permissions.AllowAny()]
 
@@ -24,6 +26,15 @@ class CategoryViewSet(viewsets.ModelViewSet):
         if self.action in ('update', 'partial_update', 'destroy'):
             return Category.objects.all()
         return Category.objects.filter(is_active=True)
+
+    @action(detail=True, methods=['post'])
+    def remove_image(self, request, slug=None):
+        category = self.get_object()
+        if category.image:
+            category.image.delete(save=False)
+            category.image = None
+            category.save(update_fields=['image'])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -124,6 +135,14 @@ class OfferViewSet(viewsets.ModelViewSet):
         return qs.filter(is_active=True)
 
 
+class ProductImageViewSet(viewsets.ModelViewSet):
+    queryset = ProductImage.objects.all()
+    serializer_class = ProductImageSerializer
+    permission_classes = [permissions.IsAdminUser]
+    lookup_field = 'id'
+    http_method_names = ['delete', 'head', 'options']
+
+
 class ProductReviewViewSet(viewsets.ModelViewSet):
     queryset = ProductReview.objects.select_related('user__profile')
     serializer_class = ProductReviewSerializer
@@ -141,7 +160,7 @@ class ProductReviewViewSet(viewsets.ModelViewSet):
         return [permissions.IsAuthenticated()]
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        serializer.save(user=self.request.user, is_approved=True)
 
     def perform_update(self, serializer):
         if serializer.instance.user != self.request.user and self.request.user.role != 'ADM':
@@ -161,12 +180,23 @@ class AdBannerViewSet(viewsets.ModelViewSet):
     lookup_field = 'id'
 
     def get_permissions(self):
-        if self.action in ('create', 'update', 'partial_update', 'destroy'):
+        if self.action in ('create', 'update', 'partial_update', 'destroy', 'remove_image'):
             return [permissions.IsAdminUser()]
         return [permissions.AllowAny()]
 
     def get_queryset(self):
+        if self.action in ('update', 'partial_update', 'destroy', 'remove_image'):
+            return AdBanner.objects.all()
         if self.action == 'list' and self.request.query_params.get('all'):
             return AdBanner.objects.all()
         return AdBanner.objects.filter(is_active=True)
+
+    @action(detail=True, methods=['post'])
+    def remove_image(self, request, id=None):
+        banner = self.get_object()
+        if banner.image:
+            banner.image.delete(save=False)
+            banner.image = None
+            banner.save(update_fields=['image'])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { get, post, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -24,9 +25,10 @@ export default function ProductCreatePage() {
   const [form, setForm] = useState({
     name: '', slug: '', description: '', base_price: '', category: '', unit_label: '', newImages: [], is_active: true, is_available: true, is_featured: false,
   })
+  const { showToast } = useToast()
 
   useEffect(() => {
-    get('/catalog/categories/').then(r => { if (r.ok) setCategories(extractList(r.data)) })
+    get('/catalog/categories/').then(r => { if (r.ok) setCategories(extractList(r.data)) }).catch(() => showToast({ title: 'Error', message: 'Failed to load categories', type: 'error' }))
   }, [])
 
   const [cropModal, setCropModal] = useState(null)
@@ -64,7 +66,12 @@ export default function ProductCreatePage() {
     if (form.newImages.length > 0) form.newImages.forEach(item => payload.append('images', item.file))
 
     const res = await post('/catalog/products/', payload)
-    if (res.ok) navigate('/admin/products')
+    if (res.ok) {
+      showToast({ title: 'Created', message: 'Product created successfully', type: 'success' })
+      navigate('/admin/products')
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+    }
     setSaving(false)
   }
 

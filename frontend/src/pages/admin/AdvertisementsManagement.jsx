@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { get, post, del, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -24,6 +25,7 @@ export default function AdvertisementsManagement() {
     objectPosition: { x: 50, y: 50 },
   })
   const [productSearch, setProductSearch] = useState('')
+  const { showToast } = useToast()
 
   // Helper to select a product image and populate the ad form (shared by suggestions and image grid)
   async function selectProductImage(product, imgIndex = 0) {
@@ -52,6 +54,7 @@ export default function AdvertisementsManagement() {
         if (productsRes.ok) setProducts(extractList(productsRes.data))
         if (adRes.ok) setAdBanners(extractList(adRes.data))
       })
+      .catch(() => showToast({ title: 'Error', message: 'Failed to load data', type: 'error' }))
       .finally(() => setLoading(false))
   }, [])
 
@@ -79,6 +82,9 @@ export default function AdvertisementsManagement() {
       })
       const refreshed = await get('/catalog/ad-banners/', { all: 1 })
       if (refreshed.ok) setAdBanners(extractList(refreshed.data))
+      showToast({ title: 'Created', message: 'Advertisement created successfully', type: 'success' })
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
     }
     setAdSaving(false)
   }
@@ -87,6 +93,9 @@ export default function AdvertisementsManagement() {
     const res = await del(`/catalog/ad-banners/${id}/`)
     if (res.ok) {
       setAdBanners(prev => prev.filter(item => item.id !== id))
+      showToast({ title: 'Deleted', message: 'Advertisement deleted successfully', type: 'success' })
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
     }
   }
 
@@ -363,14 +372,27 @@ export default function AdvertisementsManagement() {
                       {ad.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setAdPreview(ad)}>
-                      View
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleDeleteAd(ad.id)}>
-                      Delete
-                    </Button>
-                  </div>
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setAdPreview(ad)}>
+                        View
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => handleDeleteAd(ad.id)}>
+                        Delete
+                      </Button>
+                      <Button size="sm" variant="outline" className="!text-red-600 hover:!bg-red-50" onClick={async () => {
+                        const res = await post(`/catalog/ad-banners/${ad.id}/remove-image/`, {})
+                        if (res.ok) {
+                          setAdBanners(prev => prev.map(item =>
+                            item.id === ad.id ? { ...item, image_url: null, image: null } : item
+                          ))
+                          showToast({ title: 'Removed', message: 'Image removed successfully', type: 'success' })
+                        } else {
+                          showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+                        }
+                      }}>
+                        Remove Image
+                      </Button>
+                    </div>
                 </div>
               ))}
             </div>

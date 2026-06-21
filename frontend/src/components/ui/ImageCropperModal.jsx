@@ -27,7 +27,7 @@ export default function ImageCropperModal({
 
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
   const finalImageUrl = imageUrl
-    ? (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')
+    ? (imageUrl.startsWith('http://') || imageUrl.startsWith('https://') || imageUrl.startsWith('blob:') || imageUrl.startsWith('data:')
         ? imageUrl
         : `${apiBase}${imageUrl}`)
     : ''

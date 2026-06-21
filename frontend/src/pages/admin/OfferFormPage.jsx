@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { get, post, patch, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import ImageCropFrame from '../../components/ui/ImageCropFrame'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -45,6 +46,7 @@ export default function OfferFormPage() {
   const [productSearch, setProductSearch] = useState('')
   // Crop context — lets admin preview the focal point at each display context
   const [cropAspect, setCropAspect] = useState(2.7)
+  const { showToast } = useToast()
   const OFFER_CROP_CONTEXTS = [
     { label: 'Offer Card', ratio: 1.8 },
     { label: 'Homepage Banner', ratio: 2.7 },
@@ -53,7 +55,7 @@ export default function OfferFormPage() {
   useEffect(() => {
     get('/catalog/products/', { page_size: 200 }).then(r => {
       if (r.ok) setProducts(extractList(r.data))
-    })
+    }).catch(() => showToast({ title: 'Error', message: 'Failed to load products', type: 'error' }))
   }, [])
 
   useEffect(() => {
@@ -155,12 +157,22 @@ export default function OfferFormPage() {
       const res = isEditing
         ? await patch(`/catalog/offers/${id}/`, fd)
         : await post('/catalog/offers/', fd)
-      if (res.ok) navigate('/admin/offers')
+      if (res.ok) {
+        showToast({ title: isEditing ? 'Updated' : 'Created', message: `Offer ${isEditing ? 'updated' : 'created'} successfully`, type: 'success' })
+        navigate('/admin/offers')
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+      }
     } else {
       const res = isEditing
         ? await patch(`/catalog/offers/${id}/`, basePayload)
         : await post('/catalog/offers/', basePayload)
-      if (res.ok) navigate('/admin/offers')
+      if (res.ok) {
+        showToast({ title: isEditing ? 'Updated' : 'Created', message: `Offer ${isEditing ? 'updated' : 'created'} successfully`, type: 'success' })
+        navigate('/admin/offers')
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+      }
     }
     setSaving(false)
   }

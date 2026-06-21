@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { get, post, del, extractList } from '../../api/client'
 import { useCart } from '../../context/CartContext'
@@ -17,7 +17,8 @@ import { formatPrice, timeAgo } from '../../utils/formatters'
 
 export default function ProductDetails() {
   const { slug } = useParams()
-  const { addItem } = useCart()
+  const navigate = useNavigate()
+  const { addItem, setDirectCheckoutItem } = useCart()
   const { user } = useAuth()
   const [product, setProduct] = useState(null)
   const [related, setRelated] = useState([])
@@ -95,6 +96,26 @@ export default function ProductDetails() {
     setAdding(true)
     await addItem(product, quantity)
     setAdding(false)
+  }
+
+  async function handleBuyNow() {
+    if (!user) {
+      navigate('/login')
+      return
+    }
+    setDirectCheckoutItem({
+      product: product.id,
+      product_name: product.name,
+      product_slug: product.slug,
+      product_price: product.base_price,
+      product_image: product.image_url || (product.images?.[0]?.image_url) || '',
+      quantity,
+      offer_info: product.offer_info || null,
+      line_total: product.offer_info
+        ? product.offer_info.discounted_price * quantity
+        : product.base_price * quantity,
+    })
+    navigate('/checkout')
   }
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
@@ -241,6 +262,12 @@ export default function ProductDetails() {
                 <Button onClick={handleAdd} disabled={adding} className="flex-1">
                   {adding ? 'Adding...' : 'Add to Cart'}
                 </Button>
+                <button
+                  onClick={handleBuyNow}
+                  className="flex-1 py-2.5 rounded-full font-bold text-sm transition-all duration-200 active:scale-95 bg-gradient-to-r from-gold-400 to-gold-600 text-white shadow-[0_6px_24px_rgba(217,164,65,0.4)] hover:shadow-[0_8px_32px_rgba(217,164,65,0.5)] hover:from-gold-500 hover:to-gold-700 inline-flex items-center justify-center"
+                >
+                  Buy Now
+                </button>
               </>
             ) : (
               <div className="w-full p-4 bg-gray-100 rounded-xl text-center">

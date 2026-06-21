@@ -50,6 +50,15 @@ function ProtectedRoute({ children, adminOnly = false }) {
   return children
 }
 
+// Prevents admins / delivery partners from landing on customer pages via back-nav
+function CustomerRoute({ children }) {
+  const { user, loading } = useAuth()
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
+  if (user?.role === 'ADM') return <Navigate to="/admin" replace />
+  if (user?.role === 'DLV') return <Navigate to="/delivery" replace />
+  return children
+}
+
 function RoleRedirect() {
   const { user } = useAuth()
   if (!user) return <Navigate to="/login" replace />
@@ -62,7 +71,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route element={<MainLayout />}>
+      <Route element={<CustomerRoute><MainLayout /></CustomerRoute>}>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />

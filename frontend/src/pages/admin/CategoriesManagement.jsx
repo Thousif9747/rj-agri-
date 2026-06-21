@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { get, post, extractList, patch } from '../../api/client'
+import { get, post, patch, del, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import ImageCropFrame from '../../components/ui/ImageCropFrame'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -27,6 +28,7 @@ export default function CategoriesManagement() {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [categoryToDelete, setCategoryToDelete] = useState(null)
   const [preview, setPreview] = useState(null)
+  const { showToast } = useToast()
 
   // Crop state
   const [rawImageUrl, setRawImageUrl] = useState(null)
@@ -65,6 +67,7 @@ export default function CategoriesManagement() {
       .then(res => {
         if (res.ok) setCategories(extractList(res.data))
       })
+      .catch(() => showToast({ title: 'Error', message: 'Failed to load categories', type: 'error' }))
       .finally(() => setLoading(false))
   }, [])
 
@@ -107,17 +110,15 @@ export default function CategoriesManagement() {
     if (!categoryToDelete) return
     setSaving(true)
     try {
-      const res = await fetch(`/api/catalog/categories/${categoryToDelete.slug}/`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': 'Bearer ' + localStorage.getItem('access_token'),
-        },
-      })
+      const res = await del(`/catalog/categories/${categoryToDelete.slug}/`)
       if (res.ok) {
         setCategories(prev => prev.filter(c => c.id !== categoryToDelete.id))
+        showToast({ title: 'Deleted', message: 'Category deleted successfully', type: 'success' })
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
       }
     } catch (err) {
-      console.error('Delete failed', err)
+      showToast({ title: 'Error', message: 'Something went wrong', type: 'error' })
     }
     setSaving(false)
     setShowDeleteModal(false)
@@ -140,12 +141,18 @@ export default function CategoriesManagement() {
       if (res.ok) {
         setCategories(prev => prev.map(c => c.id === editingId ? res.data : c))
         handleCancelEdit()
+        showToast({ title: 'Updated', message: 'Category updated successfully', type: 'success' })
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
       }
     } else {
       const res = await post('/catalog/categories/', formData)
       if (res.ok) {
         setCategories(prev => [...prev, res.data])
         handleCancelEdit()
+        showToast({ title: 'Created', message: 'Category created successfully', type: 'success' })
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
       }
     }
 
@@ -262,7 +269,29 @@ export default function CategoriesManagement() {
             )}
 
             {preview && !rawImageUrl && (
-              <img src={preview} alt="Preview" className="mt-2 h-24 w-24 rounded-xl object-cover border border-beige-200" />
+              <div className="mt-2 flex items-end gap-3">
+                <img src={preview} alt="Preview" className="h-24 w-24 rounded-xl object-cover border border-beige-200" />
+                {editingSlug && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await post(`/catalog/categories/${editingSlug}/remove-image/`, {})
+                      if (res.ok) {
+                        setPreview(null)
+                        setForm(prev => ({ ...prev, image: null }))
+                        const refreshed = await get('/catalog/categories/?all=1')
+                        if (refreshed.ok) setCategories(extractList(refreshed.data))
+                        showToast({ title: 'Removed', message: 'Image removed successfully', type: 'success' })
+                      } else {
+                        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 transition-colors"
+                  >
+                    Remove Image
+                  </button>
+                )}
+              </div>
             )}
           </div>
           <div className="md:col-span-2">

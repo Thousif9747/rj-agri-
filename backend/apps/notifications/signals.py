@@ -6,6 +6,7 @@ from django.dispatch import receiver
 from apps.orders.models import OrderStatusHistory
 
 from .services import create_notification
+from .email_service import send_order_email
 
 logger = logging.getLogger(__name__)
 
@@ -29,14 +30,28 @@ def handle_order_status_change(sender, instance, created, **kwargs):
         instance.id, order.order_number, new_status, order.user.email,
     )
 
-    notification = create_notification(order, new_status)
-    if notification:
-        logger.info(
-            'Notification created: id=%s, type=%s, user=%s',
-            notification.id, notification.notification_type, notification.user.email,
+    try:
+        notification = create_notification(order, new_status)
+        if notification:
+            logger.info(
+                'Notification created: id=%s, type=%s, user=%s',
+                notification.id, notification.notification_type, notification.user.email,
+            )
+        else:
+            logger.info(
+                'Notification skipped (duplicate or error): order=%s, status=%s',
+                order.order_number, new_status,
+            )
+    except Exception as e:
+        logger.error(
+            'Notification creation failed for order %s status %s: %s',
+            order.order_number, new_status, e,
         )
-    else:
-        logger.info(
-            'Notification skipped (duplicate or error): order=%s, status=%s',
-            order.order_number, new_status,
+
+    try:
+        send_order_email(order, new_status)
+    except Exception as e:
+        logger.error(
+            'Email sending failed for order %s status %s: %s',
+            order.order_number, new_status, e,
         )

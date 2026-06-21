@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { get, patch, extractList } from '../../api/client'
+import { get, patch, del, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -24,6 +25,7 @@ export default function ProductEditPage() {
   const [categories, setCategories] = useState([])
   const [cropModal, setCropModal] = useState(null)
   const [form, setForm] = useState(null)
+  const { showToast } = useToast()
 
   useEffect(() => {
     async function load() {
@@ -44,6 +46,8 @@ export default function ProductEditPage() {
           is_available: p.is_available ?? false,
           is_featured: p.is_featured ?? false,
         })
+      } else {
+        showToast({ title: 'Error', message: prodRes.data?.detail || prodRes.data?.error || 'Failed to load product', type: 'error' })
       }
       setLoading(false)
     }
@@ -89,7 +93,12 @@ export default function ProductEditPage() {
     payload.append('new_card_positions', JSON.stringify(form.newImages.map(img => img.card_object_position || '50% 50%')))
     if (form.newImages.length > 0) form.newImages.forEach(item => payload.append('images', item.file))
     const res = await patch(`/catalog/products/${slug}/`, payload)
-    if (res.ok) navigate('/admin/products')
+    if (res.ok) {
+      showToast({ title: 'Updated', message: 'Product updated successfully', type: 'success' })
+      navigate('/admin/products')
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+    }
     setSaving(false)
   }
 
@@ -149,6 +158,24 @@ export default function ProductEditPage() {
                         <div className="relative overflow-hidden rounded-lg border border-white shadow-sm bg-white">
                           <img src={image.image_url} alt={`Product image ${index + 1}`} className="h-32 w-full object-cover" />
                           <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-eco-700 shadow">{index + 1}</span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await del(`/catalog/product-images/${image.id}/`)
+                              if (res.ok) {
+                                setForm(prev => ({ ...prev, existingImages: prev.existingImages.filter(img => img.id !== image.id) }))
+                                showToast({ title: 'Deleted', message: 'Image deleted successfully', type: 'success' })
+                              } else {
+                                showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+                              }
+                            }}
+                            className="absolute right-2 top-2 flex items-center justify-center w-6 h-6 rounded-full bg-red-500/80 text-white shadow-sm hover:bg-red-600 transition-colors"
+                            title="Delete this image"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
                           {/* Homepage ad pill — click opens crop modal */}
                             {image.is_homepage_banner ? (
                             <div className="absolute inset-x-2 bottom-2 flex items-center gap-1">
@@ -201,6 +228,18 @@ export default function ProductEditPage() {
                         <div className="relative overflow-hidden rounded-lg border border-white shadow-sm bg-white">
                           <img src={image.preview} alt={`New product image ${index + 1}`} className="h-32 w-full object-cover" />
                           <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-eco-700 shadow">{index + 1}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForm(prev => ({ ...prev, newImages: prev.newImages.filter((_, i) => i !== index) }))
+                            }}
+                            className="absolute right-2 top-2 flex items-center justify-center w-6 h-6 rounded-full bg-red-500/80 text-white shadow-sm hover:bg-red-600 transition-colors"
+                            title="Remove this image"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
                           {/* Homepage ad pill — click opens crop modal */}
                               {image.is_homepage_banner ? (
                             <div className="absolute inset-x-2 bottom-2 flex items-center gap-1">

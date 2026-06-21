@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Cropper from 'react-easy-crop'
 import { get, post, patch, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -42,6 +43,7 @@ export default function ProductsManagement() {
     is_available: false,
     is_featured: false,
   })
+  const { showToast } = useToast()
 
   useEffect(() => {
     Promise.all([get('/catalog/products/', { all: 1 }), get('/catalog/categories/')])
@@ -49,6 +51,7 @@ export default function ProductsManagement() {
         if (productsRes.ok) setProducts(extractList(productsRes.data))
         if (categoriesRes.ok) setCategories(extractList(categoriesRes.data))
       })
+      .catch(() => showToast({ title: 'Error', message: 'Failed to load products', type: 'error' }))
       .finally(() => setLoading(false))
   }, [])
 
@@ -155,6 +158,9 @@ export default function ProductsManagement() {
         if (r.ok) setProducts(extractList(r.data))
       })
       setModalOpen(false)
+      showToast({ title: editing ? 'Updated' : 'Created', message: `Product ${editing ? 'updated' : 'created'} successfully`, type: 'success' })
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
     }
     setSaving(false)
   }
