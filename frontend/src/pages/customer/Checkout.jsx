@@ -8,6 +8,7 @@ import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import EmptyState from '../../components/ui/EmptyState'
+import Modal from '../../components/ui/Modal'
 import { formatPrice } from '../../utils/formatters'
 
 export default function Checkout() {
@@ -28,6 +29,7 @@ export default function Checkout() {
   const [proofFile, setProofFile] = useState(null)
   const [chosenMethod, setChosenMethod] = useState('')
   const [customerNotes, setCustomerNotes] = useState('')
+  const [showQrPopup, setShowQrPopup] = useState(false)
   const [address, setAddress] = useState({
     full_name: '',
     phone: '',
@@ -195,6 +197,7 @@ export default function Checkout() {
   }
 
   return (
+    <>
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex items-center justify-between mb-8">
         <div>
@@ -380,7 +383,18 @@ export default function Checkout() {
                             <span className="text-xs font-bold text-blue-600 bg-blue-50 rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5">1</span>
                             <div>
                               <p className="text-sm font-medium text-gray-800">QR Code</p>
-                              <img src={paymentConfig.qr_code_image} alt="QR" className="max-w-[100px] mt-1 rounded border" />
+                              <button
+                                type="button"
+                                onClick={() => setShowQrPopup(true)}
+                                className="block cursor-pointer"
+                              >
+                                <img
+                                  src={paymentConfig.qr_code_image}
+                                  alt="QR"
+                                  className="max-w-[100px] mt-1 rounded border hover:ring-2 hover:ring-primary-400 transition-all"
+                                />
+                              </button>
+                              <p className="text-[10px] text-gray-400 mt-1">Tap to enlarge</p>
                             </div>
                           </div>
                         )}
@@ -545,5 +559,23 @@ export default function Checkout() {
         </div>
       </div>
     </div>
+
+    {/* ── QR Code Enlarged Popup ── */}
+    <Modal isOpen={showQrPopup} onClose={() => setShowQrPopup(false)} title="Scan QR Code">
+      <div className="flex flex-col items-center gap-4 py-4">
+        {paymentConfig?.qr_code_image && (
+          <img
+            src={paymentConfig.qr_code_image}
+            alt="QR Code"
+            className="max-w-full h-auto rounded-lg shadow-md"
+            style={{ maxHeight: '70vh' }}
+          />
+        )}
+        <p className="text-sm text-gray-500 text-center">
+          Scan this QR code with your phone's payment app to pay.
+        </p>
+      </div>
+    </Modal>
+    </>
   )
 }
