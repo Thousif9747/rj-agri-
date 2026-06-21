@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { get, patch, extractList, post, downloadFile } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
@@ -29,6 +30,7 @@ export default function OrdersManagement() {
   const [deliveryPersons, setDeliveryPersons] = useState([])
   const [assigning, setAssigning] = useState(false)
   const [deliveryPartnerFilter, setDeliveryPartnerFilter] = useState('')
+  const { showToast } = useToast()
 
   useEffect(() => {
     if (manageOrder) {
@@ -50,6 +52,9 @@ export default function OrdersManagement() {
     if (res.ok) {
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, ...res.data } : o))
       setManageOrder(prev => prev?.id === orderId ? res.data : prev)
+      showToast({ title: 'Assigned', message: 'Delivery person assigned successfully', type: 'success' })
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
     }
     setAssigning(false)
   }
@@ -111,8 +116,13 @@ export default function OrdersManagement() {
       if (res.ok) {
         setPayment(prev => ({ ...prev, current_status: 'APPROVED' }))
         get('/orders/').then(r => { if (r.ok) setOrders((r.data.results || r.data).map(o => ({ ...o, status: o.current_status }))) })
+        showToast({ title: 'Approved', message: 'Payment approved successfully', type: 'success' })
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
       }
-    } catch (err) { /* silent */ }
+    } catch (err) {
+      showToast({ title: 'Error', message: 'Something went wrong', type: 'error' })
+    }
     setReviewing(false)
   }
 
@@ -124,8 +134,13 @@ export default function OrdersManagement() {
       if (res.ok) {
         setPayment(prev => ({ ...prev, current_status: 'REJECTED' }))
         get('/orders/').then(r => { if (r.ok) setOrders((r.data.results || r.data).map(o => ({ ...o, status: o.current_status }))) })
+        showToast({ title: 'Rejected', message: 'Payment rejected', type: 'success' })
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
       }
-    } catch (err) { /* silent */ }
+    } catch (err) {
+      showToast({ title: 'Error', message: 'Something went wrong', type: 'error' })
+    }
     setReviewing(false)
   }
 
@@ -136,8 +151,13 @@ export default function OrdersManagement() {
       if (res.ok) {
         setOrders(prev => prev.map(o => o.id === id ? { ...o, status } : o))
         if (manageOrder?.id === id) setManageOrder({ ...manageOrder, status })
+        showToast({ title: 'Updated', message: `Order status changed to ${status}`, type: 'success' })
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
       }
-    } catch (err) { /* silent */ }
+    } catch (err) {
+      showToast({ title: 'Error', message: 'Something went wrong', type: 'error' })
+    }
     setUpdating(null)
   }
 
@@ -463,8 +483,13 @@ export default function OrdersManagement() {
                           if (res.ok) {
                             setPayment(prev => ({ ...prev, current_status: 'COLLECTED' }))
                             get('/orders/').then(r => { if (r.ok) setOrders((r.data.results || r.data).map(o => ({ ...o, status: o.current_status }))) })
+                            showToast({ title: 'Collected', message: 'COD payment marked as collected', type: 'success' })
+                          } else {
+                            showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
                           }
-                        } catch (err) { /* silent */ }
+                        } catch (err) {
+                          showToast({ title: 'Error', message: 'Something went wrong', type: 'error' })
+                        }
                         setReviewing(false)
                       }}
                       disabled={reviewing}

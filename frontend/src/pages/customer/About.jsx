@@ -116,7 +116,7 @@ export default function About() {
               Eco Manufacturing Platform
             </div>
             <h1 className="font-display text-5xl md:text-7xl leading-[0.95] text-eco-900 mb-6">
-              GNS Paper Products
+              Grow Nest Paper Products
             </h1>
             <p className="max-w-2xl text-base md:text-lg leading-relaxed text-eco-800 mb-4">
               We build paper plates and paper glasses for wholesale buyers, retailers, and event planners across India. Our focus is sustainable materials, consistent quality, and fast bulk dispatch.

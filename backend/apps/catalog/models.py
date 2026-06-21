@@ -55,6 +55,7 @@ class ProductImage(models.Model):
     sort_order = models.PositiveIntegerField(default=0)
     is_homepage_banner = models.BooleanField(default=False)
     object_position = models.CharField(max_length=20, default='50% 50%')
+    card_object_position = models.CharField(max_length=20, default='50% 50%')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

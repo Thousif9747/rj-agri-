@@ -1,12 +1,12 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import Cropper from 'react-easy-crop'
 import { get, post, patch, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
+import ImageCropFrame from '../../components/ui/ImageCropFrame'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Spinner from '../../components/ui/Spinner'
-import 'react-easy-crop/react-easy-crop.css'
 
 function toLocalDatetimeString(dateStr) {
   if (!dateStr) return ''
@@ -41,16 +41,21 @@ export default function OfferFormPage() {
   const [preview, setPreview] = useState('')
   const [imageSource, setImageSource] = useState('upload')
   const [selectedProductRef, setSelectedProductRef] = useState(null)
-  const [crop, setCrop] = useState({ x: 0, y: 0 })
-  const [zoom, setZoom] = useState(1)
   const [objectPosition, setObjectPosition] = useState({ x: 50, y: 50 })
   const [showOnHomepage, setShowOnHomepage] = useState(false)
   const [productSearch, setProductSearch] = useState('')
+  // Crop context — lets admin preview the focal point at each display context
+  const [cropAspect, setCropAspect] = useState(2.7)
+  const { showToast } = useToast()
+  const OFFER_CROP_CONTEXTS = [
+    { label: 'Offer Card', ratio: 1.8 },
+    { label: 'Homepage Banner', ratio: 2.7 },
+  ]
 
   useEffect(() => {
     get('/catalog/products/', { page_size: 200 }).then(r => {
       if (r.ok) setProducts(extractList(r.data))
-    })
+    }).catch(() => showToast({ title: 'Error', message: 'Failed to load products', type: 'error' }))
   }, [])
 
   useEffect(() => {
@@ -97,23 +102,10 @@ export default function OfferFormPage() {
     )
   }
 
-  /* ── Fixed crop: only computes objectPosition, never overwrites the image source ── */
-  const onCropComplete = useCallback(async (_, croppedAreaPixels) => {
-    if (!croppedAreaPixels || !preview) return
-    try {
-      // Load original image to compute center position as percentage
-      const img = await new Promise((resolve, reject) => {
-        const i = new Image()
-        i.crossOrigin = 'anonymous'
-        i.onload = () => resolve(i)
-        i.onerror = reject
-        i.src = preview
-      })
-      const centerX = Math.round(((croppedAreaPixels.x + croppedAreaPixels.width / 2) / img.width) * 100)
-      const centerY = Math.round(((croppedAreaPixels.y + croppedAreaPixels.height / 2) / img.height) * 100)
-      setObjectPosition({ x: centerX, y: centerY })
-    } catch (err) { /* ignore */ }
-  }, [preview])
+  function handleOfferCropChange({ objectPosition: pos }) {
+    const [x, y] = pos.split('% ').map(v => parseInt(v, 10))
+    setObjectPosition({ x: isNaN(x) ? 50 : x, y: isNaN(y) ? 50 : y })
+  }
 
   async function handleSelectProductImage(product, imgIndex = 0) {
     const img = (product.images || [])[imgIndex]
@@ -130,9 +122,6 @@ export default function OfferFormPage() {
     setOfferImage(fileObj)
     setPreview(img.image_url)
     setSelectedProductRef({ productName: product.name, imageUrl: img.image_url })
-    // Reset crop when image changes
-    setCrop({ x: 0, y: 0 })
-    setZoom(1)
     setObjectPosition({ x: 50, y: 50 })
   }
 
@@ -168,12 +157,22 @@ export default function OfferFormPage() {
       const res = isEditing
         ? await patch(`/catalog/offers/${id}/`, fd)
         : await post('/catalog/offers/', fd)
-      if (res.ok) navigate('/admin/offers')
+      if (res.ok) {
+        showToast({ title: isEditing ? 'Updated' : 'Created', message: `Offer ${isEditing ? 'updated' : 'created'} successfully`, type: 'success' })
+        navigate('/admin/offers')
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+      }
     } else {
       const res = isEditing
         ? await patch(`/catalog/offers/${id}/`, basePayload)
         : await post('/catalog/offers/', basePayload)
-      if (res.ok) navigate('/admin/offers')
+      if (res.ok) {
+        showToast({ title: isEditing ? 'Updated' : 'Created', message: `Offer ${isEditing ? 'updated' : 'created'} successfully`, type: 'success' })
+        navigate('/admin/offers')
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+      }
     }
     setSaving(false)
   }
@@ -260,7 +259,7 @@ export default function OfferFormPage() {
                     onClick={() => {
                       setImageSource(source)
                       if (source === 'upload') setSelectedProductRef(null)
-                      else { setOfferImage(null); setPreview(''); setCrop({ x: 0, y: 0 }); setZoom(1); setObjectPosition({ x: 50, y: 50 }) }
+                      else { setOfferImage(null); setPreview(''); setObjectPosition({ x: 50, y: 50 }) }
                     }}
                     className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
                       imageSource === source
@@ -286,8 +285,6 @@ export default function OfferFormPage() {
                       setOfferImage(file)
                       setPreview(url)
                       setSelectedProductRef(null)
-                      setCrop({ x: 0, y: 0 })
-                      setZoom(1)
                       setObjectPosition({ x: 50, y: 50 })
                     }}
                   />
@@ -296,42 +293,34 @@ export default function OfferFormPage() {
                   {preview && (
                     <div className="space-y-2">
                       <p className="text-xs font-medium text-eco-800">Frame adjustment</p>
-                      <p className="text-[10px] text-gray-400">Move and scale the image within the home screen banner frame.</p>
-                      {/* Cropper always uses the ORIGINAL image — never overwritten by onCropComplete */}
-                      <div className="relative overflow-hidden rounded-xl border-2 border-primary-300 bg-black/5" style={{ aspectRatio: '1.4 / 1', maxHeight: 240 }}>
-                        <Cropper
-                          image={preview}
-                          crop={crop}
-                          zoom={zoom}
-                          aspect={2.7 / 1}
-                          objectFit="cover"
-                          onCropChange={setCrop}
-                          onZoomChange={setZoom}
-                          onCropComplete={onCropComplete}
-                          restrictPosition
-                        />
-                      </div>
-                      <div className="flex flex-col gap-2">
-                        <div className="flex items-center gap-3">
-                          <span className="text-[10px] text-gray-400 font-mono w-6">1×</span>
-                          <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={e => setZoom(Number(e.target.value))} className="flex-1 h-1.5 accent-primary-500 rounded-full cursor-pointer" />
-                          <span className="text-[10px] text-gray-400 font-mono w-6 text-right">3×</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-mono text-gray-500">X: {objectPosition.x}%</span>
-                            <span className="text-[10px] font-mono text-gray-500">Y: {objectPosition.y}%</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => { setCrop({ x: 0, y: 0 }); setZoom(1); setObjectPosition({ x: 50, y: 50 }) }}
-                            className="text-[10px] text-primary-600 hover:text-primary-800 font-medium underline underline-offset-2"
-                          >
-                            Reset
-                          </button>
+                      {/* Display context selector */}
+                      <div>
+                        <p className="text-[10px] text-gray-400 mb-1">Preview crop frame for:</p>
+                        <div className="flex gap-1 rounded-xl border border-beige-200 bg-beige-50 p-1 w-fit">
+                          {OFFER_CROP_CONTEXTS.map(ctx => (
+                            <button
+                              key={ctx.label}
+                              type="button"
+                              onClick={() => setCropAspect(ctx.ratio)}
+                              className={`px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+                                cropAspect === ctx.ratio
+                                  ? 'bg-white text-eco-900 shadow-sm'
+                                  : 'text-gray-500 hover:text-eco-700'
+                              }`}
+                            >
+                              {ctx.label}
+                              <span className="block text-[9px] font-normal opacity-60">{ctx.ratio} : 1</span>
+                            </button>
+                          ))}
                         </div>
                       </div>
-                      <p className="text-[10px] text-gray-400">Drag to reposition. Use the slider to zoom. The crop frame matches the homepage carousel aspect ratio.</p>
+                      <ImageCropFrame
+                        key={`${preview}-${cropAspect}`}
+                        src={preview}
+                        aspect={cropAspect}
+                        onChange={handleOfferCropChange}
+                      />
+                      <p className="text-[10px] text-gray-400">Drag frame to reposition. Drag the <span className="text-primary-600 font-medium">green corner</span> to resize. Switch context tabs to preview different display sizes.</p>
 
                       {/* Live carousel preview — uses original image with CSS object-position */}
                       <div className="rounded-2xl border border-beige-200 bg-white p-4 space-y-2 mt-3">

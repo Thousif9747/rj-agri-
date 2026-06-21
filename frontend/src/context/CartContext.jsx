@@ -85,6 +85,10 @@ export function CartProvider({ children }) {
 
   function clearCart() { setItems([]) }
 
+  /* ── Direct Buy (Buy Now) support ── */
+  const [directCheckoutItem, setDirectCheckoutItem] = useState(null)
+  function clearDirectCheckout() { setDirectCheckoutItem(null) }
+
   const totalItems = items.reduce((s, i) => s + (i.quantity || 0), 0)
   const totalAmount = items.reduce(
     (s, i) => s + parseFloat(i.line_total || ((i.product_price || i.base_price || 0) * (i.quantity || 0))),
@@ -95,6 +99,7 @@ export function CartProvider({ children }) {
     <CartContext.Provider value={{
       items, loading, addItem, removeItem, updateQuantity, clearCart,
       totalItems, totalAmount, fetchCart,
+      directCheckoutItem, setDirectCheckoutItem, clearDirectCheckout,
     }}>
       {children}
     </CartContext.Provider>

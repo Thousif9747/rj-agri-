@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { get, post, del, extractList } from '../../api/client'
 import { useCart } from '../../context/CartContext'
@@ -17,7 +17,8 @@ import { formatPrice, timeAgo } from '../../utils/formatters'
 
 export default function ProductDetails() {
   const { slug } = useParams()
-  const { addItem } = useCart()
+  const navigate = useNavigate()
+  const { addItem, setDirectCheckoutItem } = useCart()
   const { user } = useAuth()
   const [product, setProduct] = useState(null)
   const [related, setRelated] = useState([])
@@ -97,12 +98,38 @@ export default function ProductDetails() {
     setAdding(false)
   }
 
+  async function handleBuyNow() {
+    if (!user) {
+      navigate('/login')
+      return
+    }
+    setDirectCheckoutItem({
+      product: product.id,
+      product_name: product.name,
+      product_slug: product.slug,
+      product_price: product.base_price,
+      product_image: product.image_url || (product.images?.[0]?.image_url) || '',
+      quantity,
+      offer_info: product.offer_info || null,
+      line_total: product.offer_info
+        ? product.offer_info.discounted_price * quantity
+        : product.base_price * quantity,
+    })
+    navigate('/checkout')
+  }
+
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
   if (notFound) return <div className="max-w-7xl mx-auto px-4 py-20"><EmptyState emoji="404" title="Product not found" description="This product doesn't exist or has been removed."><Link to="/products"><Button variant="outline">Browse Products</Button></Link></EmptyState></div>
 
   const categoryName = typeof product.category === 'object' ? product.category?.name : ''
   const catSlug = product.category_slug || (typeof product.category === 'object' ? product.category?.slug : product.category)
-  const productImages = product.image_urls?.length ? product.image_urls : [product.image_url].filter(Boolean)
+  const productImages = product.images?.length
+    ? product.images
+    : product.image_urls?.length
+      ? product.image_urls.map(url => ({ image_url: url, card_object_position: product.card_object_position }))
+      : product.image_url
+        ? [{ image_url: product.image_url, card_object_position: product.card_object_position }]
+        : []
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -139,9 +166,10 @@ export default function ProductDetails() {
                   onClick={() => setLightboxIndex(index)}
                 >
                   <img
-                    src={image}
+                    src={image.image_url || image}
                     alt={`${product.name} ${index + 1}`}
                     className="h-full w-full object-cover"
+                    style={image.card_object_position ? { objectPosition: image.card_object_position } : {}}
                   />
                   <div className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-eco-700 shadow-sm">
                     {index + 1} / {productImages.length}
@@ -234,6 +262,12 @@ export default function ProductDetails() {
                 <Button onClick={handleAdd} disabled={adding} className="flex-1">
                   {adding ? 'Adding...' : 'Add to Cart'}
                 </Button>
+                <button
+                  onClick={handleBuyNow}
+                  className="flex-1 py-2.5 rounded-full font-bold text-sm transition-all duration-200 active:scale-95 bg-gradient-to-r from-gold-400 to-gold-600 text-white shadow-[0_6px_24px_rgba(217,164,65,0.4)] hover:shadow-[0_8px_32px_rgba(217,164,65,0.5)] hover:from-gold-500 hover:to-gold-700 inline-flex items-center justify-center"
+                >
+                  Buy Now
+                </button>
               </>
             ) : (
               <div className="w-full p-4 bg-gray-100 rounded-xl text-center">
@@ -298,6 +332,7 @@ export default function ProductDetails() {
                       src={p.image_url || `https://placehold.co/300x300/f1f5f9/64748b?text=${p.name?.charAt(0)}`}
                       alt={p.name}
                       className="w-full h-full object-cover"
+                      style={p.card_object_position ? { objectPosition: p.card_object_position } : {}}
                     />
                   </div>
                   <div className="p-3">
@@ -360,7 +395,7 @@ export default function ProductDetails() {
 
           {/* Image */}
           <img
-            src={productImages[lightboxIndex]}
+            src={productImages[lightboxIndex]?.image_url || productImages[lightboxIndex]}
             alt={`${product.name} ${lightboxIndex + 1}`}
             className="max-h-[90vh] max-w-[90vw] object-contain select-none"
             onClick={(e) => e.stopPropagation()}

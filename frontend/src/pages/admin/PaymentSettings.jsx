@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { get, patch } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
@@ -25,6 +26,7 @@ export default function PaymentSettings() {
   const [ifscCode, setIfscCode] = useState('')
   const [bankSaving, setBankSaving] = useState(false)
   const [bankMsg, setBankMsg] = useState('')
+  const { showToast } = useToast()
 
   useEffect(() => {
     get('/payments/config/')
@@ -48,7 +50,7 @@ export default function PaymentSettings() {
           }
         }
       })
-      .catch(() => {})
+      .catch(() => showToast({ title: 'Error', message: 'Failed to load payment settings', type: 'error' }))
       .finally(() => setLoading(false))
   }, [])
 
@@ -71,10 +73,10 @@ export default function PaymentSettings() {
     if (res.ok) {
       setQrPreview(res.data.qr_code_image)
       setQrFile(null)
-      setQrMsg('QR Code saved successfully')
+      showToast({ title: 'Saved', message: 'QR Code saved successfully', type: 'success' })
     } else {
       const m = Object.values(res.data || {}).flat().join(', ')
-      setQrMsg(m || 'Failed to save QR Code')
+      showToast({ title: 'Error', message: m || 'Failed to save QR Code', type: 'error' })
     }
     setQrSaving(false)
   }
@@ -87,10 +89,10 @@ export default function PaymentSettings() {
     fd.append('upi_id', upiId)
     const res = await patch('/payments/config/', fd)
     if (res.ok) {
-      setUpiMsg('UPI ID saved successfully')
+      showToast({ title: 'Saved', message: 'UPI ID saved successfully', type: 'success' })
     } else {
       const m = Object.values(res.data || {}).flat().join(', ')
-      setUpiMsg(m || 'Failed to save UPI ID')
+      showToast({ title: 'Error', message: m || 'Failed to save UPI ID', type: 'error' })
     }
     setUpiSaving(false)
   }
@@ -109,10 +111,10 @@ export default function PaymentSettings() {
     fd.append('payment_details', details)
     const res = await patch('/payments/config/', fd)
     if (res.ok) {
-      setBankMsg('Bank details saved successfully')
+      showToast({ title: 'Saved', message: 'Bank details saved successfully', type: 'success' })
     } else {
       const m = Object.values(res.data || {}).flat().join(', ')
-      setBankMsg(m || 'Failed to save bank details')
+      showToast({ title: 'Error', message: m || 'Failed to save bank details', type: 'error' })
     }
     setBankSaving(false)
   }

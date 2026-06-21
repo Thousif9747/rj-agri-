@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.db import models
 from .models import Category, Product, ProductImage, ProductReview, AdBanner, Offer
-from .utils import build_absolute_file_url, get_ad_banner_url, get_homepage_banner_images, get_product_gallery_urls, get_product_primary_image
+from .utils import build_absolute_file_url, get_ad_banner_url, get_homepage_banner_images, get_product_gallery_urls, get_product_primary_image, get_product_primary_image_positions
 import json
 from apps.commerce.utils import get_best_offer
 from apps.orders.models import OrderItem
@@ -28,7 +28,7 @@ class ProductImageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductImage
-        fields = ['id', 'image', 'image_url', 'sort_order', 'is_homepage_banner', 'object_position', 'created_at']
+        fields = ['id', 'image', 'image_url', 'sort_order', 'is_homepage_banner', 'object_position', 'card_object_position', 'created_at']
         extra_kwargs = {'image': {'write_only': True}}
 
     def get_image_url(self, obj):
@@ -46,6 +46,8 @@ class ProductSerializer(serializers.ModelSerializer):
     offer_info = serializers.SerializerMethodField()
     average_rating = serializers.DecimalField(max_digits=3, decimal_places=1, read_only=True, allow_null=True)
     review_count = serializers.IntegerField(read_only=True)
+    card_object_position = serializers.SerializerMethodField()
+    object_position = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -64,6 +66,8 @@ class ProductSerializer(serializers.ModelSerializer):
             'images',
             'homepage_banner_images',
             'homepage_banner_image_url',
+            'card_object_position',
+            'object_position',
             'unit_label',
             'is_available',
             'is_active',
@@ -92,6 +96,12 @@ class ProductSerializer(serializers.ModelSerializer):
         if banners:
             return banners[0]['image_url']
         return self.get_image_url(obj)
+
+    def get_card_object_position(self, obj):
+        return get_product_primary_image_positions(obj)['card_object_position']
+
+    def get_object_position(self, obj):
+        return get_product_primary_image_positions(obj)['object_position']
 
     def get_offer_info(self, obj):
         offer, discount = get_best_offer(obj)
@@ -140,7 +150,9 @@ class ProductSerializer(serializers.ModelSerializer):
                 image.sort_order = int(state.get('sort_order') or 0)
             if state.get('object_position'):
                 image.object_position = str(state.get('object_position'))
-            image.save(update_fields=['is_homepage_banner', 'sort_order', 'object_position'])
+            if state.get('card_object_position'):
+                image.card_object_position = str(state.get('card_object_position'))
+            image.save(update_fields=['is_homepage_banner', 'sort_order', 'object_position', 'card_object_position'])
 
     def _get_new_image_banner_flags(self):
         flags = self._extract_json_payload('new_image_banners', [])
@@ -154,10 +166,17 @@ class ProductSerializer(serializers.ModelSerializer):
             return [str(p) if p else '50% 50%' for p in positions]
         return []
 
+    def _get_new_card_positions(self):
+        positions = self._extract_json_payload('new_card_positions', [])
+        if isinstance(positions, list):
+            return [str(p) if p else '50% 50%' for p in positions]
+        return []
+
     def create(self, validated_data):
         uploaded_images = self._extract_uploaded_images()
         banner_flags = self._get_new_image_banner_flags()
         banner_positions = self._get_new_image_positions()
+        card_positions = self._get_new_card_positions()
         product = Product.objects.create(**validated_data)
 
         if uploaded_images:
@@ -172,6 +191,7 @@ class ProductSerializer(serializers.ModelSerializer):
                         sort_order=index,
                         is_homepage_banner=banner_flags[index] if index < len(banner_flags) else False,
                         object_position=banner_positions[index] if index < len(banner_positions) else '50% 50%',
+                        card_object_position=card_positions[index] if index < len(card_positions) else '50% 50%',
                     )
                 )
             ProductImage.objects.bulk_create(gallery_rows)
@@ -182,6 +202,7 @@ class ProductSerializer(serializers.ModelSerializer):
         uploaded_images = self._extract_uploaded_images()
         banner_flags = self._get_new_image_banner_flags()
         banner_positions = self._get_new_image_positions()
+        card_positions = self._get_new_card_positions()
 
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
@@ -198,6 +219,7 @@ class ProductSerializer(serializers.ModelSerializer):
                         sort_order=start_order + offset,
                         is_homepage_banner=banner_flags[offset - 1] if offset - 1 < len(banner_flags) else False,
                         object_position=banner_positions[offset - 1] if offset - 1 < len(banner_positions) else '50% 50%',
+                        card_object_position=card_positions[offset - 1] if offset - 1 < len(card_positions) else '50% 50%',
                     )
                 )
             ProductImage.objects.bulk_create(gallery_rows)

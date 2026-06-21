@@ -3,16 +3,19 @@ import { useNavigate } from 'react-router-dom'
 import { get, post, patch } from '../../api/client'
 import { useCart } from '../../context/CartContext'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import EmptyState from '../../components/ui/EmptyState'
+import Modal from '../../components/ui/Modal'
 import { formatPrice } from '../../utils/formatters'
 
 export default function Checkout() {
-  const { items, totalAmount, clearCart } = useCart()
+  const { items, totalAmount, clearCart, directCheckoutItem, setDirectCheckoutItem, clearDirectCheckout } = useCart()
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [savedAddresses, setSavedAddresses] = useState([])
@@ -26,6 +29,7 @@ export default function Checkout() {
   const [proofFile, setProofFile] = useState(null)
   const [chosenMethod, setChosenMethod] = useState('')
   const [customerNotes, setCustomerNotes] = useState('')
+  const [showQrPopup, setShowQrPopup] = useState(false)
   const [address, setAddress] = useState({
     full_name: '',
     phone: '',
@@ -84,18 +88,39 @@ export default function Checkout() {
     setShowAddressOptions(null)
   }
 
-  if (items.length === 0 && !submitting) {
+  /* ── Determine items to display: directCheckoutItem takes priority ── */
+  const checkoutItems = directCheckoutItem
+    ? [directCheckoutItem]
+    : items
+
+  if (checkoutItems.length === 0 && !submitting) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20">
-        <EmptyState emoji="🛒" title="Your cart is empty" description="Add some items before checking out.">
+        <EmptyState emoji="🛒" title="Nothing to checkout" description={directCheckoutItem ? 'Product not available.' : 'Add some items before checking out.'}>
           <Button onClick={() => navigate('/products')}>Browse Products</Button>
         </EmptyState>
       </div>
     )
   }
 
-  const discount = items.reduce((s, i) => s + (((i.product_price || i.base_price) * i.quantity) - (i.line_total || ((i.product_price || i.base_price) * i.quantity))), 0)
-  const netTotal = totalAmount
+  const itemPrice = (i) => parseFloat(i.product_price || i.base_price || i.price || 0)
+
+  function updateDirectQty(newQty) {
+    if (!directCheckoutItem || newQty < 1) return
+    const price = itemPrice(directCheckoutItem)
+    setDirectCheckoutItem({
+      ...directCheckoutItem,
+      quantity: newQty,
+      line_total: price * newQty,
+    })
+  }
+
+  const checkoutTotal = checkoutItems.reduce(
+    (s, i) => s + parseFloat(i.line_total || (itemPrice(i) * (i.quantity || 0))),
+    0
+  )
+  const discount = checkoutItems.reduce((s, i) => s + ((itemPrice(i) * i.quantity) - (i.line_total || (itemPrice(i) * i.quantity))), 0)
+  const netTotal = checkoutTotal
   const cgst = Math.round(netTotal * 0.09 * 100) / 100
   const sgst = Math.round(netTotal * 0.09 * 100) / 100
   const grandTotal = netTotal + cgst + sgst
@@ -131,7 +156,7 @@ export default function Checkout() {
     const formData = new FormData()
 
     // Add items
-    items.forEach(i => {
+    checkoutItems.forEach(i => {
       formData.append('items', JSON.stringify({ product: i.product, quantity: i.quantity }))
     })
 
@@ -161,16 +186,40 @@ export default function Checkout() {
     const res = await post('/orders/', formData)
     if (res.ok) {
       clearCart()
+      clearDirectCheckout()
       navigate(`/orders/${res.data.id}`)
     } else {
-      setError(res.data?.detail || 'Failed to place order. Please try again.')
+      const errMsg = res.data?.detail || 'Failed to place order. Please try again.'
+      setError(errMsg)
+      showToast({ title: 'Order Failed', message: errMsg, type: 'error' })
       setSubmitting(false)
     }
   }
 
   return (
+    <>
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <h1 className="text-2xl font-bold text-gray-900 mb-8">Checkout</h1>
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            {directCheckoutItem ? 'Buy Now' : 'Checkout'}
+          </h1>
+          {directCheckoutItem && (
+            <p className="text-sm text-gray-500 mt-1">Purchasing 1 item directly</p>
+          )}
+        </div>
+        {directCheckoutItem && (
+          <button
+            onClick={() => { clearDirectCheckout(); navigate('/cart') }}
+            className="text-sm text-primary-600 hover:text-primary-700 font-medium flex items-center gap-1"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back to Cart
+          </button>
+        )}
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
           <Card className="p-6">
@@ -334,7 +383,18 @@ export default function Checkout() {
                             <span className="text-xs font-bold text-blue-600 bg-blue-50 rounded-full w-5 h-5 flex items-center justify-center shrink-0 mt-0.5">1</span>
                             <div>
                               <p className="text-sm font-medium text-gray-800">QR Code</p>
-                              <img src={paymentConfig.qr_code_image} alt="QR" className="max-w-[100px] mt-1 rounded border" />
+                              <button
+                                type="button"
+                                onClick={() => setShowQrPopup(true)}
+                                className="block cursor-pointer"
+                              >
+                                <img
+                                  src={paymentConfig.qr_code_image}
+                                  alt="QR"
+                                  className="max-w-[100px] mt-1 rounded border hover:ring-2 hover:ring-primary-400 transition-all"
+                                />
+                              </button>
+                              <p className="text-[10px] text-gray-400 mt-1">Tap to enlarge</p>
                             </div>
                           </div>
                         )}
@@ -414,23 +474,53 @@ export default function Checkout() {
           <Card className="p-6 sticky top-24">
             <h2 className="text-lg font-semibold mb-4">Order Summary</h2>
             <div className="space-y-3 text-sm">
-              {items.map(item => {
-                const origLineTotal = (item.product_price || item.base_price) * item.quantity
+              {checkoutItems.map(item => {
+                const origLineTotal = itemPrice(item) * item.quantity
                 const discLineTotal = item.line_total || origLineTotal
+                const isDirect = directCheckoutItem && item.product === directCheckoutItem.product
                 return (
-                  <div key={item.id || item.product} className="border-b border-beige-100 pb-2">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600 truncate">{item.product_name} &times; {item.quantity} = </span>
-                      <span className="font-medium">{formatPrice(discLineTotal)}</span>
+                  <div key={item.id || item.product} className="border-b border-beige-100 pb-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-gray-700 font-medium truncate flex-1">{item.product_name}</span>
+                      <span className="font-medium whitespace-nowrap">{formatPrice(discLineTotal)}</span>
                     </div>
-                    {item.offer_info ? (
-                      <div className="text-xs text-right mt-0.5 space-y-0.5">
-                        <span className="text-gray-400 line-through mr-2">{formatPrice(origLineTotal)}</span>
-                        <span className="text-green-600 font-medium">Offer: {item.offer_info.name}</span>
-                        <p className="text-green-600">Save {formatPrice(origLineTotal - discLineTotal)}</p>
+                    {/* Quantity selector for Buy Now direct item */}
+                    {isDirect ? (
+                      <div className="flex items-center gap-2 mt-2">
+                        <span className="text-xs text-gray-400">Qty:</span>
+                        <div className="flex items-center border border-gray-300 rounded-lg">
+                          <button
+                            type="button"
+                            onClick={() => updateDirectQty(item.quantity - 1)}
+                            disabled={item.quantity <= 1}
+                            className="px-2.5 py-1 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-sm"
+                          >
+                            −
+                          </button>
+                          <span className="px-3 py-1 text-sm font-medium text-gray-900 min-w-[2rem] text-center">{item.quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => updateDirectQty(item.quantity + 1)}
+                            className="px-2.5 py-1 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors text-sm"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <span className="text-xs text-gray-400 ml-auto">{formatPrice(itemPrice(item))} each</span>
                       </div>
                     ) : (
-                      <p className="text-xs text-gray-400 text-right mt-0.5">{formatPrice(item.product_price || item.base_price)} each</p>
+                      <div className="flex justify-between items-center mt-1">
+                        <span className="text-xs text-gray-400">{item.product_name} &times; {item.quantity}</span>
+                        {item.offer_info ? (
+                          <div className="text-xs text-right space-y-0.5">
+                            <span className="text-gray-400 line-through mr-2">{formatPrice(origLineTotal)}</span>
+                            <span className="text-green-600 font-medium">Offer Applied</span>
+                            <p className="text-green-600">Save {formatPrice(origLineTotal - discLineTotal)}</p>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400">{formatPrice(itemPrice(item))} each</span>
+                        )}
+                      </div>
                     )}
                   </div>
                 )
@@ -438,12 +528,12 @@ export default function Checkout() {
               <hr className="border-gray-200" />
               <div className="flex justify-between">
                 <span className="text-gray-600">Original Total</span>
-                <span className="font-medium">{formatPrice(items.reduce((s, i) => s + ((i.product_price || i.base_price) * i.quantity), 0))}</span>
+                <span className="font-medium">{formatPrice(checkoutItems.reduce((s, i) => s + (itemPrice(i) * i.quantity), 0))}</span>
               </div>
-              {items.some(i => i.offer_info) && (
+              {checkoutItems.some(i => i.offer_info) && (
                 <div className="flex justify-between text-green-600">
                   <span className="font-medium">Discount</span>
-                  <span>-{formatPrice(items.reduce((s, i) => s + (((i.product_price || i.base_price) * i.quantity) - (i.line_total || ((i.product_price || i.base_price) * i.quantity))), 0))}</span>
+                  <span>-{formatPrice(checkoutItems.reduce((s, i) => s + ((itemPrice(i) * i.quantity) - (i.line_total || (itemPrice(i) * i.quantity))), 0))}</span>
                 </div>
               )}
               <hr className="border-gray-200" />
@@ -469,5 +559,23 @@ export default function Checkout() {
         </div>
       </div>
     </div>
+
+    {/* ── QR Code Enlarged Popup ── */}
+    <Modal isOpen={showQrPopup} onClose={() => setShowQrPopup(false)} title="Scan QR Code">
+      <div className="flex flex-col items-center gap-4 py-4">
+        {paymentConfig?.qr_code_image && (
+          <img
+            src={paymentConfig.qr_code_image}
+            alt="QR Code"
+            className="max-w-full h-auto rounded-lg shadow-md"
+            style={{ maxHeight: '70vh' }}
+          />
+        )}
+        <p className="text-sm text-gray-500 text-center">
+          Scan this QR code with your phone's payment app to pay.
+        </p>
+      </div>
+    </Modal>
+    </>
   )
 }

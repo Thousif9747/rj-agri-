@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { get, post, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
@@ -24,6 +25,7 @@ export default function ReturnManagement() {
   const [manageRefund, setManageRefund] = useState(null)
   const [updating, setUpdating] = useState(null)
   const [adminRemarks, setAdminRemarks] = useState('')
+  const { showToast } = useToast()
 
   // Fetch refund requests
   useEffect(() => {
@@ -51,8 +53,13 @@ export default function ReturnManagement() {
         setRefunds(prev => prev.map(r => r.id === id ? { ...r, ...res.data } : r))
         if (manageRefund?.id === id) setManageRefund(prev => ({ ...prev, ...res.data }))
         setAdminRemarks('')
+        showToast({ title: 'Approved', message: 'Refund request approved', type: 'success' })
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
       }
-    } catch (err) { /* silent */ }
+    } catch (err) {
+      showToast({ title: 'Error', message: 'Something went wrong', type: 'error' })
+    }
     setUpdating(null)
   }
 
@@ -69,8 +76,13 @@ export default function ReturnManagement() {
         setRefunds(prev => prev.map(r => r.id === id ? { ...r, ...res.data } : r))
         if (manageRefund?.id === id) setManageRefund(prev => ({ ...prev, ...res.data }))
         setAdminRemarks('')
+        showToast({ title: 'Rejected', message: 'Refund request rejected', type: 'success' })
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
       }
-    } catch (err) { /* silent */ }
+    } catch (err) {
+      showToast({ title: 'Error', message: 'Something went wrong', type: 'error' })
+    }
     setUpdating(null)
   }
 
@@ -85,8 +97,13 @@ export default function ReturnManagement() {
         setRefunds(prev => prev.map(r => r.id === id ? { ...r, ...res.data } : r))
         if (manageRefund?.id === id) setManageRefund(prev => ({ ...prev, ...res.data }))
         setAdminRemarks('')
+        showToast({ title: 'Completed', message: 'Refund marked as completed', type: 'success' })
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
       }
-    } catch (err) { /* silent */ }
+    } catch (err) {
+      showToast({ title: 'Error', message: 'Something went wrong', type: 'error' })
+    }
     setUpdating(null)
   }
 

@@ -1,146 +1,147 @@
-import { useState, useCallback, useRef, useEffect } from 'react'
-import Cropper from 'react-easy-crop'
+import { useState, useRef, useEffect } from 'react'
+import ImageCropFrame from './ImageCropFrame'
 import Modal from './Modal'
 import Button from './Button'
-import 'react-easy-crop/react-easy-crop.css'
 
 export default function ImageCropperModal({
   isOpen,
   onClose,
   onSave,
   imageUrl,
-  aspectRatio = 1.4,
-  initialCrop = { x: 0, y: 0 },
-  initialZoom = 1,
+  aspectRatio = 2.7,
+  cropContexts = null,
+  initialPositions = null,
   title = 'Adjust Image Position',
 }) {
-  const [crop, setCrop] = useState(initialCrop)
-  const [zoom, setZoom] = useState(initialZoom)
-  const cropRef = useRef(null)
-
-  const onCropComplete = useCallback((croppedArea, croppedAreaPixels) => {
-    cropRef.current = { area: croppedArea, pixels: croppedAreaPixels }
-  }, [])
+  const [activeRatio, setActiveRatio] = useState(aspectRatio)
+  const [livePositions, setLivePositions] = useState({})
+  const cropDataRefs = useRef({})
 
   useEffect(() => {
     if (isOpen) {
-      setCrop(initialCrop)
-      setZoom(initialZoom)
-      cropRef.current = null
+      cropDataRefs.current = {}
+      setActiveRatio(aspectRatio)
+      setLivePositions(initialPositions || {})
     }
-  }, [isOpen, initialCrop, initialZoom])
+  }, [isOpen, aspectRatio]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function handleSave() {
-    const saved = cropRef.current
-    if (!saved) {
-      onSave({ crop, zoom, objectPosition: '50% 50%' })
-      onClose()
-      return
-    }
-
-    // Prefer pixel-accurate center if available
-    if (saved.pixels && finalImageUrl) {
-      const createImage = url =>
-        new Promise((resolve, reject) => {
-          const img = new Image()
-          img.crossOrigin = 'anonymous'
-          img.onload = () => resolve(img)
-          img.onerror = e => reject(e)
-          img.src = url
-        })
-      try {
-        const img = await createImage(finalImageUrl)
-        const px = saved.pixels
-        const centerX = Math.round(((px.x + px.width / 2) / img.naturalWidth) * 100)
-        const centerY = Math.round(((px.y + px.height / 2) / img.naturalHeight) * 100)
-        const objPos = `${Math.max(0, Math.min(100, centerX))}% ${Math.max(0, Math.min(100, centerY))}%`
-        onSave({ crop, zoom, objectPosition: objPos })
-        onClose()
-        return
-      } catch (err) {
-        // fallback to percent-area below
-      }
-    }
-
-    // fallback: use percent-area values
-    const area = saved.area || { x: 50, y: 50, width: 0, height: 0 }
-    const cx = Math.round((area.x || 0) + (area.width || 0) / 2)
-    const cy = Math.round((area.y || 0) + (area.height || 0) / 2)
-    const objPos = `${Math.max(0, Math.min(100, cx))}% ${Math.max(0, Math.min(100, cy))}%`
-    onSave({ crop, zoom, objectPosition: objPos })
-    onClose()
-  }
-
-  // Resolve relative URLs against the API base, not the frontend origin
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
   const finalImageUrl = imageUrl
-    ? (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')
+    ? (imageUrl.startsWith('http://') || imageUrl.startsWith('https://') || imageUrl.startsWith('blob:') || imageUrl.startsWith('data:')
         ? imageUrl
         : `${apiBase}${imageUrl}`)
     : ''
 
+  const isMultiContext = cropContexts && cropContexts.length > 1
+  const activeContext = cropContexts?.find(c => c.ratio === activeRatio)
+  const activeLabel = activeContext?.label || 'default'
+
+  function handleFrameChange(label, data) {
+    cropDataRefs.current[label] = data
+    setLivePositions(prev => ({ ...prev, [label]: data.objectPosition }))
+  }
+
+  function handleDone() {
+    if (!isMultiContext) {
+      const pos = cropDataRefs.current[activeLabel]?.objectPosition || initialPositions?.[activeLabel] || '50% 50%'
+      onSave({ objectPosition: pos, positions: { [activeLabel]: pos } })
+    } else {
+      const allPositions = {}
+      cropContexts.forEach(ctx => {
+        allPositions[ctx.label] =
+          cropDataRefs.current[ctx.label]?.objectPosition ||
+          initialPositions?.[ctx.label] ||
+          '50% 50%'
+      })
+      const bannerCtx = cropContexts.reduce((a, b) => a.ratio > b.ratio ? a : b)
+      const primaryPos = allPositions[bannerCtx.label] || Object.values(allPositions)[0] || '50% 50%'
+      onSave({ objectPosition: primaryPos, positions: allPositions })
+    }
+    onClose()
+  }
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
-      <div className="space-y-4">
-        <div
-          className="relative overflow-hidden rounded-xl border-2 border-primary-300 bg-black/5 w-full"
-          style={{ maxHeight: 480, height: 320 }}
-        >
-          {finalImageUrl ? (
-            <Cropper
-              image={finalImageUrl}
-              crop={crop}
-              zoom={zoom}
-              aspect={aspectRatio}
-              objectFit="cover"
-              crossOrigin="anonymous"
-              onCropChange={setCrop}
-              onZoomChange={setZoom}
-              onCropComplete={onCropComplete}
-              restrictPosition
-            />
+      <div className="space-y-3">
+
+        {isMultiContext && (
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-1.5">Preview for display context</p>
+            <div className="flex gap-1 rounded-xl border border-beige-200 bg-beige-50 p-1">
+              {cropContexts.map(ctx => {
+                const pos = livePositions[ctx.label]
+                const isSet = !!pos && pos !== '50% 50%'
+                return (
+                  <button
+                    key={ctx.label}
+                    type="button"
+                    onClick={() => setActiveRatio(ctx.ratio)}
+                    className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-medium transition-all ${
+                      activeRatio === ctx.ratio
+                        ? 'bg-white text-eco-900 shadow-sm'
+                        : 'text-gray-500 hover:text-eco-700'
+                    }`}
+                  >
+                    <span className="flex items-center justify-center gap-1">
+                      {ctx.label}
+                      {isSet && <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />}
+                    </span>
+                    <span className="block text-[9px] font-normal opacity-60 mt-0.5">
+                      {ctx.ratio === 1 ? '1 : 1' : `${ctx.ratio} : 1`}
+                    </span>
+                    {pos && (
+                      <span className="block text-[9px] font-mono text-primary-500 mt-0.5">{pos}</span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {finalImageUrl ? (
+          isMultiContext ? (
+            cropContexts.map(ctx => (
+              <div key={ctx.label} style={{ display: activeRatio === ctx.ratio ? 'block' : 'none' }}>
+                <ImageCropFrame
+                  src={finalImageUrl}
+                  aspect={ctx.ratio}
+                  initialObjectPosition={initialPositions?.[ctx.label]}
+                  onChange={data => handleFrameChange(ctx.label, data)}
+                />
+              </div>
+            ))
           ) : (
-            <div className="h-40 flex items-center justify-center text-sm text-gray-500">No image available</div>
+            <ImageCropFrame
+              key={finalImageUrl}
+              src={finalImageUrl}
+              aspect={activeRatio}
+              initialObjectPosition={initialPositions?.[activeLabel]}
+              onChange={data => handleFrameChange(activeLabel, data)}
+            />
+          )
+        ) : (
+          <div className="h-40 flex items-center justify-center text-sm text-gray-500 rounded-xl border border-beige-200">
+            No image available
+          </div>
+        )}
+
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <p className="text-[10px] text-gray-400">
+              Drag the frame to reposition · frame shows exactly what will be visible
+            </p>
+          </div>
+          {livePositions[activeLabel] && (
+            <span className="text-[10px] font-mono bg-eco-50 border border-eco-200 text-eco-700 rounded-md px-2 py-0.5">
+              {livePositions[activeLabel]}
+            </span>
           )}
         </div>
 
-        <div className="flex items-center gap-3 px-1">
-          <span className="text-xs text-stone-500 font-medium">1×</span>
-          <input
-            type="range"
-            min={1}
-            max={3}
-            step={0.01}
-            value={zoom}
-            onChange={(e) => setZoom(Number(e.target.value))}
-            className="accent-primary-500 flex-1"
-          />
-          <span className="text-xs text-stone-500 font-medium">3×</span>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-stone-400">
-            X: {crop.x}% Y: {crop.y}%
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setCrop(initialCrop)
-              setZoom(initialZoom)
-            }}
-            className="text-xs text-primary-600 hover:text-primary-700 underline underline-offset-2"
-          >
-            Reset
-          </button>
-        </div>
-
-        <div className="flex justify-end gap-3 pt-2">
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handleSave}>
-            Save Position
-          </Button>
+        <div className="flex justify-end gap-3 pt-1">
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={handleDone}>Save Position</Button>
         </div>
       </div>
     </Modal>

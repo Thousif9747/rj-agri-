@@ -1,4 +1,4 @@
-export const SITE_NAME = 'GNS'
+export const SITE_NAME = 'Grow Nest'
 export const SITE_TAGLINE = 'Shop Smarter, Live Better'
 
 export const NAV_LINKS = [

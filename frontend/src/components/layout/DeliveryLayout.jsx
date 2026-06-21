@@ -16,7 +16,7 @@ export default function DeliveryLayout() {
     <div className="h-screen overflow-hidden bg-cream flex">
       <aside className={`fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-200 overflow-y-auto ${mobileSidebar ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static lg:inset-auto`} style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(250,248,242,0.98) 100%)' }}>
         <div className="flex items-center justify-between h-16 px-4 border-b border-beige-200/80">
-          <span className="text-lg font-bold text-emerald-700">GNS Delivery</span>
+          <span className="text-lg font-bold text-emerald-700">Grow Nest Delivery</span>
           <button className="lg:hidden p-1 text-gray-500 hover:text-eco-800" onClick={() => setMobileSidebar(false)}>
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

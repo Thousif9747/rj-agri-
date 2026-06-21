@@ -33,7 +33,7 @@ export default function Contact() {
       {/* CONTACT DETAILS */}
       <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 pb-16 lg:pb-20 -mt-6">
         <a
-          href="https://maps.google.com/maps?daddr=GNS+Factory+Road,+Jadigenahalli,+Karnataka+562114"
+          href="https://maps.google.com/maps?daddr=Grow+Nest+Factory+Road,+Jadigenahalli,+Karnataka+562114"
           target="_blank"
           rel="noopener noreferrer"
           className="group block rounded-[2rem] overflow-hidden border border-white/70 bg-white shadow-[0_18px_60px_rgba(26,61,31,0.08)] hover:shadow-[0_22px_70px_rgba(26,61,31,0.12)] transition-all"
@@ -42,7 +42,7 @@ export default function Contact() {
             <div className="relative min-h-[280px] overflow-hidden">
               <iframe
                 title="Store Location"
-                src="https://maps.google.com/maps?q=GNS+Factory+Road,+Jadigenahalli,+Karnataka+562114&output=embed"
+                src="https://maps.google.com/maps?q=Grow+Nest+Factory+Road,+Jadigenahalli,+Karnataka+562114&output=embed"
                 className="absolute inset-0 w-full h-full pointer-events-none"
                 style={{ border: 0 }}
                 loading="lazy"
@@ -58,9 +58,9 @@ export default function Contact() {
                 </svg>
               </div>
 
-              <h3 className="font-display text-2xl text-eco-800 mb-1">GNS</h3>
+              <h3 className="font-display text-2xl text-eco-800 mb-1">Grow Nest</h3>
               <p className="text-gray-600 text-lg leading-relaxed mb-5">
-                GNS Factory Road<br />
+                Grow Nest Factory Road<br />
                 Jadigenahalli, Karnataka<br />
                 562114
               </p>

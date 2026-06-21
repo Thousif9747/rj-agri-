@@ -1,14 +1,13 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import Cropper from 'react-easy-crop'
 import { get, post, extractList } from '../../api/client'
+import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Spinner from '../../components/ui/Spinner'
 import ImageCropperModal from '../../components/ui/ImageCropperModal'
 import { formatPrice } from '../../utils/formatters'
-import 'react-easy-crop/react-easy-crop.css'
 
 function slugify(value) {
   return value
@@ -23,39 +22,26 @@ export default function ProductCreatePage() {
   const navigate = useNavigate()
   const [categories, setCategories] = useState([])
   const [saving, setSaving] = useState(false)
-  const [imageCrops, setImageCrops] = useState({})
   const [form, setForm] = useState({
     name: '', slug: '', description: '', base_price: '', category: '', unit_label: '', newImages: [], is_active: true, is_available: true, is_featured: false,
   })
+  const { showToast } = useToast()
 
   useEffect(() => {
-    get('/catalog/categories/').then(r => { if (r.ok) setCategories(extractList(r.data)) })
+    get('/catalog/categories/').then(r => { if (r.ok) setCategories(extractList(r.data)) }).catch(() => showToast({ title: 'Error', message: 'Failed to load categories', type: 'error' }))
   }, [])
-
-  const onBannerCropComplete = useCallback((key) => (croppedArea) => {
-    const cx = Math.round(croppedArea.x + croppedArea.width / 2)
-    const cy = Math.round(croppedArea.y + croppedArea.height / 2)
-    const objPos = `${Math.max(0, Math.min(100, cx))}% ${Math.max(0, Math.min(100, cy))}%`
-    setForm(prev => ({ ...prev, newImages: prev.newImages.map((img, i) => i === Number(key.replace('new-', '')) ? { ...img, object_position: objPos } : img) }))
-  }, [])
-
-  function handleCropChange(key, newCrop) {
-    setImageCrops(prev => ({ ...prev, [key]: { ...(prev[key] || { zoom: 1 }), crop: newCrop } }))
-  }
-  function handleZoomChange(key, newZoom) {
-    setImageCrops(prev => ({ ...prev, [key]: { ...(prev[key] || { crop: { x: 0, y: 0 } }), zoom: newZoom } }))
-  }
 
   const [cropModal, setCropModal] = useState(null)
 
-  function handleCropModalSave({ objectPosition }) {
+  function handleCropModalSave({ objectPosition, positions }) {
     if (!cropModal) return
     const { key } = cropModal
     const idx = parseInt(key.replace('new-', ''), 10)
+    const cardPos = positions?.['Product Card'] || objectPosition
     setForm(prev => ({
       ...prev,
       newImages: prev.newImages.map((img, i) =>
-        i === idx ? { ...img, is_homepage_banner: true, object_position: objectPosition } : img
+        i === idx ? { ...img, is_homepage_banner: true, object_position: objectPosition, card_object_position: cardPos } : img
       ),
     }))
     setCropModal(null)
@@ -76,10 +62,16 @@ export default function ProductCreatePage() {
     payload.append('is_featured', form.is_featured ? 'true' : 'false')
     payload.append('new_image_banners', JSON.stringify(form.newImages.map(img => !!img.is_homepage_banner)))
     payload.append('new_image_positions', JSON.stringify(form.newImages.map(img => img.object_position || '50% 50%')))
+    payload.append('new_card_positions', JSON.stringify(form.newImages.map(img => img.card_object_position || '50% 50%')))
     if (form.newImages.length > 0) form.newImages.forEach(item => payload.append('images', item.file))
 
     const res = await post('/catalog/products/', payload)
-    if (res.ok) navigate('/admin/products')
+    if (res.ok) {
+      showToast({ title: 'Created', message: 'Product created successfully', type: 'success' })
+      navigate('/admin/products')
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+    }
     setSaving(false)
   }
 
@@ -139,9 +131,7 @@ export default function ProductCreatePage() {
                             <button
                               type="button"
                               onClick={() => {
-                                const cropKey = `new-${index}`
-                                const cropState = imageCrops[cropKey] || { crop: { x: 0, y: 0 }, zoom: 1 }
-                                setCropModal({ key: cropKey, imageUrl: image.preview, currentPos: image.object_position || '50% 50%', initialCrop: cropState.crop, initialZoom: cropState.zoom })
+                                setCropModal({ key: `new-${index}`, imageUrl: image.preview, objectPosition: image.object_position, cardObjectPosition: image.card_object_position })
                               }}
                               className="flex-1 flex items-center gap-1.5 rounded-full bg-primary-500/90 px-3 py-1.5 text-[10px] font-semibold text-white shadow-sm hover:bg-primary-600 transition-colors"
                             >
@@ -160,11 +150,7 @@ export default function ProductCreatePage() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => {
-                              const cropKey = `new-${index}`
-                              const cropState = imageCrops[cropKey] || { crop: { x: 0, y: 0 }, zoom: 1 }
-                              setCropModal({ key: cropKey, imageUrl: image.preview, currentPos: image.object_position || '50% 50%', initialCrop: cropState.crop, initialZoom: cropState.zoom })
-                            }}
+                            onClick={() => setCropModal({ key: `new-${index}`, imageUrl: image.preview, objectPosition: image.object_position, cardObjectPosition: image.card_object_position })}
                             className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-white/92 px-3 py-1.5 text-[10px] font-semibold text-eco-800 shadow-sm hover:bg-white transition-colors"
                           >
                             <svg className="w-3 h-3 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
@@ -203,9 +189,15 @@ export default function ProductCreatePage() {
           onSave={handleCropModalSave}
           imageUrl={cropModal.imageUrl}
           aspectRatio={1.4}
-          initialCrop={cropModal.initialCrop || { x: 0, y: 0 }}
-          initialZoom={cropModal.initialZoom || 1}
-          title="Position Image for Homepage Ad"
+          cropContexts={[
+            { label: 'Product Card', ratio: 1 },
+            { label: 'Homepage Banner', ratio: 1.4 },
+          ]}
+          initialPositions={{
+              'Homepage Banner': cropModal.objectPosition || '50% 50%',
+              'Product Card': cropModal.cardObjectPosition || '50% 50%',
+            }}
+          title="Position Image"
         />
       )}
     </div>

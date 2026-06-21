@@ -1,3 +1,4 @@
+import json
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -79,22 +80,19 @@ class OrderViewSet(viewsets.ModelViewSet):
         }
 
     @transaction.atomic
-    def create(self, request, *args, **kwargs):
-        cart_items = CartItem.objects.filter(user=request.user).select_related('product')
-        if not cart_items.exists():
-            return Response({'detail': 'Cart is empty'}, status=status.HTTP_400_BAD_REQUEST)
-
-        payment_method = request.data.get('payment_method', 'online')
-
-        subtotal = sum(item.product.base_price * item.quantity for item in cart_items)
-        total_discount = 0
+    def _build_order_items_from_cart(self, cart_items):
+        """Build order_items_data from cart items (existing flow)."""
+        subtotal = Decimal('0')
+        total_discount = Decimal('0')
         order_items_data = []
 
         for cart_item in cart_items:
+            subtotal += cart_item.product.base_price * cart_item.quantity
             offer, per_unit_discount = get_best_offer(cart_item.product)
-            discounted_unit = float(cart_item.product.base_price) - per_unit_discount
+            per_unit_discount = Decimal(str(per_unit_discount))
+            discounted_unit = cart_item.product.base_price - per_unit_discount
             if discounted_unit < 0:
-                discounted_unit = 0
+                discounted_unit = Decimal('0')
             item_discount = round(per_unit_discount * cart_item.quantity, 2)
             total_discount += item_discount
             order_items_data.append({
@@ -105,7 +103,74 @@ class OrderViewSet(viewsets.ModelViewSet):
                 'discount_amount': item_discount,
             })
 
-        net_items_total = subtotal - Decimal(str(total_discount))
+        return subtotal, total_discount, order_items_data
+
+    def _build_order_items_from_request(self, request):
+        """Build order_items_data from request data (direct / Buy Now checkout)."""
+        raw_items = request.data.getlist('items') if hasattr(request.data, 'getlist') else request.data.get('items', [])
+        if isinstance(raw_items, str):
+            raw_items = [raw_items]
+
+        subtotal = Decimal('0')
+        total_discount = Decimal('0')
+        order_items_data = []
+
+        for raw in raw_items:
+            if isinstance(raw, str):
+                try:
+                    data = json.loads(raw)
+                except json.JSONDecodeError:
+                    continue
+            else:
+                data = raw
+
+            product_id = data.get('product')
+            quantity = int(data.get('quantity', 1))
+            if not product_id or quantity < 1:
+                continue
+
+            product = Product.objects.select_for_update().get(id=product_id)
+            subtotal += product.base_price * quantity
+
+            offer, per_unit_discount = get_best_offer(product)
+            per_unit_discount = Decimal(str(per_unit_discount))
+            discounted_unit = product.base_price - per_unit_discount
+            if discounted_unit < 0:
+                discounted_unit = Decimal('0')
+            item_discount = round(per_unit_discount * quantity, 2)
+            total_discount += item_discount
+
+            # Build a lightweight cart-item-like object
+            class DirectItem:
+                pass
+            cart_item = DirectItem()
+            cart_item.product = product
+            cart_item.product_id = product.id
+            cart_item.quantity = quantity
+
+            order_items_data.append({
+                'cart_item': cart_item,
+                'offer': offer,
+                'unit_price': round(discounted_unit, 2),
+                'line_total': round(discounted_unit * quantity, 2),
+                'discount_amount': item_discount,
+            })
+
+        return subtotal, total_discount, order_items_data
+
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        payment_method = request.data.get('payment_method', 'online')
+
+        cart_items = CartItem.objects.filter(user=request.user).select_related('product')
+        if cart_items.exists():
+            subtotal, total_discount, order_items_data = self._build_order_items_from_cart(cart_items)
+        else:
+            subtotal, total_discount, order_items_data = self._build_order_items_from_request(request)
+            if not order_items_data:
+                return Response({'detail': 'Cart is empty'}, status=status.HTTP_400_BAD_REQUEST)
+
+        net_items_total = subtotal - total_discount
         if net_items_total < 0:
             net_items_total = Decimal('0')
 
