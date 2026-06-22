@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Cropper from 'react-easy-crop'
-import { get, post, patch, extractList } from '../../api/client'
+import { get, post, patch, del, extractList } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -30,6 +30,9 @@ export default function ProductsManagement() {
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
   const [imageCrops, setImageCrops] = useState({}) // key -> { crop: {x,y}, zoom }
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [productToDelete, setProductToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const [form, setForm] = useState({
     name: '',
     slug: '',
@@ -62,6 +65,30 @@ export default function ProductsManagement() {
 
   function openEdit(product) {
     navigate(`/admin/products/${product.slug}/edit`)
+  }
+
+  function handleDeleteClick(product) {
+    setProductToDelete(product)
+    setShowDeleteModal(true)
+  }
+
+  async function handleDeleteConfirm() {
+    if (!productToDelete) return
+    setDeleting(true)
+    try {
+      const res = await del(`/catalog/products/${productToDelete.slug}/`)
+      if (res.ok) {
+        setProducts(prev => prev.filter(p => p.id !== productToDelete.id))
+        showToast({ title: 'Deleted', message: 'Product deleted successfully', type: 'success' })
+      } else {
+        showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+      }
+    } catch (err) {
+      showToast({ title: 'Error', message: 'Something went wrong', type: 'error' })
+    }
+    setDeleting(false)
+    setShowDeleteModal(false)
+    setProductToDelete(null)
   }
 
   function toggleExistingImageBanner(imageId, checked) {
@@ -245,7 +272,12 @@ export default function ProductsManagement() {
                     </td>
                     <td className="px-4 py-3 text-gray-500">{product.slug}</td>
                     <td className="px-4 py-3">
-                      <Button size="sm" variant="outline" onClick={() => openEdit(product)}>Edit</Button>
+                      <div className="flex items-center gap-2">
+                        <Button size="sm" variant="outline" onClick={() => openEdit(product)}>Edit</Button>
+                        <Button size="sm" variant="outline" className="!text-red-600 hover:!bg-red-50" onClick={() => handleDeleteClick(product)}>
+                          Delete
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -260,6 +292,21 @@ export default function ProductsManagement() {
       )}
 
       {/* Product create/edit moved to dedicated pages */}
+
+      <Modal isOpen={showDeleteModal} onClose={() => setShowDeleteModal(false)} title="Delete Product">
+        <div className="p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Product</h3>
+          <p className="text-sm text-gray-500 mb-4">
+            Are you sure you want to delete <strong>{productToDelete?.name}</strong>? This action cannot be undone.
+          </p>
+          <div className="flex items-center justify-end gap-3">
+            <Button variant="outline" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
+            <Button onClick={handleDeleteConfirm} disabled={deleting}>
+              {deleting ? 'Deleting...' : 'Delete'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }
