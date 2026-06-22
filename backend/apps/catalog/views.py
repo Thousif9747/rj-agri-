@@ -4,6 +4,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
 from django.db.models import Q, Avg, Count
+from django.db.models.deletion import ProtectedError
 import uuid
 from .models import Category, Product, ProductReview, ProductImage, AdBanner, Offer
 from .serializers import CategorySerializer, ProductSerializer, ProductReviewSerializer, AdBannerSerializer, OfferSerializer, ProductImageSerializer
@@ -35,6 +36,16 @@ class CategoryViewSet(viewsets.ModelViewSet):
             category.image = None
             category.save(update_fields=['image'])
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def destroy(self, request, *args, **kwargs):
+        category = self.get_object()
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError as e:
+            product_names = ", ".join(p.name for p in e.protected_objects)
+            count = len(e.protected_objects)
+            msg = f"Cannot delete '{category.name}' — it has {count} product(s) linked: {product_names}. Delete or reassign those products first."
+            return Response({"error": msg}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ProductViewSet(viewsets.ModelViewSet):
