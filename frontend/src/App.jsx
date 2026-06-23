@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
@@ -67,9 +68,17 @@ function RoleRedirect() {
   return <Navigate to="/" replace />
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return null
+}
+
 function AppRoutes() {
   return (
-    <Routes>
+    <>
+      <ScrollToTop />
+      <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<CustomerRoute><MainLayout /></CustomerRoute>}>
         <Route path="/" element={<Home />} />
@@ -109,7 +118,8 @@ function AppRoutes() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="*" element={<RoleRedirect />} />
-    </Routes>
+      </Routes>
+    </>
   )
 }
 

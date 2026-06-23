@@ -502,7 +502,9 @@ export default function Home() {
 
       {/* ══════════════════ CATEGORIES ══════════════════ */}
       {categories.length > 0 && (
-        <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20">
+        <section className="relative py-14 sm:py-20 bg-white">
+          <div className="absolute inset-0 opacity-[0.03] bg-[radial-gradient(circle_at_1px_1px,#3A7D44_1px,transparent_0)] bg-[size:28px_28px] pointer-events-none" />
+          <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 relative z-10">
           <motion.div
             initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }} transition={{ duration: 0.55 }}
@@ -562,11 +564,16 @@ export default function Home() {
               <Link to="/products"><Button variant="outline">View All Categories →</Button></Link>
             </div>
           )}
+          </div>
         </section>
       )}
 
       {/* ══════════════════ FEATURED PRODUCTS ══════════════════ */}
-      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20">
+      <section className="relative py-14 sm:py-20">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#edf7ed] via-[#f4faf4] to-[#f4faf4] pointer-events-none" />
+        <div className="absolute top-10 right-10 w-80 h-80 rounded-full bg-eco-200/20 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-10 left-10 w-56 h-56 rounded-full bg-gold-200/20 blur-3xl pointer-events-none" />
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -628,42 +635,41 @@ export default function Home() {
                         </p>
                       )}
                     </div>
-                    {/* Action buttons */}
-                    <div className="mt-3 flex gap-2">
+                    {/* Action buttons — Flipkart style */}
+                    <div className="mt-3 flex rounded overflow-hidden shadow-sm">
                       <button
                         onClick={(e) => handleAddToCart(product, e)}
-                        className={`flex-1 text-xs sm:text-sm font-bold py-2.5 rounded-xl border-2 transition-all duration-200 active:scale-95 ${
+                        className={`flex-1 flex items-center justify-center gap-1 text-[11px] sm:text-xs font-extrabold py-2.5 uppercase tracking-wide transition-all duration-200 active:scale-[0.98] ${
                           addedProductId === product.id
-                            ? 'bg-eco-100 border-eco-400 text-eco-700'
-                            : 'border-eco-300 text-eco-600 hover:bg-eco-50 hover:border-eco-500'
+                            ? 'bg-eco-500 text-white'
+                            : 'bg-[#ff9f00] hover:bg-[#e8910a] text-white'
                         }`}
                       >
                         {addedProductId === product.id ? (
-                          <span className="flex items-center justify-center gap-1">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                          <>
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
                             Added
-                          </span>
+                          </>
                         ) : (
-                          <span className="flex items-center justify-center gap-1.5">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <>
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                             </svg>
-                            Add to Cart
-                          </span>
+                            Cart
+                          </>
                         )}
                       </button>
+                      <div className="w-px bg-white/40 flex-shrink-0" />
                       <button
                         onClick={(e) => handleBuyNow(product, e)}
-                        className="flex-1 text-xs sm:text-sm font-bold py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white border-2 border-transparent hover:from-amber-600 hover:to-orange-600 shadow-md hover:shadow-lg transition-all duration-200 active:scale-95"
+                        className="flex-1 flex items-center justify-center gap-1 text-[11px] sm:text-xs font-extrabold py-2.5 uppercase tracking-wide bg-[#fb641b] hover:bg-[#e55a15] text-white transition-all duration-200 active:scale-[0.98]"
                       >
-                        <span className="flex items-center justify-center gap-1.5">
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                          </svg>
-                          Buy Now
-                        </span>
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        Buy Now
                       </button>
                     </div>
                   </div>
@@ -680,6 +686,7 @@ export default function Home() {
             <Link to="/products"><Button variant="outline" className="!px-10">Browse All Products →</Button></Link>
           </div>
         )}
+        </div>
       </section>
 
       {/* ══════════════════ OFFERS — dark section with carousel ══════════════════ */}
@@ -797,7 +804,9 @@ export default function Home() {
 
 
       {/* ══════════════════ WHY GNS ══════════════════ */}
-      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20">
+      <section className="relative py-14 sm:py-20 bg-white">
+        <div className="absolute inset-0 opacity-[0.025] bg-[linear-gradient(60deg,#3A7D44_1px,transparent_1px),linear-gradient(-60deg,#3A7D44_1px,transparent_1px)] bg-[size:30px_52px] pointer-events-none" />
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -851,6 +860,7 @@ export default function Home() {
               </Card>
             </motion.div>
           ))}
+        </div>
         </div>
       </section>
 
