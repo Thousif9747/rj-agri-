@@ -60,7 +60,7 @@ export default function Contact() {
 
               <h3 className="font-display text-2xl text-eco-800 mb-1">Grow Nest</h3>
               <p className="text-gray-600 text-lg leading-relaxed mb-5">
-                Grow Nest Factory Road<br />
+                GNS Factory Road<br />
                 Jadigenahalli, Karnataka<br />
                 562114
               </p>

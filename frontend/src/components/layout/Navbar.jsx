@@ -19,6 +19,7 @@ export default function Navbar() {
   const [suggestLoading, setSuggestLoading] = useState(false)
   const [prevCartCount, setPrevCartCount] = useState(0)
   const [cartAnimating, setCartAnimating] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
   const accountRef = useRef(null)
   const searchRef = useRef(null)
   const suggestTimer = useRef(null)
@@ -234,6 +235,18 @@ export default function Navbar() {
               )}
             </AnimatePresence>
           </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="md:hidden w-9 h-9 flex items-center justify-center rounded-full text-gray-500 hover:text-primary-600 hover:bg-primary-50 transition-all"
+          >
+            {mobileOpen ? (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            ) : (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 12h18"/><path d="M3 6h18"/><path d="M3 18h18"/></svg>
+            )}
+          </button>
 
           {/* Cart */}
           <NavLink to="/cart" className="relative flex items-center gap-1.5 px-3 py-2 rounded-full text-gray-600 hover:text-primary-600 hover:bg-primary-50 transition-all group">

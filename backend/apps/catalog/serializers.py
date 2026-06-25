@@ -51,6 +51,7 @@ class ProductSerializer(serializers.ModelSerializer):
     homepage_banner_images = serializers.SerializerMethodField()
     homepage_banner_image_url = serializers.SerializerMethodField()
     offer_info = serializers.SerializerMethodField()
+    cheapest_variant = serializers.SerializerMethodField()
     average_rating = serializers.DecimalField(max_digits=3, decimal_places=1, read_only=True, allow_null=True)
     review_count = serializers.IntegerField(read_only=True)
     card_object_position = serializers.SerializerMethodField()
@@ -83,6 +84,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
             'offer_info',
+            'cheapest_variant',
             'average_rating',
             'review_count',
             'variants',
@@ -122,6 +124,18 @@ class ProductSerializer(serializers.ModelSerializer):
             'discount_type': offer.discount_type,
             'discount_value': str(offer.discount_value),
             'discounted_price': round(float(obj.base_price) - discount, 2),
+        }
+
+    def get_cheapest_variant(self, obj):
+        variants = obj.variants.filter(is_active=True).order_by('price')
+        if not variants:
+            return None
+        cheapest = variants.first()
+        return {
+            'id': str(cheapest.id),
+            'name': cheapest.name,
+            'price': float(cheapest.price),
+            'stock': cheapest.stock,
         }
 
     # ── Image upload / banner helpers (used by create & update) ──

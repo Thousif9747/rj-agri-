@@ -4,7 +4,17 @@ upstream backend {
 
 server {
     listen 443 ssl;
-    server_name gnspaperproducts.com www.gnspaperproducts.com;
+    server_name www.gnspaperproducts.com;
+
+    ssl_certificate /etc/nginx/ssl/fullchain.pem;
+    ssl_certificate_key /etc/nginx/ssl/privkey.pem;
+
+    return 301 https://gnspaperproducts.com$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name gnspaperproducts.com;
 
     ssl_certificate /etc/nginx/ssl/fullchain.pem;
     ssl_certificate_key /etc/nginx/ssl/privkey.pem;

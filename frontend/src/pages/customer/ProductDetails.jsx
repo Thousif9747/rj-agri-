@@ -403,7 +403,9 @@ export default function ProductDetails() {
                   </div>
                   <div className="p-3">
                     <h3 className="font-medium text-gray-900 text-sm line-clamp-1">{p.name}</h3>
-                    {p?.offer_info ? (
+                    {p.cheapest_variant ? (
+                      <p className="mt-1 text-primary-600 font-bold">{formatPrice(p.cheapest_variant.price)}</p>
+                    ) : p?.offer_info ? (
                       <>
                         <p className="mt-1 text-primary-600 font-bold">{formatPrice(p?.offer_info.discounted_price)}</p>
                         <p className="text-xs text-gray-400 line-through">{formatPrice(p?.base_price)}</p>

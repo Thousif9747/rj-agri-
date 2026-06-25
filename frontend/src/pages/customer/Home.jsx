@@ -1088,7 +1088,7 @@ export default function Home() {
               </div>
               <h3 className="font-display text-2xl text-eco-800 mb-2">Grow Nest Paper Products</h3>
               <p className="text-base text-gray-600 leading-relaxed mb-5">
-                Grow Nest Factory Road<br />
+                GNS Factory Road<br />
                 Jadigenahalli, Karnataka<br />
                 562114
               </p>

@@ -91,7 +91,7 @@ export default function Footer() {
             {/* Contact info */}
             <div className="space-y-2.5 mb-6">
               {[
-                { icon: '📍', text: 'Grow Nest Factory Road, Jadigenahalli, Karnataka 562114' },
+                { icon: '📍', text: 'GNS Factory Road, Jadigenahalli, Karnataka 562114' },
                 { icon: '📞', text: '+91 97380 85880' },
                 { icon: '✉️', text: 'gnspaperproducts50@gmail.com' },
               ].map(item => (

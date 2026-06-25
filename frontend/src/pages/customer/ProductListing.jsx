@@ -98,7 +98,8 @@ export default function ProductListing() {
   async function handleAdd(product, e) {
     e.preventDefault()
     setAdding(product.id)
-    await addItem(product)
+    const variant = product.cheapest_variant || null
+    await addItem(product, 1, variant)
     setAdding(null)
     setAddedId(product.id)
     setTimeout(() => setAddedId(null), 1800)
@@ -107,16 +108,19 @@ export default function ProductListing() {
   function handleBuyNow(product, e) {
     e.preventDefault()
     e.stopPropagation()
-    const price = product?.offer_info?.discounted_price || product?.base_price
+    const variant = product.cheapest_variant || null
+    const price = variant?.price || product?.offer_info?.discounted_price || product?.base_price
     setDirectCheckoutItem({
       product: product.id,
+      variant: variant?.id || null,
+      variant_name: variant?.name || '',
       product_name: product.name,
       product_slug: product.slug,
       product_price: price,
       base_price: product?.base_price,
       product_image: product.image_url || '',
       quantity: 1,
-      line_total: price * 1,
+      line_total: price,
       offer_info: product?.offer_info || null,
     })
     navigate('/checkout')
@@ -380,7 +384,11 @@ export default function ProductListing() {
                           </h3>
                         </Link>
 
-                        {product?.offer_info ? (
+                        {product.cheapest_variant ? (
+                          <p className="mt-1.5 text-base font-bold text-primary-600">
+                            {formatPrice(product.cheapest_variant.price)}
+                          </p>
+                        ) : product?.offer_info ? (
                           <div className="mt-1.5">
                             <p className="text-base font-bold text-primary-600">{formatPrice(product?.offer_info.discounted_price)}</p>
                             <p className="text-xs text-gray-400 line-through">{formatPrice(product?.base_price)}</p>
