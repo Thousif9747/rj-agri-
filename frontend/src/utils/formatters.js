@@ -11,6 +11,7 @@ export function timeAgo(dateStr) {
 }
 
 export function formatPrice(amount) {
+  if (amount == null || isNaN(amount)) return '₹0'
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',

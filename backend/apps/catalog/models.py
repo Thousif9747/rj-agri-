@@ -48,6 +48,27 @@ class Product(models.Model):
         return self.name
 
 
+class ProductVariant(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='variants')
+    name = models.CharField(max_length=100)
+    sku = models.CharField(max_length=100, blank=True, default='')
+    price = models.DecimalField(max_digits=10, decimal_places=2, help_text="Price for this variant. Overrides base_price.")
+    stock = models.PositiveIntegerField(default=0)
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'catalog_product_variant'
+        ordering = ['sort_order', 'name']
+        unique_together = ['product', 'name']
+
+    def __str__(self):
+        return f'{self.product.name} - {self.name}'
+
+
 class ProductImage(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images')
@@ -83,6 +104,27 @@ class ProductReview(models.Model):
 
     def __str__(self):
         return f'{self.product.name} review by {self.user.email}'
+
+
+class ProductVariant(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='variants')
+    name = models.CharField(max_length=100)
+    sku = models.CharField(max_length=100, blank=True, default='')
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    stock = models.PositiveIntegerField(default=0)
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'catalog_product_variant'
+        ordering = ['sort_order', 'name']
+        unique_together = ['product', 'name']
+
+    def __str__(self):
+        return f'{self.product.name} - {self.name}'
 
 
 class AdBanner(models.Model):

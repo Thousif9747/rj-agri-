@@ -357,7 +357,7 @@ export default function OrderTracking() {
         {/* Items */}
         <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Items</h3>
         <div className="space-y-3 mb-4">
-          {(order.items || []).map((item, idx) => (
+          {(order.items || []).filter(Boolean).map((item, idx) => (
             <div key={item.id || idx} className="py-2 border-b border-gray-50 last:border-0">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-gray-900 truncate font-medium">

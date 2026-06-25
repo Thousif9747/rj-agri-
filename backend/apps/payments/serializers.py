@@ -3,10 +3,19 @@ from .models import Payment, PaymentProof, PaymentStatusHistory, Receipt
 
 
 class PaymentProofSerializer(serializers.ModelSerializer):
+    file_url = serializers.SerializerMethodField()
+
     class Meta:
         model = PaymentProof
-        fields = ['id', 'payment', 'file', 'original_filename', 'file_type', 'customer_notes', 'file_size_bytes', 'uploaded_by', 'is_current', 'uploaded_at']
+        fields = ['id', 'payment', 'file', 'file_url', 'original_filename', 'file_type', 'customer_notes', 'file_size_bytes', 'uploaded_by', 'is_current', 'uploaded_at']
         read_only_fields = ['uploaded_by', 'uploaded_at', 'file_size_bytes', 'original_filename', 'file_type']
+
+    def get_file_url(self, obj):
+        if not obj.file:
+            return ''
+        request = self.context.get('request')
+        url = obj.file.url
+        return request.build_absolute_uri(url) if request else url
 
 
 class PaymentStatusHistorySerializer(serializers.ModelSerializer):

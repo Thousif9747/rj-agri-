@@ -103,7 +103,7 @@ export default function Checkout() {
     )
   }
 
-  const itemPrice = (i) => parseFloat(i.product_price || i.base_price || i.price || 0)
+  const itemPrice = (i) => parseFloat(i?.product_price || i?.base_price || i?.price || 0)
 
   function updateDirectQty(newQty) {
     if (!directCheckoutItem || newQty < 1) return
@@ -155,9 +155,13 @@ export default function Checkout() {
 
     const formData = new FormData()
 
-    // Add items
+    // Add items (include variant info for stock validation)
     checkoutItems.forEach(i => {
-      formData.append('items', JSON.stringify({ product: i.product, quantity: i.quantity }))
+      const itemPayload = { product: i.product, quantity: i.quantity }
+      if (i.variant) itemPayload.variant = i.variant
+      if (i.variant_name) itemPayload.variant_name = i.variant_name
+      if (i.product_price) itemPayload.product_price = i.product_price
+      formData.append('items', JSON.stringify(itemPayload))
     })
 
     // Add payment info
@@ -474,14 +478,17 @@ export default function Checkout() {
           <Card className="p-6 sticky top-24">
             <h2 className="text-lg font-semibold mb-4">Order Summary</h2>
             <div className="space-y-3 text-sm">
-              {checkoutItems.map(item => {
+              {checkoutItems.filter(Boolean).map(item => {
                 const origLineTotal = itemPrice(item) * item.quantity
                 const discLineTotal = item.line_total || origLineTotal
                 const isDirect = directCheckoutItem && item.product === directCheckoutItem.product
                 return (
                   <div key={item.id || item.product} className="border-b border-beige-100 pb-3">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-gray-700 font-medium truncate flex-1">{item.product_name}</span>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-gray-700 font-medium truncate block">{item.product_name}</span>
+                        {item.variant_name && <span className="text-xs text-gray-500">{item.variant_name}</span>}
+                      </div>
                       <span className="font-medium whitespace-nowrap">{formatPrice(discLineTotal)}</span>
                     </div>
                     {/* Quantity selector for Buy Now direct item */}
@@ -511,7 +518,7 @@ export default function Checkout() {
                     ) : (
                       <div className="flex justify-between items-center mt-1">
                         <span className="text-xs text-gray-400">{item.product_name} &times; {item.quantity}</span>
-                        {item.offer_info ? (
+                        {item?.offer_info ? (
                           <div className="text-xs text-right space-y-0.5">
                             <span className="text-gray-400 line-through mr-2">{formatPrice(origLineTotal)}</span>
                             <span className="text-green-600 font-medium">Offer Applied</span>
@@ -530,7 +537,7 @@ export default function Checkout() {
                 <span className="text-gray-600">Original Total</span>
                 <span className="font-medium">{formatPrice(checkoutItems.reduce((s, i) => s + (itemPrice(i) * i.quantity), 0))}</span>
               </div>
-              {checkoutItems.some(i => i.offer_info) && (
+              {checkoutItems.some(i => i?.offer_info) && (
                 <div className="flex justify-between text-green-600">
                   <span className="font-medium">Discount</span>
                   <span>-{formatPrice(checkoutItems.reduce((s, i) => s + ((itemPrice(i) * i.quantity) - (i.line_total || (itemPrice(i) * i.quantity))), 0))}</span>

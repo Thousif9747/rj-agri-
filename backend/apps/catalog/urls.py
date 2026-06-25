@@ -9,6 +9,7 @@ router.register('ad-banners', views.AdBannerViewSet)
 router.register('offers', views.OfferViewSet)
 router.register('reviews', views.ProductReviewViewSet)
 router.register('product-images', views.ProductImageViewSet)
+router.register('product-variants', views.ProductVariantViewSet)
 
 urlpatterns = [
     path('', include(router.urls)),

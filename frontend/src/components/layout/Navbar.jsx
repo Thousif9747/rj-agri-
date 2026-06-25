@@ -186,7 +186,7 @@ export default function Navbar() {
                         transition={{ duration: 0.15 }}
                         className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-eco-100 overflow-hidden z-50"
                       >
-                        {suggestions.map(product => (
+                        {suggestions.filter(Boolean).map(product => (
                           <button
                             key={product.id}
                             type="button"
@@ -203,9 +203,9 @@ export default function Navbar() {
                               <p className="text-sm font-medium text-eco-900 truncate group-hover:text-eco-700">{product.name}</p>
                               <p className="text-[11px] text-gray-400">{product.category_name || 'Product'}</p>
                             </div>
-                            {product.base_price && (
+                            {product?.base_price && (
                               <span className="text-xs font-bold text-eco-600 flex-shrink-0">
-                                ₹{Number(product.base_price).toLocaleString('en-IN')}
+                                ₹{Number(product?.base_price).toLocaleString('en-IN')}
                               </span>
                             )}
                           </button>
@@ -389,7 +389,7 @@ export default function Navbar() {
                 {/* Mobile suggestions */}
                 {suggestions.length > 0 && (
                   <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.10)] border border-eco-100 overflow-hidden z-50">
-                    {suggestions.map(product => (
+                    {suggestions.filter(Boolean).map(product => (
                       <button
                         key={product.id}
                         type="button"

@@ -69,7 +69,7 @@ export default function DeliveryDashboard() {
       {active.length > 0 ? (
         <div className="space-y-4">
           <h2 className="text-lg font-bold text-gray-900">Active Orders ({active.length})</h2>
-          {active.map(order => {
+          {active.filter(Boolean).map(order => {
             const isCOD = order.payment?.chosen_method === 'cod'
             const isCashPending = isCOD && order.payment?.current_status === 'COD'
             return (
@@ -145,7 +145,7 @@ export default function DeliveryDashboard() {
         <>
           <h2 className="text-lg font-bold text-gray-900 mt-8 mb-4">Completed Today</h2>
           <div className="space-y-2">
-            {completed.map(order => {
+            {completed.filter(Boolean).map(order => {
               const isCOD = order.payment?.chosen_method === 'cod'
               return (
                 <Link key={order.id} to={`/delivery/orders/${order.id}`}>

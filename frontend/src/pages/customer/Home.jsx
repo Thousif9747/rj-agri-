@@ -133,17 +133,17 @@ export default function Home() {
   function handleBuyNow(product, e) {
     e.preventDefault()
     e.stopPropagation()
-    const price = product.offer_info?.discounted_price || product.base_price
+    const price = product?.offer_info?.discounted_price || product?.base_price
     setDirectCheckoutItem({
       product: product.id,
       product_name: product.name,
       product_slug: product.slug,
       product_price: price,
-      base_price: product.base_price,
+      base_price: product?.base_price,
       product_image: product.image_url || '',
       quantity: 1,
       line_total: price * 1,
-      offer_info: product.offer_info || null,
+      offer_info: product?.offer_info || null,
     })
     navigate('/checkout')
   }
@@ -191,7 +191,7 @@ export default function Home() {
               kind: 'product', id: `${product.id}-${image.id || index}`,
               image_url: image.image_url, product_slug: product.slug,
               product_name: product.name, category_name: product.category_name,
-              offer_info: product.offer_info, base_price: product.base_price,
+              offer_info: product?.offer_info, base_price: product?.base_price,
               object_position: image.object_position || product.object_position || '50% 50%',
             })))
         : []
@@ -592,7 +592,7 @@ export default function Home() {
 
         {featured.length > 0 ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-            {featured.slice(0, 4).map((product, i) => (
+            {featured.slice(0, 4).filter(Boolean).map((product, i) => (
               <motion.div
                 key={product.id}
                 initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
@@ -608,10 +608,10 @@ export default function Home() {
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         style={product.card_object_position ? { objectPosition: product.card_object_position } : {}}
                       />
-                      {product.offer_info?.badge_label && (
+                      {product?.offer_info?.badge_label && (
                         <div className="absolute left-2.5 top-2.5">
                           <span className="rounded-full bg-eco-600 text-white text-[10px] font-bold uppercase px-2.5 py-1 shadow-sm">
-                            {product.offer_info.badge_label}
+                            {product?.offer_info.badge_label}
                           </span>
                         </div>
                       )}
@@ -624,16 +624,17 @@ export default function Home() {
                       <h3 className="font-semibold text-eco-900 text-sm sm:text-base line-clamp-2 group-hover:text-eco-700 transition-colors hover:text-eco-700">{product.name}</h3>
                     </Link>
                     <div className="mt-2 flex items-end justify-between gap-1">
-                      {product.offer_info ? (
+                      {product?.offer_info ? (
                         <div>
-                          <p className="text-base sm:text-lg font-bold text-eco-700">{formatPrice(product.offer_info.discounted_price)}</p>
-                          <p className="text-xs sm:text-sm text-gray-400 line-through">{formatPrice(product.base_price)}</p>
+                          <p className="text-base sm:text-lg font-bold text-eco-700">{formatPrice(product?.offer_info.discounted_price)}</p>
+                          <p className="text-xs sm:text-sm text-gray-400 line-through">{formatPrice(product?.base_price)}</p>
                         </div>
                       ) : (
                         <p className="text-base sm:text-lg font-bold text-eco-700">
-                          {product.base_price ? formatPrice(product.base_price) : 'Price on request'}
+                          {product?.base_price ? formatPrice(product?.base_price) : 'Price on request'}
                         </p>
                       )}
+                      {product.unit_label && <p className="text-[11px] text-gray-400 whitespace-nowrap">{product.unit_label}</p>}
                     </div>
                     {/* Action buttons — Flipkart style */}
                     <div className="mt-3 flex rounded overflow-hidden shadow-sm">

@@ -59,6 +59,7 @@ class OrderItem(models.Model):
     applied_offer_id = models.UUIDField(null=True, blank=True)
     applied_offer_name = models.CharField(max_length=100, blank=True)
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    variant_name = models.CharField(max_length=100, blank=True, default='')
 
     class Meta:
         db_table = 'orders_orderitem'

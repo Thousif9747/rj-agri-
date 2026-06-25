@@ -7,24 +7,41 @@ from apps.catalog.utils import get_product_primary_image
 class CartItemSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source='product.name', read_only=True)
     product_slug = serializers.SlugField(source='product.slug', read_only=True)
-    product_price = serializers.DecimalField(source='product.base_price', max_digits=10, decimal_places=2, read_only=True)
+    product_price = serializers.SerializerMethodField()
     product_image = serializers.SerializerMethodField()
     line_total = serializers.SerializerMethodField()
     offer_info = serializers.SerializerMethodField()
+    variant_name = serializers.SerializerMethodField()
+    variant_sku = serializers.SerializerMethodField()
+    variant_price = serializers.SerializerMethodField()
 
     class Meta:
         model = CartItem
         fields = ['id', 'product', 'product_name', 'product_slug', 'product_price',
-                  'product_image', 'quantity', 'line_total', 'offer_info', 'created_at', 'updated_at']
+                  'product_image', 'quantity', 'line_total', 'offer_info', 'created_at', 'updated_at',
+                  'variant', 'variant_name', 'variant_sku', 'variant_price']
         read_only_fields = ['user', 'created_at']
+
+    def get_product_price(self, obj):
+        return float(obj.variant.price) if obj.variant else float(obj.product.base_price)
+
+    def get_variant_name(self, obj):
+        return obj.variant.name if obj.variant else ''
+
+    def get_variant_sku(self, obj):
+        return obj.variant.sku if obj.variant else ''
+
+    def get_variant_price(self, obj):
+        return str(obj.variant.price) if obj.variant else ''
 
     def get_product_image(self, obj):
         request = self.context.get('request')
         return get_product_primary_image(obj.product, request)
 
     def get_line_total(self, obj):
+        base_price = float(obj.variant.price) if obj.variant else float(obj.product.base_price)
         _, discount = get_best_offer(obj.product)
-        unit_price = float(obj.product.base_price) - discount
+        unit_price = base_price - discount
         if unit_price < 0:
             unit_price = 0
         return round(unit_price * obj.quantity, 2)
@@ -45,8 +62,9 @@ class CartItemSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         if request and request.method == 'POST':
             product = attrs.get('product')
+            variant = attrs.get('variant')
             user = request.user
-            existing = CartItem.objects.filter(user=user, product=product).first()
+            existing = CartItem.objects.filter(user=user, product=product, variant=variant).first()
             if existing:
                 existing.quantity += attrs.get('quantity', 1)
                 existing.save()

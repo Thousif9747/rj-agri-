@@ -87,10 +87,12 @@ class OrderViewSet(viewsets.ModelViewSet):
         order_items_data = []
 
         for cart_item in cart_items:
-            subtotal += cart_item.product.base_price * cart_item.quantity
+            base_price = float(cart_item.variant.price) if cart_item.variant else float(cart_item.product.base_price)
+            variant_name = cart_item.variant.name if cart_item.variant else ''
+            subtotal += Decimal(str(base_price)) * cart_item.quantity
             offer, per_unit_discount = get_best_offer(cart_item.product)
             per_unit_discount = Decimal(str(per_unit_discount))
-            discounted_unit = cart_item.product.base_price - per_unit_discount
+            discounted_unit = Decimal(str(base_price)) - per_unit_discount
             if discounted_unit < 0:
                 discounted_unit = Decimal('0')
             item_discount = round(per_unit_discount * cart_item.quantity, 2)
@@ -101,6 +103,7 @@ class OrderViewSet(viewsets.ModelViewSet):
                 'unit_price': round(discounted_unit, 2),
                 'line_total': round(discounted_unit * cart_item.quantity, 2),
                 'discount_amount': item_discount,
+                'variant_name': variant_name,
             })
 
         return subtotal, total_discount, order_items_data
@@ -126,15 +129,28 @@ class OrderViewSet(viewsets.ModelViewSet):
 
             product_id = data.get('product')
             quantity = int(data.get('quantity', 1))
+            variant_id = data.get('variant')
             if not product_id or quantity < 1:
                 continue
 
             product = Product.objects.select_for_update().get(id=product_id)
-            subtotal += product.base_price * quantity
+
+            # Resolve variant pricing
+            variant = None
+            variant_name = ''
+            base_price = float(product.base_price)
+            if variant_id:
+                from apps.catalog.models import ProductVariant
+                variant = ProductVariant.objects.filter(id=variant_id, product=product, is_active=True).first()
+                if variant:
+                    base_price = float(variant.price)
+                    variant_name = variant.name
+
+            subtotal += Decimal(str(base_price)) * quantity
 
             offer, per_unit_discount = get_best_offer(product)
             per_unit_discount = Decimal(str(per_unit_discount))
-            discounted_unit = product.base_price - per_unit_discount
+            discounted_unit = Decimal(str(base_price)) - per_unit_discount
             if discounted_unit < 0:
                 discounted_unit = Decimal('0')
             item_discount = round(per_unit_discount * quantity, 2)
@@ -147,6 +163,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             cart_item.product = product
             cart_item.product_id = product.id
             cart_item.quantity = quantity
+            cart_item.variant = variant
 
             order_items_data.append({
                 'cart_item': cart_item,
@@ -154,6 +171,7 @@ class OrderViewSet(viewsets.ModelViewSet):
                 'unit_price': round(discounted_unit, 2),
                 'line_total': round(discounted_unit * quantity, 2),
                 'discount_amount': item_discount,
+                'variant_name': variant_name,
             })
 
         return subtotal, total_discount, order_items_data
@@ -162,7 +180,7 @@ class OrderViewSet(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         payment_method = request.data.get('payment_method', 'online')
 
-        cart_items = CartItem.objects.filter(user=request.user).select_related('product')
+        cart_items = CartItem.objects.filter(user=request.user).select_related('product', 'variant')
         if cart_items.exists():
             subtotal, total_discount, order_items_data = self._build_order_items_from_cart(cart_items)
         else:
@@ -180,17 +198,36 @@ class OrderViewSet(viewsets.ModelViewSet):
 
         # ── Validate stock for ALL items before deducting (prevent partial deduction) ──
         for data in order_items_data:
-            product = Product.objects.select_for_update().get(id=data['cart_item'].product_id)
-            if product.stock < data['cart_item'].quantity:
-                return Response(
-                    {'detail': f'Insufficient stock for "{product.name}". Available: {product.stock}, required: {data["cart_item"].quantity}'},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+            cart_item = data['cart_item']
+            if hasattr(cart_item, 'variant') and cart_item.variant:
+                variant_ref = cart_item.variant
+                # Re-fetch variant for locking
+                from apps.catalog.models import ProductVariant
+                variant_ref = ProductVariant.objects.select_for_update().get(id=variant_ref.id)
+                if variant_ref.stock < cart_item.quantity:
+                    return Response(
+                        {'detail': f'Insufficient stock for "{cart_item.product.name} ({variant_ref.name})". Available: {variant_ref.stock}, required: {cart_item.quantity}'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+            else:
+                product = Product.objects.select_for_update().get(id=cart_item.product_id)
+                if product.stock < cart_item.quantity:
+                    return Response(
+                        {'detail': f'Insufficient stock for "{product.name}". Available: {product.stock}, required: {cart_item.quantity}'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
         # ── Deduct stock for all items ──
         for data in order_items_data:
-            product = Product.objects.select_for_update().get(id=data['cart_item'].product_id)
-            product.stock -= data['cart_item'].quantity
-            product.save(update_fields=['stock'])
+            cart_item = data['cart_item']
+            if hasattr(cart_item, 'variant') and cart_item.variant:
+                from apps.catalog.models import ProductVariant
+                variant_ref = ProductVariant.objects.select_for_update().get(id=cart_item.variant.id)
+                variant_ref.stock -= cart_item.quantity
+                variant_ref.save(update_fields=['stock'])
+            else:
+                product = Product.objects.select_for_update().get(id=cart_item.product_id)
+                product.stock -= cart_item.quantity
+                product.save(update_fields=['stock'])
 
         order_number = generate_order_number()
         addr = self._resolve_shipping_address(request)
@@ -227,6 +264,7 @@ class OrderViewSet(viewsets.ModelViewSet):
                 applied_offer_id=data['offer'].id if data['offer'] else None,
                 applied_offer_name=data['offer'].name if data['offer'] else '',
                 discount_amount=data['discount_amount'],
+                variant_name=data.get('variant_name', ''),
             )
 
         OrderStatusHistory.objects.create(

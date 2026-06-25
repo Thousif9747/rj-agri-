@@ -23,7 +23,8 @@ export default function ProductCreatePage() {
   const [categories, setCategories] = useState([])
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({
-    name: '', slug: '', description: '', base_price: '', category: '', unit_label: '', newImages: [], is_active: true, is_available: true, is_featured: false,
+    name: '', slug: '', description: '', base_price: '', category: '', unit_label: '', newImages: [],     is_active: true, is_available: true, is_featured: false,
+    variants: [],
   })
   const { showToast } = useToast()
 
@@ -67,6 +68,27 @@ export default function ProductCreatePage() {
 
     const res = await post('/catalog/products/', payload)
     if (res.ok) {
+      // Create variants after product is successfully created
+      if (form.variants.length > 0 && res.data?.slug) {
+        for (const v of form.variants) {
+          if (v.name && v.price) {
+            const varRes = await post('/catalog/product-variants/', {
+              product: res.data.id,
+              name: v.name,
+              sku: v.sku || '',
+              price: parseFloat(v.price || 0),
+              stock: parseInt(v.stock || 0, 10),
+            })
+            if (!varRes.ok) {
+              const errData = varRes.data
+              const msg = errData?.detail || errData?.error || (errData?.non_field_errors?.join('; ')) || Object.values(errData || {}).find(v => Array.isArray(v))?.join('; ') || `Failed to create variant "${v.name}"`
+              showToast({ title: 'Variant Error', message: msg, type: 'error' })
+              setSaving(false)
+              return
+            }
+          }
+        }
+      }
       showToast({ title: 'Created', message: 'Product created successfully', type: 'success' })
       navigate('/admin/products')
     } else {
@@ -162,6 +184,110 @@ export default function ProductCreatePage() {
                   ))}
                 </div>
               )}
+            </div>
+          </Card>
+
+          <Card>
+            <div className="space-y-3">
+              <p className="text-xs uppercase tracking-[0.25em] text-primary-600">Variants</p>
+              <p className="text-xs text-gray-500 -mt-2">Add size/quantity options (e.g., 250ml, 500ml, 1L)</p>
+
+              {form.variants.length > 0 && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wider text-gray-500">
+                        <th className="pb-2 pr-2 font-medium">Name</th>
+                        <th className="pb-2 pr-2 font-medium">SKU</th>
+                        <th className="pb-2 pr-2 font-medium">Price (₹)</th>
+                        <th className="pb-2 pr-2 font-medium">Stock</th>
+                        <th className="pb-2 font-medium">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {form.variants.map((v, i) => (
+                        <tr key={i} className="border-b border-gray-100">
+                          <td className="py-1.5 pr-2">
+                            <input
+                              type="text"
+                              value={v.name}
+                              onChange={e => {
+                                const variants = [...form.variants]
+                                variants[i] = { ...variants[i], name: e.target.value }
+                                setForm({ ...form, variants })
+                              }}
+                              className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                              placeholder="e.g. 250ml"
+                            />
+                          </td>
+                          <td className="py-1.5 pr-2">
+                            <input
+                              type="text"
+                              value={v.sku}
+                              onChange={e => {
+                                const variants = [...form.variants]
+                                variants[i] = { ...variants[i], sku: e.target.value }
+                                setForm({ ...form, variants })
+                              }}
+                              className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                              placeholder="SKU"
+                            />
+                          </td>
+                          <td className="py-1.5 pr-2">
+                            <input
+                              type="number"
+                              value={v.price}
+                              onChange={e => {
+                                const variants = [...form.variants]
+                                variants[i] = { ...variants[i], price: e.target.value }
+                                setForm({ ...form, variants })
+                              }}
+                              className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                              min="0"
+                              step="0.01"
+                              placeholder="0.00"
+                            />
+                          </td>
+                          <td className="py-1.5 pr-2">
+                            <input
+                              type="number"
+                              value={v.stock}
+                              onChange={e => {
+                                const variants = [...form.variants]
+                                variants[i] = { ...variants[i], stock: e.target.value }
+                                setForm({ ...form, variants })
+                              }}
+                              className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                              min="0"
+                              placeholder="0"
+                            />
+                          </td>
+                          <td className="py-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setForm({ ...form, variants: form.variants.filter((_, idx) => idx !== i) })}
+                              className="text-red-500 hover:text-red-700 text-sm font-medium"
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setForm({ ...form, variants: [...form.variants, { name: '', sku: '', price: '', stock: '' }] })}
+              >
+                <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Add Variant
+              </Button>
             </div>
           </Card>
         </div>

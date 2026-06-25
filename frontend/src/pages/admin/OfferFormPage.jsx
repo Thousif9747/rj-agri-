@@ -460,7 +460,7 @@ export default function OfferFormPage() {
                         className="accent-primary-500"
                       />
                       <span className="text-eco-900">{p.name}</span>
-                      <span className="text-gray-400 text-xs ml-auto">{p.base_price ? `₹${p.base_price}` : ''}</span>
+                      <span className="text-gray-400 text-xs ml-auto">{p?.base_price ? `₹${p?.base_price}` : ''}</span>
                     </label>
                   ))}
                 </div>

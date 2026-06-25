@@ -28,6 +28,7 @@ export default function ProductDetails() {
   const [adding, setAdding] = useState(false)
   const [wishlisted, setWishlisted] = useState(false)
   const [wishlistId, setWishlistId] = useState(null)
+  const [selectedVariant, setSelectedVariant] = useState(null)
   const [reviews, setReviews] = useState([])
   const [reviewLoading, setReviewLoading] = useState(true)
   const [lightboxIndex, setLightboxIndex] = useState(null)
@@ -76,11 +77,18 @@ export default function ProductDetails() {
   useEffect(() => {
     setLoading(true)
     setNotFound(false)
+    setSelectedVariant(null)
+    setQuantity(1)
     get(`/catalog/products/${slug}/`)
       .then(res => {
         if (res.ok) {
           setProduct(res.data)
           fetchReviews(res.data.id)
+          // Auto-select the first available variant (standard ecommerce UX)
+          if (res.data.variants?.length > 0) {
+            const firstAvail = res.data.variants.find(v => parseInt(v.stock) > 0) || res.data.variants[0]
+            setSelectedVariant(firstAvail)
+          }
           if (res.data.category) {
             get('/catalog/products/', { category: typeof res.data.category === 'object' ? res.data.category.slug : res.data.category, page_size: 5 })
               .then(r => {
@@ -92,9 +100,13 @@ export default function ProductDetails() {
       .finally(() => setLoading(false))
   }, [slug])
 
+  const effectivePrice = selectedVariant
+    ? parseFloat(selectedVariant.price)
+    : (product?.offer_info ? product?.offer_info.discounted_price : parseFloat(product?.base_price))
+
   async function handleAdd() {
     setAdding(true)
-    await addItem(product, quantity)
+    await addItem(product, quantity, selectedVariant)
     setAdding(false)
   }
 
@@ -105,15 +117,15 @@ export default function ProductDetails() {
     }
     setDirectCheckoutItem({
       product: product.id,
+      variant: selectedVariant?.id || null,
+      variant_name: selectedVariant?.name || '',
       product_name: product.name,
       product_slug: product.slug,
-      product_price: product.base_price,
+      product_price: selectedVariant ? parseFloat(selectedVariant.price) : product?.base_price,
       product_image: product.image_url || (product.images?.[0]?.image_url) || '',
       quantity,
-      offer_info: product.offer_info || null,
-      line_total: product.offer_info
-        ? product.offer_info.discounted_price * quantity
-        : product.base_price * quantity,
+      offer_info: product?.offer_info || null,
+      line_total: effectivePrice * quantity,
     })
     navigate('/checkout')
   }
@@ -210,23 +222,61 @@ export default function ProductDetails() {
               </button>
             )}
           </div>
-          {product.offer_info ? (
-            <div className="mt-4">
-              <div className="flex items-center gap-3">
-                <p className="text-3xl font-bold text-primary-600">{formatPrice(product.offer_info.discounted_price)}</p>
-                {product.offer_info.badge_label && (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
-                    {product.offer_info.badge_label}
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-gray-400 line-through mt-1">{formatPrice(product.base_price)}</p>
-              <p className="text-xs text-green-600 font-medium mt-1">
-                You save {formatPrice(product.base_price - product.offer_info.discounted_price)}
-              </p>
+          <div className="mt-4">
+            <div className="flex items-center gap-3">
+              <p className="text-3xl font-bold text-primary-600">{formatPrice(effectivePrice)}</p>
+              {product?.offer_info?.badge_label && (
+                <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                  {product?.offer_info.badge_label}
+                </span>
+              )}
             </div>
-          ) : (
-            <p className="mt-4 text-3xl font-bold text-primary-600">{formatPrice(product.base_price)}</p>
+            {product?.offer_info && (
+              <>
+                <p className="text-sm text-gray-400 line-through mt-1">{formatPrice(product?.base_price)}</p>
+                <p className="text-xs text-green-600 font-medium mt-1">
+                  You save {formatPrice(product?.base_price - effectivePrice)}
+                </p>
+              </>
+            )}
+            {product.unit_label && (
+              <p className="text-xs text-gray-400 mt-1">{product.unit_label}</p>
+            )}
+          </div>
+
+          {/* ── Variant Selector (Flipkart-style) ── */}
+          {product.variants && product.variants.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Available Options</h3>
+              <div className="flex flex-wrap gap-2">
+                {product.variants.map(v => {
+                  const isSelected = selectedVariant?.id === v.id
+                  const isOutOfStock = parseInt(v.stock) < 1
+                  return (
+                    <button
+                      key={v.id}
+                      onClick={() => !isOutOfStock && setSelectedVariant(v)}
+                      disabled={isOutOfStock}
+                      className={`relative flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 text-sm font-semibold transition-all duration-150 ${
+                        isSelected
+                          ? 'border-primary-500 bg-primary-50 text-primary-700 shadow-sm'
+                          : isOutOfStock
+                            ? 'border-gray-200 bg-gray-50 text-gray-300 cursor-not-allowed line-through'
+                            : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400 hover:shadow-sm'
+                      }`}
+                    >
+                      <span>{v.name}</span>
+                      <span className={`text-xs ${isSelected ? 'text-primary-500' : 'text-gray-400'}`}>
+                        ₹{parseFloat(v.price).toFixed(0)}
+                      </span>
+                      {isOutOfStock && (
+                        <span className="text-[10px] text-gray-400 ml-1">(Out of Stock)</span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           )}
 
           <div className="mt-6 rounded-[1.5rem] border border-white/70 bg-white p-5 shadow-[0_10px_30px_rgba(26,61,31,0.06)]">
@@ -340,7 +390,7 @@ export default function ProductDetails() {
         <section>
           <h2 className="text-xl font-bold text-gray-900 mb-6">Related Products</h2>
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-            {related.map(p => (
+            {related.filter(Boolean).map(p => (
               <Link key={p.id} to={`/products/${p.slug}`}>
                 <Card hover className="overflow-hidden">
                   <div className="aspect-square bg-gray-100 overflow-hidden">
@@ -353,14 +403,15 @@ export default function ProductDetails() {
                   </div>
                   <div className="p-3">
                     <h3 className="font-medium text-gray-900 text-sm line-clamp-1">{p.name}</h3>
-                    {p.offer_info ? (
+                    {p?.offer_info ? (
                       <>
-                        <p className="mt-1 text-primary-600 font-bold">{formatPrice(p.offer_info.discounted_price)}</p>
-                        <p className="text-xs text-gray-400 line-through">{formatPrice(p.base_price)}</p>
+                        <p className="mt-1 text-primary-600 font-bold">{formatPrice(p?.offer_info.discounted_price)}</p>
+                        <p className="text-xs text-gray-400 line-through">{formatPrice(p?.base_price)}</p>
                       </>
                     ) : (
-                      <p className="mt-1 text-primary-600 font-bold">{formatPrice(p.base_price)}</p>
+                      <p className="mt-1 text-primary-600 font-bold">{formatPrice(p?.base_price)}</p>
                     )}
+                    {p.unit_label && <p className="text-[11px] text-gray-400 mt-0.5">{p.unit_label}</p>}
                   </div>
                 </Card>
               </Link>
