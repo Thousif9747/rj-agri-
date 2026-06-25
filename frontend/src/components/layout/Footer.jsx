@@ -58,7 +58,6 @@ const footerLinks = {
     { label: 'About Grow Nest', to: '/about' },
     { label: 'Our Location', to: '/#contact' },
     { label: 'Bulk Orders', to: '/products' },
-    { label: 'Careers', to: '/about' },
   ],
 }
 
