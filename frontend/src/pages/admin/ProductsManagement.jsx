@@ -48,6 +48,84 @@ export default function ProductsManagement() {
   })
   const { showToast } = useToast()
 
+  // ── Quick Variant Manager state ──
+  const [variantModal, setVariantModal] = useState(null) // { product, variants: [] }
+  const [variantRows, setVariantRows] = useState([])
+  const [variantSaving, setVariantSaving] = useState(false)
+
+  function openVariantModal(product) {
+    // Fetch existing variants for the product
+    get(`/catalog/products/${product.slug}/variants/`).then(res => {
+      const existing = res.ok ? (res.data.results || res.data || []) : []
+      setVariantRows(existing.map(v => ({ id: v.id, name: v.name, sku: v.sku, price: String(v.price), stock: String(v.stock), _new: false })))
+      setVariantModal(product)
+    })
+  }
+
+  function closeVariantModal() {
+    setVariantModal(null)
+    setVariantRows([])
+  }
+
+  function addVariantRow() {
+    setVariantRows(prev => [...prev, { id: null, name: '', sku: '', price: '', stock: '', _new: true }])
+  }
+
+  function removeVariantRow(index) {
+    setVariantRows(prev => prev.filter((_, i) => i !== index))
+  }
+
+  function updateVariantRow(index, field, value) {
+    setVariantRows(prev => prev.map((r, i) => i === index ? { ...r, [field]: value } : r))
+  }
+
+  // Extract readable error message from backend API error responses
+  function getVariantError(data) {
+    if (!data) return 'Failed to save variants'
+    if (typeof data === 'string') return data
+    if (data.detail) return data.detail
+    if (data.error) return data.error
+    if (data.non_field_errors?.length) return data.non_field_errors.join('; ')
+    // Django field-level errors: { field_name: ["message"] }
+    const fieldErrors = Object.values(data).filter(v => Array.isArray(v)).flat()
+    if (fieldErrors.length) return fieldErrors.join('; ')
+    return 'Failed to save variants'
+  }
+
+  async function saveVariants() {
+    if (!variantModal) return
+    setVariantSaving(true)
+    try {
+      for (const row of variantRows) {
+        const payload = {
+          product: variantModal.id,
+          name: row.name,
+          sku: row.sku || '',
+          price: parseFloat(row.price || 0),
+          stock: parseInt(row.stock || 0, 10),
+        }
+        let res
+        if (row.id && !row._new) {
+          // Update existing
+          res = await patch(`/catalog/product-variants/${row.id}/`, payload)
+        } else if (row.name && row.price) {
+          // Create new
+          res = await post('/catalog/product-variants/', payload)
+        }
+        if (res && !res.ok) {
+          showToast({ title: 'Error', message: getVariantError(res.data), type: 'error' })
+          setVariantSaving(false)
+          return
+        }
+      }
+      showToast({ title: 'Saved', message: 'Variants updated successfully', type: 'success' })
+      closeVariantModal()
+    } catch (err) {
+      showToast({ title: 'Error', message: err?.message || 'Failed to save variants', type: 'error' })
+    }
+    setVariantSaving(false)
+  }
+
   useEffect(() => {
     Promise.all([get('/catalog/products/', { all: 1 }), get('/catalog/categories/')])
       .then(([productsRes, categoriesRes]) => {
@@ -234,6 +312,7 @@ export default function ProductsManagement() {
                   <th className="px-4 py-4 font-medium">Image</th>
                   <th className="px-4 py-4 font-medium">Name</th>
                   <th className="px-4 py-4 font-medium">Price</th>
+                  <th className="px-4 py-4 font-medium">Unit</th>
                   <th className="px-4 py-4 font-medium">Stock</th>
                   <th className="px-4 py-4 font-medium">Status</th>
                   <th className="px-4 py-4 font-medium">Slug</th>
@@ -241,7 +320,7 @@ export default function ProductsManagement() {
                 </tr>
               </thead>
               <tbody>
-                {products.map(product => (
+                {products.filter(Boolean).map(product => (
                   <tr key={product.id} className="border-b border-beige-100 hover:bg-beige-50/70 transition-colors">
                     <td className="px-4 py-3">
                       <div className="w-16 h-16 rounded-2xl overflow-hidden bg-beige-100 border border-beige-200 shadow-sm">
@@ -253,7 +332,8 @@ export default function ProductsManagement() {
                       </div>
                     </td>
                     <td className="px-4 py-3 font-medium text-eco-900">{product.name}</td>
-                    <td className="px-4 py-3 text-eco-700 font-semibold">{formatPrice(product.base_price)}</td>
+                    <td className="px-4 py-3 text-eco-700 font-semibold">{formatPrice(product?.base_price)}</td>
+                    <td className="px-4 py-3 text-gray-500 text-xs">{product.unit_label || '-'}</td>
                     <td className="px-4 py-3 text-gray-700 font-medium">{product.stock ?? 0}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">
@@ -273,6 +353,9 @@ export default function ProductsManagement() {
                     <td className="px-4 py-3 text-gray-500">{product.slug}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
+                        <Button size="sm" variant="outline" onClick={() => openVariantModal(product)}>
+                          Variants
+                        </Button>
                         <Button size="sm" variant="outline" onClick={() => openEdit(product)}>Edit</Button>
                         <Button size="sm" variant="outline" className="!text-red-600 hover:!bg-red-50" onClick={() => handleDeleteClick(product)}>
                           Delete
@@ -306,6 +389,102 @@ export default function ProductsManagement() {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* ── Quick Variant Manager Modal ── */}
+      <Modal isOpen={!!variantModal} onClose={closeVariantModal} title={`Variants — ${variantModal?.name || ''}`}>
+        {variantModal && (
+          <div className="space-y-4">
+            <p className="text-xs text-gray-500">Add size/quantity options (e.g., 250ml, 500ml, 1L) with different pricing.</p>
+
+            {variantRows.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wider text-gray-500">
+                      <th className="pb-2 pr-2 font-medium">Name</th>
+                      <th className="pb-2 pr-2 font-medium">SKU</th>
+                      <th className="pb-2 pr-2 font-medium">Price (₹)</th>
+                      <th className="pb-2 pr-2 font-medium">Stock</th>
+                      <th className="pb-2 font-medium">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {variantRows.map((v, i) => (
+                      <tr key={v.id || `new-${i}`} className="border-b border-gray-100">
+                        <td className="py-1.5 pr-2">
+                          <input
+                            type="text"
+                            value={v.name}
+                            onChange={e => updateVariantRow(i, 'name', e.target.value)}
+                            className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                            placeholder="e.g. 250ml"
+                          />
+                        </td>
+                        <td className="py-1.5 pr-2">
+                          <input
+                            type="text"
+                            value={v.sku}
+                            onChange={e => updateVariantRow(i, 'sku', e.target.value)}
+                            className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                            placeholder="SKU"
+                          />
+                        </td>
+                        <td className="py-1.5 pr-2">
+                          <input
+                            type="number"
+                            value={v.price}
+                            onChange={e => updateVariantRow(i, 'price', e.target.value)}
+                            className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                            min="0"
+                            step="0.01"
+                            placeholder="0.00"
+                          />
+                        </td>
+                        <td className="py-1.5 pr-2">
+                          <input
+                            type="number"
+                            value={v.stock}
+                            onChange={e => updateVariantRow(i, 'stock', e.target.value)}
+                            className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                            min="0"
+                            placeholder="0"
+                          />
+                        </td>
+                        <td className="py-1.5">
+                          <button
+                            type="button"
+                            onClick={() => removeVariantRow(i)}
+                            className="text-red-500 hover:text-red-700 text-sm font-medium"
+                          >
+                            Remove
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-sm text-gray-400 italic py-4 text-center">No variants yet. Click "Add Variant" to create one.</p>
+            )}
+
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={addVariantRow}>
+                <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Add Variant
+              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={closeVariantModal}>Cancel</Button>
+                <Button size="sm" onClick={saveVariants} disabled={variantSaving}>
+                  {variantSaving ? 'Saving...' : 'Save Variants'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   )

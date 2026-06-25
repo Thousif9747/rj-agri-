@@ -107,17 +107,17 @@ export default function ProductListing() {
   function handleBuyNow(product, e) {
     e.preventDefault()
     e.stopPropagation()
-    const price = product.offer_info?.discounted_price || product.base_price
+    const price = product?.offer_info?.discounted_price || product?.base_price
     setDirectCheckoutItem({
       product: product.id,
       product_name: product.name,
       product_slug: product.slug,
       product_price: price,
-      base_price: product.base_price,
+      base_price: product?.base_price,
       product_image: product.image_url || '',
       quantity: 1,
       line_total: price * 1,
-      offer_info: product.offer_info || null,
+      offer_info: product?.offer_info || null,
     })
     navigate('/checkout')
   }
@@ -319,7 +319,7 @@ export default function ProductListing() {
           ) : products.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
               <AnimatePresence mode="popLayout">
-                {products.map((product, i) => (
+                {products.filter(Boolean).map((product, i) => (
                   <motion.div
                     key={product.id}
                     layout
@@ -333,9 +333,9 @@ export default function ProductListing() {
                       <Link to={`/products/${product.slug}`} className="block">
                         <div className="aspect-square bg-gradient-to-br from-eco-50 to-eco-100 overflow-hidden relative">
                           {/* Badges */}
-                          {product.offer_info?.badge_label && (
+                          {product?.offer_info?.badge_label && (
                             <div className="absolute left-2 top-2 z-10">
-                              <Badge variant="primary">{product.offer_info.badge_label}</Badge>
+                              <Badge variant="primary">{product?.offer_info.badge_label}</Badge>
                             </div>
                           )}
                           {!product.is_available && (
@@ -380,16 +380,17 @@ export default function ProductListing() {
                           </h3>
                         </Link>
 
-                        {product.offer_info ? (
+                        {product?.offer_info ? (
                           <div className="mt-1.5">
-                            <p className="text-base font-bold text-primary-600">{formatPrice(product.offer_info.discounted_price)}</p>
-                            <p className="text-xs text-gray-400 line-through">{formatPrice(product.base_price)}</p>
+                            <p className="text-base font-bold text-primary-600">{formatPrice(product?.offer_info.discounted_price)}</p>
+                            <p className="text-xs text-gray-400 line-through">{formatPrice(product?.base_price)}</p>
                           </div>
                         ) : (
                           <p className="mt-1.5 text-base font-bold text-primary-600">
-                            {product.base_price ? formatPrice(product.base_price) : 'Price on request'}
+                            {product?.base_price ? formatPrice(product?.base_price) : 'Price on request'}
                           </p>
                         )}
+                        {product.unit_label && <p className="text-[11px] text-gray-400 mt-0.5">{product.unit_label}</p>}
 
                         {product.average_rating > 0 && (
                           <div className="flex items-center gap-1 mt-1.5">
@@ -398,17 +399,16 @@ export default function ProductListing() {
                           </div>
                         )}
 
-                        <div className="mt-auto pt-3 flex gap-2">
+                        <div className="mt-auto pt-3">
                           {product.is_available ? (
-                            <>
-                              <motion.button
-                                whileTap={{ scale: 0.96 }}
+                            <div className="flex rounded overflow-hidden shadow-sm">
+                              <button
                                 onClick={(e) => handleAdd(product, e)}
                                 disabled={adding === product.id}
-                                className={`flex-1 py-2 px-2 rounded-full text-xs font-bold transition-all ${
+                                className={`flex-1 flex items-center justify-center gap-1 text-[11px] sm:text-xs font-extrabold py-2.5 uppercase tracking-wide transition-all duration-200 active:scale-[0.98] ${
                                   addedId === product.id
-                                    ? 'bg-eco-100 text-eco-700 border border-eco-200'
-                                    : 'bg-gradient-to-r from-eco-500 to-eco-700 text-white hover:from-eco-600 hover:to-eco-800 shadow-sm hover:shadow-md disabled:opacity-60'
+                                    ? 'bg-eco-500 text-white'
+                                    : 'bg-[#ff9f00] hover:bg-[#e8910a] text-white disabled:opacity-60'
                                 }`}
                               >
                                 {adding === product.id ? (
@@ -422,20 +422,30 @@ export default function ProductListing() {
                                 ) : addedId === product.id ? (
                                   <span className="flex items-center justify-center gap-1.5">
                                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7"/></svg>
-                                    Added!
+                                    Added
                                   </span>
-                                ) : 'Add to Cart'}
-                              </motion.button>
-                              <motion.button
-                                whileTap={{ scale: 0.96 }}
+                                ) : (
+                                  <>
+                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                                    </svg>
+                                    Cart
+                                  </>
+                                )}
+                              </button>
+                              <div className="w-px bg-white/40 flex-shrink-0" />
+                              <button
                                 onClick={(e) => handleBuyNow(product, e)}
-                                className="flex-1 py-2 px-2 rounded-full text-xs font-bold transition-all bg-gradient-to-r from-gold-400 to-gold-600 text-white hover:from-gold-500 hover:to-gold-700 shadow-sm hover:shadow-md"
+                                className="flex-1 flex items-center justify-center gap-1 text-[11px] sm:text-xs font-extrabold py-2.5 uppercase tracking-wide bg-[#fb641b] hover:bg-[#e55a15] text-white transition-all duration-200 active:scale-[0.98]"
                               >
+                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
                                 Buy Now
-                              </motion.button>
-                            </>
+                              </button>
+                            </div>
                           ) : (
-                            <div className="w-full py-2 px-3 rounded-full text-xs font-bold text-center text-gray-400 bg-gray-100 border border-gray-200">
+                            <div className="w-full py-2.5 px-3 text-[11px] font-bold text-center text-gray-400 bg-gray-100 border border-gray-200 rounded">
                               Unavailable
                             </div>
                           )}

@@ -182,7 +182,7 @@ export default function Navbar() {
                         transition={{ duration: 0.15 }}
                         className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-eco-100 overflow-hidden z-50"
                       >
-                        {suggestions.map(product => (
+                        {suggestions.filter(Boolean).map(product => (
                           <button
                             key={product.id}
                             type="button"
@@ -199,9 +199,9 @@ export default function Navbar() {
                               <p className="text-sm font-medium text-eco-900 truncate group-hover:text-eco-700">{product.name}</p>
                               <p className="text-[11px] text-gray-400">{product.category_name || 'Product'}</p>
                             </div>
-                            {product.base_price && (
+                            {product?.base_price && (
                               <span className="text-xs font-bold text-eco-600 flex-shrink-0">
-                                ₹{Number(product.base_price).toLocaleString('en-IN')}
+                                ₹{Number(product?.base_price).toLocaleString('en-IN')}
                               </span>
                             )}
                           </button>
@@ -334,6 +334,119 @@ export default function Navbar() {
           )}
         </div>
       </div>
+
+      {/* ── Mobile Menu ── */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: 'easeInOut' }}
+            className="md:hidden overflow-hidden border-t border-eco-100/60"
+          >
+            <div className="menu-backdrop px-4 py-4 space-y-1">
+              {/* Mobile search */}
+              <div className="relative mb-3">
+                <form onSubmit={handleSearchSubmit} className="relative">
+                  <input
+                    value={searchQuery}
+                    onChange={handleSearchChange}
+                    placeholder="Search products…"
+                    className="w-full pl-4 pr-10 py-2.5 text-sm rounded-full border border-eco-200 bg-white/90 focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+                  />
+                  <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-primary-500">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                    </svg>
+                  </button>
+                </form>
+                {/* Mobile suggestions */}
+                {suggestions.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.10)] border border-eco-100 overflow-hidden z-50">
+                    {suggestions.filter(Boolean).map(product => (
+                      <button
+                        key={product.id}
+                        type="button"
+                        onClick={() => { handleSuggestionClick(product.slug); setMobileOpen(false) }}
+                        className="flex items-center gap-3 w-full px-4 py-2.5 hover:bg-eco-50 transition-colors text-left"
+                      >
+                        <div className="w-9 h-9 rounded-lg overflow-hidden bg-eco-50 flex-shrink-0">
+                          {product.image_url
+                            ? <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+                            : <div className="w-full h-full flex items-center justify-center text-eco-300 font-display">{product.name?.charAt(0)}</div>
+                          }
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-eco-900 truncate">{product.name}</p>
+                          <p className="text-[11px] text-gray-400">{product.category_name || 'Product'}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {NAV_LINKS.map((link, i) => (
+                <motion.div
+                  key={link.path}
+                  initial={{ x: -20, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  transition={{ delay: i * 0.05 }}
+                >
+                  <NavLink
+                    to={link.path}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-5 py-3.5 rounded-2xl text-sm font-medium transition-all ${
+                        isActive
+                          ? 'bg-primary-100/80 text-primary-700'
+                          : 'text-gray-700 hover:bg-eco-50 hover:text-primary-600'
+                      }`
+                    }
+                  >
+                    {link.label}
+                  </NavLink>
+                </motion.div>
+              ))}
+
+              <hr className="my-2 border-eco-100" />
+
+              {user ? (
+                <div className="space-y-1">
+                  <div className="flex items-center gap-3 px-4 py-2">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-eco-400 to-eco-600 flex items-center justify-center text-white font-bold">
+                      {user.full_name?.charAt(0)?.toUpperCase() || 'U'}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-gray-800">{user.full_name || 'User'}</p>
+                      <p className="text-xs text-gray-400">{user.email}</p>
+                    </div>
+                  </div>
+                  <Link to="/profile" className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-eco-50 rounded-2xl transition-colors">
+                    👤 My Profile
+                  </Link>
+                  <Link to="/orders" className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-eco-50 rounded-2xl transition-colors">
+                    📦 My Orders
+                  </Link>
+                  <button
+                    onClick={logout}
+                    className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 rounded-2xl transition-colors"
+                  >
+                    🚪 Sign Out
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  to="/login"
+                  className="block px-4 py-3 text-sm font-semibold text-white bg-gradient-to-r from-eco-500 to-eco-700 rounded-full text-center hover:from-eco-600 hover:to-eco-800 transition-all"
+                >
+                  Login to Your Account
+                </Link>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   )
 }

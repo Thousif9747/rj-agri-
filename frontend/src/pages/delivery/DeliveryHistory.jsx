@@ -51,7 +51,7 @@ export default function DeliveryHistory() {
         </Card>
       ) : (
         <div className="space-y-3">
-          {orders.map(order => {
+          {orders.filter(Boolean).map(order => {
             const isCOD = order.payment?.chosen_method === 'cod'
             const isCollected = order.payment?.current_status === 'COLLECTED'
             return (

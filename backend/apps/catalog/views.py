@@ -6,8 +6,8 @@ from rest_framework.exceptions import PermissionDenied
 from django.db.models import Q, Avg, Count
 from django.db.models.deletion import ProtectedError
 import uuid
-from .models import Category, Product, ProductReview, ProductImage, AdBanner, Offer
-from .serializers import CategorySerializer, ProductSerializer, ProductReviewSerializer, AdBannerSerializer, OfferSerializer, ProductImageSerializer
+from .models import Category, Product, ProductReview, ProductImage, AdBanner, Offer, ProductVariant
+from .serializers import CategorySerializer, ProductSerializer, ProductReviewSerializer, AdBannerSerializer, OfferSerializer, ProductImageSerializer, ProductVariantSerializer
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
@@ -120,6 +120,34 @@ class ProductViewSet(viewsets.ModelViewSet):
             queryset = queryset.order_by(ordering)
 
         return queryset
+
+    @action(detail=True, methods=['get'], url_path='variants')
+    def list_variants(self, request, slug=None):
+        product = self.get_object()
+        variants = product.variants.filter(is_active=True)
+        serializer = ProductVariantSerializer(variants, many=True, context=self.get_serializer_context())
+        return Response(serializer.data)
+
+
+class ProductVariantViewSet(viewsets.ModelViewSet):
+    queryset = ProductVariant.objects.all()
+    serializer_class = ProductVariantSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_queryset(self):
+        qs = ProductVariant.objects.filter(is_active=True)
+        product_slug = self.request.query_params.get('product_slug') or self.kwargs.get('product_slug')
+        if product_slug:
+            qs = qs.filter(product__slug=product_slug)
+        product_id = self.request.query_params.get('product')
+        if product_id:
+            qs = qs.filter(product_id=product_id)
+        return qs
+
+    def get_permissions(self):
+        if self.action in ('create', 'update', 'partial_update', 'destroy'):
+            return [permissions.IsAdminUser()]
+        return [permissions.AllowAny()]
 
 
 class OfferViewSet(viewsets.ModelViewSet):

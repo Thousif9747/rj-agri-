@@ -53,6 +53,8 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
   const [available, setAvailable] = useState(true)
   const [featured, setFeatured] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [variants, setVariants] = useState([])
+  const [variantDeltas, setVariantDeltas] = useState({})
 
   useEffect(() => {
     if (product) {
@@ -60,6 +62,12 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
       setActive(product.is_active ?? true)
       setAvailable(product.is_available ?? true)
       setFeatured(product.is_featured ?? false)
+      setVariantDeltas({})
+      // Fetch variants for this product
+      get(`/catalog/products/${product.slug}/variants/`).then(res => {
+        const list = res.ok ? (res.data.results || res.data || []) : []
+        setVariants(list)
+      })
     }
   }, [product])
 
@@ -68,6 +76,8 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
     if (!product) return
 
     setSaving(true)
+
+    // 1. Update product-level stock
     const adjustment = parseInt(delta || '0', 10) || 0
     const nextStock = Math.max(0, (product.stock || 0) + adjustment)
     const res = await patch(`/catalog/products/${product.slug}/`, {
@@ -77,13 +87,24 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
       is_featured: featured,
     })
 
-    if (res.ok) {
-      onSaved?.(res.data)
-      onClose()
-      showToast({ title: 'Updated', message: 'Stock updated successfully', type: 'success' })
-    } else {
+    if (!res.ok) {
       showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+      setSaving(false)
+      return
     }
+
+    // 2. Update each variant's stock independently
+    for (const v of variants) {
+      const vDelta = parseInt(variantDeltas[v.id] || '0', 10) || 0
+      if (vDelta !== 0) {
+        const vNextStock = Math.max(0, (parseInt(v.stock) || 0) + vDelta)
+        await patch(`/catalog/product-variants/${v.id}/`, { stock: vNextStock })
+      }
+    }
+
+    onSaved?.(res.data)
+    onClose()
+    showToast({ title: 'Updated', message: 'Stock updated successfully', type: 'success' })
     setSaving(false)
   }
 
@@ -100,7 +121,7 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
           </div>
 
           <Input
-            label="Stock adjustment"
+            label="Stock adjustment (product-level)"
             type="number"
             step="1"
             value={delta}
@@ -110,6 +131,42 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
           <p className="text-xs text-gray-500 -mt-2">
             Use positive numbers to add stock and negative numbers to reduce stock.
           </p>
+
+          {/* ── Variant-level stock adjustments ── */}
+          {variants.length > 0 && (
+            <section className="rounded-2xl border border-beige-200 bg-white p-4 space-y-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.25em] text-primary-600 font-semibold">Variants</p>
+                <h4 className="mt-1 text-sm font-semibold text-eco-900">Variant stock adjustments</h4>
+              </div>
+              <p className="text-xs text-gray-500 -mt-1">Leave blank to keep current stock.</p>
+              {variants.map(v => {
+                const vCur = parseInt(v.stock) || 0
+                const vDeltaVal = parseInt(variantDeltas[v.id] || '0', 10) || 0
+                const vNext = Math.max(0, vCur + vDeltaVal)
+                return (
+                  <div key={v.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-beige-50 border border-beige-100">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-eco-900 truncate">{v.name}</p>
+                      <p className="text-xs text-gray-400">SKU: {v.sku} &middot; Current: <span className="font-semibold text-gray-700">{vCur}</span></p>
+                    </div>
+                    <input
+                      type="number"
+                      step="1"
+                      value={variantDeltas[v.id] ?? ''}
+                      onChange={e => setVariantDeltas(prev => ({ ...prev, [v.id]: e.target.value }))}
+                      placeholder="0"
+                      className="w-20 px-3 py-2 rounded-lg border border-beige-300 bg-white text-sm text-center focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    />
+                    <div className="w-16 text-right">
+                      <p className="text-xs text-gray-400">→</p>
+                      <p className="text-sm font-semibold text-eco-700">{vNext}</p>
+                    </div>
+                  </div>
+                )
+              })}
+            </section>
+          )}
 
           <section className="rounded-2xl border border-beige-200 bg-beige-50 p-4 space-y-3">
             <div>
@@ -145,10 +202,15 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
             </label>
           </section>
 
-          <div className="rounded-2xl border border-beige-200 bg-white p-3">
+          <div className="rounded-2xl border border-beige-200 bg-white p-3 flex items-center justify-between">
             <p className="text-sm text-gray-600">
-              New stock will be <span className="font-semibold text-eco-900">{Math.max(0, (product.stock || 0) + (parseInt(delta || '0', 10) || 0))}</span>
+              Product stock: <span className="font-semibold text-eco-900">{nextStockDisplay(product.stock, delta)}</span>
             </p>
+            {variants.length > 0 && (
+              <p className="text-xs text-gray-400">
+                {variants.filter(v => variantDeltas[v.id] && variantDeltas[v.id] !== '0').length} variant(s) changing
+              </p>
+            )}
           </div>
 
           <div className="flex gap-3 justify-end">
@@ -159,6 +221,10 @@ function RestockModal({ product, isOpen, onClose, onSaved }) {
       )}
     </Modal>
   )
+}
+
+function nextStockDisplay(current, delta) {
+  return Math.max(0, (current || 0) + (parseInt(delta || '0', 10) || 0))
 }
 
 export default function InventoryManagement() {
@@ -191,7 +257,7 @@ export default function InventoryManagement() {
     const totalProducts = products.length
     const low = products.filter(p => (p.stock || 0) > 0 && (p.stock || 0) < LOW_STOCK_THRESHOLD).length
     const out = products.filter(p => (p.stock || 0) <= 0).length
-    const value = products.reduce((sum, p) => sum + (parseFloat(p.base_price || 0) * (p.stock || 0)), 0)
+    const value = products.reduce((sum, p) => sum + (parseFloat(p?.base_price || 0) * (p.stock || 0)), 0)
     const stockTotal = products.reduce((sum, p) => sum + (p.stock || 0), 0)
     return { totalProducts, low, out, value, stockTotal }
   }, [products])
@@ -458,7 +524,7 @@ export default function InventoryManagement() {
               </tr>
             </thead>
             <tbody>
-              {filteredProducts.length > 0 ? filteredProducts.map(product => {
+              {filteredProducts.length > 0 ? filteredProducts.filter(Boolean).map(product => {
                 const status = getStockStatus(product.stock || 0)
                 const selected = selectedIds.includes(product.id)
                 return (
@@ -481,7 +547,7 @@ export default function InventoryManagement() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-gray-600">{product.category_name || product.category}</td>
-                    <td className="px-4 py-3 font-semibold text-eco-700">{formatPrice(product.base_price)}</td>
+                    <td className="px-4 py-3 font-semibold text-eco-700">{formatPrice(product?.base_price)}</td>
                     <td className="px-4 py-3 font-semibold text-gray-900">{product.stock || 0}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">

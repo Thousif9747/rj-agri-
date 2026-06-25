@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.db import models
-from .models import Category, Product, ProductImage, ProductReview, AdBanner, Offer
+from .models import Category, Product, ProductImage, ProductReview, AdBanner, Offer, ProductVariant
 from .utils import build_absolute_file_url, get_ad_banner_url, get_homepage_banner_images, get_product_gallery_urls, get_product_primary_image, get_product_primary_image_positions
 import json
 from apps.commerce.utils import get_best_offer
@@ -36,6 +36,13 @@ class ProductImageSerializer(serializers.ModelSerializer):
         return build_absolute_file_url(request, obj.image)
 
 
+class ProductVariantSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductVariant
+        fields = ['id', 'product', 'name', 'sku', 'price', 'stock', 'sort_order', 'is_active', 'created_at', 'updated_at']
+        read_only_fields = ['created_at', 'updated_at']
+
+
 class ProductSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
     image_url = serializers.SerializerMethodField()
@@ -48,6 +55,7 @@ class ProductSerializer(serializers.ModelSerializer):
     review_count = serializers.IntegerField(read_only=True)
     card_object_position = serializers.SerializerMethodField()
     object_position = serializers.SerializerMethodField()
+    variants = ProductVariantSerializer(many=True, read_only=True)
 
     class Meta:
         model = Product
@@ -77,6 +85,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'offer_info',
             'average_rating',
             'review_count',
+            'variants',
         ]
 
     def get_image_url(self, obj):

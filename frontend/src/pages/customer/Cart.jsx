@@ -84,7 +84,7 @@ export default function Cart() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-4">
           <AnimatePresence mode="popLayout">
-            {items.map(item => (
+            {items.filter(Boolean).map(item => (
               <motion.div
                 key={item.id || item.product}
                 layout
@@ -107,37 +107,40 @@ export default function Cart() {
                           {item.product_name}
                         </h3>
                       </Link>
+                      {item.variant_name && (
+                        <p className="text-xs text-gray-500 mt-0.5">{item.variant_name}</p>
+                      )}
                       <div className="flex items-center gap-2 mt-1">
-                        {item.offer_info ? (
+                        {item?.offer_info ? (
                           <>
                             <p className="text-sm font-semibold text-primary-600">
                               {formatPrice(item.line_total / item.quantity)}
                             </p>
                             <p className="text-xs text-gray-400 line-through">
-                              {formatPrice(item.product_price || item.base_price)}
+                              {formatPrice(item.product_price || item?.base_price)}
                             </p>
-                            {item.offer_info.badge_label && (
+                            {item?.offer_info.badge_label && (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-700">
-                                {item.offer_info.badge_label}
+                                {item?.offer_info.badge_label}
                               </span>
                             )}
                           </>
                         ) : (
                           <p className="text-sm font-semibold text-primary-600">
-                            {formatPrice(item.product_price || item.base_price)}
+                            {formatPrice(item.product_price || item?.base_price)}
                           </p>
                         )}
                       </div>
-                      {item.offer_info && (
+                      {item?.offer_info && (
                         <p className="text-xs text-green-600 font-medium mt-0.5">
-                          You save {formatPrice((item.product_price || item.base_price) * item.quantity - item.line_total)}
+                          You save {formatPrice((item.product_price || item?.base_price) * item.quantity - item.line_total)}
                         </p>
                       )}
                       <div className="flex items-center justify-between mt-3">
                       <QuantityControl item={item} />
                       <div className="flex items-center gap-3">
                         <span className="text-sm font-semibold text-gray-900">
-                          {formatPrice(item.line_total || ((item.product_price || item.base_price) * item.quantity))}
+                          {formatPrice(item.line_total || ((item.product_price || item?.base_price) * item.quantity))}
                         </span>
                         <button
                           onClick={() => removeItem(item.id)}
@@ -160,10 +163,10 @@ export default function Cart() {
             <Card className="p-6 sticky top-24">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
             <div className="space-y-3 text-sm">
-              {items.map(item => (
+              {items.filter(Boolean).map(item => (
                 <div key={item.id || item.product} className="flex justify-between text-xs text-gray-600 border-b border-beige-100 pb-1.5">
                   <span className="truncate">{item.product_name} &times; {item.quantity}</span>
-                  <span className="font-medium ml-2">{formatPrice(item.line_total || ((item.product_price || item.base_price) * item.quantity))}</span>
+                  <span className="font-medium ml-2">{formatPrice(item.line_total || ((item.product_price || item?.base_price) * item.quantity))}</span>
                 </div>
               ))}
               <hr className="border-gray-200" />

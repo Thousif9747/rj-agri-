@@ -370,7 +370,7 @@ export default function Profile() {
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                {wishlistItems.map(item => (
+                {wishlistItems.filter(Boolean).map(item => (
                   <div key={item.id} className="group relative rounded-2xl border border-eco-100 bg-white overflow-hidden hover:shadow-md hover:border-eco-200 transition-all">
                     <Link to={`/products/${item.product_slug}`}>
                       <div className="aspect-square bg-eco-50 overflow-hidden">
@@ -393,9 +393,9 @@ export default function Profile() {
                       <Link to={`/products/${item.product_slug}`}>
                         <p className="text-xs font-semibold text-eco-900 truncate">{item.product_name}</p>
                       </Link>
-                      {item.offer_info ? (
+                      {item?.offer_info ? (
                         <div className="mt-1">
-                          <p className="text-sm font-bold text-primary-600">{formatPrice(item.offer_info.discounted_price)}</p>
+                          <p className="text-sm font-bold text-primary-600">{formatPrice(item?.offer_info.discounted_price)}</p>
                           <p className="text-[11px] text-gray-400 line-through">{formatPrice(item.product_price)}</p>
                         </div>
                       ) : (

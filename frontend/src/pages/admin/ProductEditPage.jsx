@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { get, patch, del, extractList } from '../../api/client'
+import { get, post, patch, del, extractList } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -24,7 +24,9 @@ export default function ProductEditPage() {
   const [saving, setSaving] = useState(false)
   const [categories, setCategories] = useState([])
   const [cropModal, setCropModal] = useState(null)
+  const [deletedVariantIds, setDeletedVariantIds] = useState([])
   const [form, setForm] = useState(null)
+  const [productId, setProductId] = useState(null)
   const { showToast } = useToast()
 
   useEffect(() => {
@@ -33,11 +35,12 @@ export default function ProductEditPage() {
       if (catRes.ok) setCategories(extractList(catRes.data))
       if (prodRes.ok) {
         const p = prodRes.data
+        setProductId(p.id)
         setForm({
           name: p.name,
           slug: p.slug,
           description: p.description || '',
-          base_price: p.base_price,
+          base_price: p?.base_price,
           category: typeof p.category === 'object' ? p.category?.id || '' : p.category || '',
           unit_label: p.unit_label || '',
           existingImages: (p.images || []).map(img => ({ id: img.id, image_url: img.image_url, is_homepage_banner: !!img.is_homepage_banner, sort_order: img.sort_order ?? 0, object_position: img.object_position || '50% 50%', card_object_position: img.card_object_position || '50% 50%' })),
@@ -45,7 +48,13 @@ export default function ProductEditPage() {
           is_active: p.is_active ?? false,
           is_available: p.is_available ?? false,
           is_featured: p.is_featured ?? false,
+          variants: [],
         })
+        const varRes = await get(`/catalog/products/${slug}/variants/`)
+        if (varRes.ok) {
+          const existing = extractList(varRes.data)
+          setForm(prev => prev ? { ...prev, variants: existing.map(v => ({ id: v.id, name: v.name, sku: v.sku, price: String(v.price), stock: String(v.stock) })) } : prev)
+        }
       } else {
         showToast({ title: 'Error', message: prodRes.data?.detail || prodRes.data?.error || 'Failed to load product', type: 'error' })
       }
@@ -94,6 +103,36 @@ export default function ProductEditPage() {
     if (form.newImages.length > 0) form.newImages.forEach(item => payload.append('images', item.file))
     const res = await patch(`/catalog/products/${slug}/`, payload)
     if (res.ok) {
+      // Process deleted variants
+      for (const id of deletedVariantIds) {
+        await del(`/catalog/product-variants/${id}/`)
+      }
+      // Process new variants
+      for (const v of form.variants) {
+        if (!v.id) {
+          const varRes = await post('/catalog/product-variants/', { product: productId, name: v.name, sku: v.sku, price: parseFloat(v.price || 0), stock: parseInt(v.stock || 0, 10) })
+          if (!varRes.ok) {
+            const errData = varRes.data
+            const msg = errData?.detail || errData?.error || (errData?.non_field_errors?.join('; ')) || Object.values(errData || {}).find(v => Array.isArray(v))?.join('; ') || `Failed to create variant "${v.name}"`
+            showToast({ title: 'Variant Error', message: msg, type: 'error' })
+            setSaving(false)
+            return
+          }
+        }
+      }
+      // Process modified existing variants
+      for (const v of form.variants) {
+        if (v.id) {
+          const varRes = await patch(`/catalog/product-variants/${v.id}/`, { name: v.name, sku: v.sku, price: parseFloat(v.price || 0), stock: parseInt(v.stock || 0, 10) })
+          if (!varRes.ok) {
+            const errData = varRes.data
+            const msg = errData?.detail || errData?.error || (errData?.non_field_errors?.join('; ')) || Object.values(errData || {}).find(v => Array.isArray(v))?.join('; ') || 'Failed to update a variant'
+            showToast({ title: 'Variant Error', message: msg, type: 'error' })
+            setSaving(false)
+            return
+          }
+        }
+      }
       showToast({ title: 'Updated', message: 'Product updated successfully', type: 'success' })
       navigate('/admin/products')
     } else {
@@ -282,6 +321,115 @@ export default function ProductEditPage() {
                   </div>
                 </div>
               )}
+            </div>
+          </Card>
+
+          <Card>
+            <div className="space-y-3">
+              <p className="text-xs uppercase tracking-[0.25em] text-primary-600">Variants</p>
+              <p className="text-xs text-gray-500 -mt-2">Add size/quantity options (e.g., 250ml, 500ml, 1L)</p>
+
+              {form.variants.length > 0 && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wider text-gray-500">
+                        <th className="pb-2 pr-2 font-medium">Name</th>
+                        <th className="pb-2 pr-2 font-medium">SKU</th>
+                        <th className="pb-2 pr-2 font-medium">Price (₹)</th>
+                        <th className="pb-2 pr-2 font-medium">Stock</th>
+                        <th className="pb-2 font-medium">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {form.variants.map((v, i) => (
+                        <tr key={v.id || `new-${i}`} className="border-b border-gray-100">
+                          <td className="py-1.5 pr-2">
+                            <input
+                              type="text"
+                              value={v.name}
+                              onChange={e => {
+                                const variants = [...form.variants]
+                                variants[i] = { ...variants[i], name: e.target.value }
+                                setForm({ ...form, variants })
+                              }}
+                              className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                              placeholder="e.g. 250ml"
+                            />
+                          </td>
+                          <td className="py-1.5 pr-2">
+                            <input
+                              type="text"
+                              value={v.sku}
+                              onChange={e => {
+                                const variants = [...form.variants]
+                                variants[i] = { ...variants[i], sku: e.target.value }
+                                setForm({ ...form, variants })
+                              }}
+                              className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                              placeholder="SKU"
+                            />
+                          </td>
+                          <td className="py-1.5 pr-2">
+                            <input
+                              type="number"
+                              value={v.price}
+                              onChange={e => {
+                                const variants = [...form.variants]
+                                variants[i] = { ...variants[i], price: e.target.value }
+                                setForm({ ...form, variants })
+                              }}
+                              className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                              min="0"
+                              step="0.01"
+                              placeholder="0.00"
+                            />
+                          </td>
+                          <td className="py-1.5 pr-2">
+                            <input
+                              type="number"
+                              value={v.stock}
+                              onChange={e => {
+                                const variants = [...form.variants]
+                                variants[i] = { ...variants[i], stock: e.target.value }
+                                setForm({ ...form, variants })
+                              }}
+                              className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                              min="0"
+                              placeholder="0"
+                            />
+                          </td>
+                          <td className="py-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (v.id) {
+                                  setDeletedVariantIds(prev => [...prev, v.id])
+                                }
+                                setForm({ ...form, variants: form.variants.filter((_, idx) => idx !== i) })
+                              }}
+                              className="text-red-500 hover:text-red-700 text-sm font-medium"
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setForm({ ...form, variants: [...form.variants, { name: '', sku: '', price: '', stock: '' }] })}
+              >
+                <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Add Variant
+              </Button>
             </div>
           </Card>
         </div>
