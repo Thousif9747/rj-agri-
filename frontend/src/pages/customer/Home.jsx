@@ -93,7 +93,7 @@ function renderBannerSlide(slide) {
     <img
       src={slide.image_url || 'https://placehold.co/1600x900/1a3d1f/d4ebd4?text=Grow+Nest+Eco+Products'}
       alt={slide.product_name || 'Grow Nest'}
-      className="h-full w-full object-cover max-sm:object-contain max-sm:bg-eco-50"
+      className="h-full w-full object-cover"
       style={slide.object_position ? { objectPosition: slide.object_position } : {}}
     />
   )
@@ -259,7 +259,7 @@ export default function Home() {
     <div className="bg-[#f4faf4] overflow-x-hidden">
 
       {/* ══════════════════ HERO — full-bleed carousel ══════════════════ */}
-      <section className="relative w-full overflow-hidden min-h-[35vh] sm:min-h-[55vh] lg:min-h-[78vh]">
+      <section className="relative w-full overflow-hidden aspect-[2.7/1]">
 
         {/* Carousel fills the entire section */}
         {heroSlides.length > 0 ? (
