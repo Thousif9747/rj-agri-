@@ -53,7 +53,7 @@ export default function DeliveryPartnerTracking() {
           id: person.id,
           name: person.profile?.full_name || person.email || 'Unknown',
           email: person.email,
-          phone: person.profile?.phone || person.phone || '—',
+          phone: person.phone || '—',
           totalOrders: personOrders.length,
           activeOrders: active.length,
           deliveredOrders: delivered.length,

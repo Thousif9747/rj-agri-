@@ -16,6 +16,7 @@ urlpatterns = [
     path('users/<uuid:pk>/', views.UserViewSet.as_view({'get': 'retrieve', 'patch': 'partial_update', 'delete': 'destroy'}), name='user-detail'),
     path('users/<uuid:pk>/toggle-active/', views.UserViewSet.as_view({'post': 'toggle_active'}), name='user-toggle-active'),
     path('update-fcm-token/', views.UserViewSet.as_view({'post': 'update_fcm_token'}), name='user-update-fcm-token'),
+    path('update-phone/', views.UserViewSet.as_view({'post': 'update_phone'}), name='user-update-phone'),
     path('remove-fcm-token/', views.UserViewSet.as_view({'post': 'remove_fcm_token'}), name='user-remove-fcm-token'),
     path('send-otp/', views.SendOtpView.as_view(), name='send-otp'),
     path('verify-otp/', views.VerifyOtpView.as_view(), name='verify-otp'),

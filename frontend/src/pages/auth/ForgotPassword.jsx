@@ -7,10 +7,12 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 
 export default function ForgotPassword() {
-  const { sendOtp, verifyOtp, setPassword } = useAuth()
+  const { sendOtp, sendOtpToPhone, verifyOtp, setPassword } = useAuth()
   const navigate = useNavigate()
   const [step, setStep] = useState(1)
+  const [channel, setChannel] = useState('email')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
   const [password, setPasswordVal] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -18,14 +20,22 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState('')
 
+  const identifier = channel === 'email' ? email : phone
+
   async function handleSendOtp(e) {
     e.preventDefault()
     setError('')
-    if (!email) { setError('Please enter your email'); return }
+    if (channel === 'email' && !email) { setError('Please enter your email'); return }
+    if (channel === 'phone' && !phone) { setError('Please enter your phone number'); return }
     setLoading(true)
     try {
-      await sendOtp(email, 'reset_password')
-      setSuccess('OTP sent to your email! Check your console (dev mode).')
+      if (channel === 'phone') {
+        await sendOtpToPhone(phone, 'reset_password')
+        setSuccess('OTP sent to your phone! Check your console (dev mode).')
+      } else {
+        await sendOtp(email, 'reset_password')
+        setSuccess('OTP sent to your email! Check your console (dev mode).')
+      }
       setStep(2)
     } catch (err) {
       setError(err.message)
@@ -39,7 +49,12 @@ export default function ForgotPassword() {
     if (!otp || otp.length !== 6) { setError('Please enter the 6-digit OTP'); return }
     setLoading(true)
     try {
-      await verifyOtp(email, otp, 'reset_password')
+      if (channel === 'phone') {
+        await verifyOtp('', otp, 'reset_password', phone)
+        // verifyOtp uses positional args: (email, otp, purpose, phone)
+      } else {
+        await verifyOtp(email, otp, 'reset_password')
+      }
       setSuccess('OTP verified! Now set a new password.')
       setStep(3)
     } catch (err) {
@@ -56,7 +71,11 @@ export default function ForgotPassword() {
     if (password !== confirmPassword) { setError('Passwords do not match'); return }
     setLoading(true)
     try {
-      await setPassword(email, otp, password, confirmPassword)
+      if (channel === 'phone') {
+        await setPassword('', otp, password, confirmPassword, phone)
+      } else {
+        await setPassword(email, otp, password, confirmPassword)
+      }
       setSuccess('Password reset successful! Redirecting to login...')
       setTimeout(() => navigate('/login', { state: { message: 'Password reset successful! Please login.' } }), 1500)
     } catch (err) {
@@ -96,8 +115,40 @@ export default function ForgotPassword() {
 
           {step === 1 && (
             <form onSubmit={handleSendOtp} className="space-y-4">
-              <p className="text-sm text-gray-600 mb-2">Enter your email address and we'll send you a verification code.</p>
-              <Input label="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" />
+              <p className="text-sm text-gray-600 mb-2">Enter your email or phone to receive a verification code.</p>
+
+              {/* Channel toggle */}
+              <div className="flex rounded-xl border border-beige-200 bg-white/80 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setChannel('email')}
+                  className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${
+                    channel === 'email'
+                      ? 'bg-gradient-to-r from-eco-500 to-eco-700 text-white shadow-sm'
+                      : 'text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  📧 Email
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChannel('phone')}
+                  className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${
+                    channel === 'phone'
+                      ? 'bg-gradient-to-r from-eco-500 to-eco-700 text-white shadow-sm'
+                      : 'text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  📱 SMS
+                </button>
+              </div>
+
+              {channel === 'email' ? (
+                <Input label="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" />
+              ) : (
+                <Input label="Phone Number" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 9876543210" />
+              )}
+
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? 'Sending...' : 'Send OTP'}
               </Button>
@@ -111,7 +162,10 @@ export default function ForgotPassword() {
 
           {step === 2 && (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <p className="text-sm text-gray-600 mb-2">Enter the 6-digit code sent to <strong>{email}</strong></p>
+              <p className="text-sm text-gray-600 mb-2">
+                Enter the 6-digit code sent{channel === 'email' ? ' to ' : ' via SMS to '}
+                <strong>{identifier}</strong>
+              </p>
               <Input label="OTP Code" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" maxLength={6} />
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? 'Verifying...' : 'Verify OTP'}

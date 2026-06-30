@@ -79,7 +79,7 @@ export default function UsersManagement() {
   }
 
   function getUserPhone(user) {
-    return user.phone || user.profile?.phone || '-'
+    return user.phone || '-'
   }
 
   function getJoinedDate(user) {

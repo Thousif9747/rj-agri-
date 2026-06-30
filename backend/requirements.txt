@@ -12,3 +12,4 @@ gunicorn==22.*
 python-decouple==3.*
 drf-spectacular==0.*
 firebase-admin==6.*
+requests==2.*

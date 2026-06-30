@@ -3,6 +3,7 @@ import logging
 from django.core.mail import send_mail
 from django.conf import settings
 from .models import EmailOTP
+from apps.notifications.sms_service import send_sms
 
 logger = logging.getLogger(__name__)
 
@@ -14,8 +15,10 @@ def send_otp_email(email, otp, purpose):
     """Send OTP via email. In dev mode, logs to console via console backend."""
     purpose_labels = {
         'verify_email': 'Email Verification',
+        'verify_phone': 'Phone Verification',
         'reset_password': 'Password Reset',
         'change_password': 'Password Change',
+        'change_phone': 'Phone Number Change',
     }
     label = purpose_labels.get(purpose, 'OTP')
     subject = f'GNS - {label}'
@@ -33,20 +36,47 @@ GNS Team'''
         logger.info(f'OTP email sent to {email} for purpose {purpose}')
     except Exception as e:
         logger.error(f'Failed to send OTP email to {email}: {e}')
-        # In dev, still allow the OTP to be created
         pass
 
-def create_and_send_otp(email, purpose, metadata=None):
-    """Generate OTP, save to DB, and send via email. Returns the OTP object."""
-    # Invalidate any previous unused OTPs for same email+purpose
-    EmailOTP.objects.filter(email=email, purpose=purpose, is_used=False).update(is_used=True)
-    
+def send_otp_sms(phone, otp, purpose):
+    """Send OTP via SMS."""
+    purpose_labels = {
+        'verify_email': 'Email Verification',
+        'verify_phone': 'Phone Verification',
+        'reset_password': 'Password Reset',
+        'change_password': 'Password Change',
+        'change_phone': 'Phone Number Change',
+    }
+    label = purpose_labels.get(purpose, 'OTP')
+    message = f'GNS - {label} OTP: {otp}. Valid for 10 minutes.'
+    logger.info(f'send_otp_sms called: phone={phone}, purpose={purpose}')
+    send_sms(phone, message)
+
+def create_and_send_otp(email=None, phone=None, purpose=None, metadata=None, channel='email'):
+    """
+    Generate OTP, save to DB, and send via email or SMS.
+    Either email or phone must be provided depending on channel.
+    Returns the OTP object.
+    """
+    # Invalidate any previous unused OTPs for same identifier + purpose
+    if channel == 'email' and email:
+        EmailOTP.objects.filter(email=email, purpose=purpose, is_used=False).update(is_used=True)
+    elif channel == 'phone' and phone:
+        EmailOTP.objects.filter(phone=phone, purpose=purpose, is_used=False).update(is_used=True)
+
     otp_code = generate_otp()
     otp_obj = EmailOTP.objects.create(
-        email=email,
+        email=email or '',
+        phone=phone or '',
         otp=otp_code,
+        channel=channel,
         purpose=purpose,
         metadata=metadata or {},
     )
-    send_otp_email(email, otp_code, purpose)
+
+    if channel == 'phone':
+        send_otp_sms(phone, otp_code, purpose)
+    else:
+        send_otp_email(email, otp_code, purpose)
+
     return otp_obj
