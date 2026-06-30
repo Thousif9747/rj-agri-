@@ -72,7 +72,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def get_user_phone(self, obj):
         try:
-            return obj.user.profile.phone
+            return obj.user.phone
         except Exception:
             return ''
 
@@ -89,7 +89,7 @@ class OrderSerializer(serializers.ModelSerializer):
         current = obj.current_delivery_assignment
         if current and current.assigned_to:
             try:
-                return current.assigned_to.profile.phone
+                return current.assigned_to.phone
             except Exception:
                 return ''
         return ''

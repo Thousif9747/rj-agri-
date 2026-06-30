@@ -12,6 +12,7 @@ from .serializers import (
     ProfileSerializer, AdminUserSerializer, CreateUserSerializer,
     AddressSerializer, DeviceTokenSerializer, FcmTokenRemoveSerializer,
     SendOtpSerializer, VerifyOtpSerializer, SetPasswordSerializer,
+    UpdatePhoneSerializer,
 )
 
 
@@ -32,6 +33,7 @@ class RegisterView(APIView):
         password = serializer.validated_data['password']
         full_name = serializer.validated_data['full_name']
         phone = serializer.validated_data.get('phone', '')
+        channel = request.data.get('channel', 'email')
         
         # Hash password before storing in metadata
         from django.contrib.auth.hashers import make_password
@@ -39,21 +41,40 @@ class RegisterView(APIView):
         
         # Store registration data in OTP metadata, send OTP
         from .utils import create_and_send_otp
-        otp_obj = create_and_send_otp(
-            email=email,
-            purpose='verify_email',
-            metadata={
-                'full_name': full_name,
-                'phone': phone,
-                'password_hash': hashed_pw,
-                'registration_data': True,
-            }
-        )
         
-        return Response({
-            'detail': 'OTP sent to your email. Please verify to complete registration.',
-            'email': email,
-        }, status=status.HTTP_200_OK)
+        if channel == 'phone' and phone:
+            create_and_send_otp(
+                phone=phone,
+                purpose='verify_phone',
+                channel='phone',
+                metadata={
+                    'full_name': full_name,
+                    'email': email,
+                    'password_hash': hashed_pw,
+                    'registration_data': True,
+                }
+            )
+            return Response({
+                'detail': 'OTP sent to your phone. Please verify to complete registration.',
+                'phone': phone,
+                'channel': 'phone',
+            }, status=status.HTTP_200_OK)
+        else:
+            create_and_send_otp(
+                email=email,
+                purpose='verify_email',
+                metadata={
+                    'full_name': full_name,
+                    'phone': phone,
+                    'password_hash': hashed_pw,
+                    'registration_data': True,
+                }
+            )
+            return Response({
+                'detail': 'OTP sent to your email. Please verify to complete registration.',
+                'email': email,
+                'channel': 'email',
+            }, status=status.HTTP_200_OK)
 
 
 class LoginView(APIView):
@@ -131,6 +152,8 @@ class UserViewSet(viewsets.ModelViewSet):
             profile_data = ProfileSerializer(profile, context={'request': request}).data
             return Response({
                 'email': user.email,
+                'phone': user.phone,
+                'phone_verified': user.phone_verified,
                 'role': user.role,
                 'email_verified': user.email_verified,
                 'date_joined': user.date_joined,
@@ -142,6 +165,8 @@ class UserViewSet(viewsets.ModelViewSet):
         profile_data = ProfileSerializer(profile).data
         return Response({
             'email': user.email,
+            'phone': user.phone,
+            'phone_verified': user.phone_verified,
             'role': user.role,
             'email_verified': user.email_verified,
             'date_joined': user.date_joined,
@@ -231,6 +256,43 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(profile.addresses)
 
     @action(detail=False, methods=['post'])
+    def update_phone(self, request):
+        """Change phone number with SMS OTP verification."""
+        serializer = UpdatePhoneSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        new_phone = serializer.validated_data['phone']
+        otp = serializer.validated_data['otp']
+
+        # Verify OTP for change_phone purpose
+        otp_obj = EmailOTP.objects.filter(
+            phone=new_phone,
+            otp=otp,
+            purpose='change_phone',
+            is_used=False,
+        ).first()
+
+        if not otp_obj:
+            return Response({'detail': 'Invalid or expired OTP.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not otp_obj.is_valid():
+            otp_obj.is_used = True
+            otp_obj.save(update_fields=['is_used'])
+            return Response({'detail': 'OTP has expired. Please request a new one.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check if phone already taken
+        if User.objects.filter(phone=new_phone).exclude(id=request.user.id).exists():
+            return Response({'detail': 'This phone number is already in use.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        request.user.phone = new_phone
+        request.user.phone_verified = True
+        request.user.save(update_fields=['phone', 'phone_verified'])
+
+        otp_obj.is_used = True
+        otp_obj.save(update_fields=['is_used'])
+
+        return Response({'detail': 'Phone number updated and verified.', 'phone': new_phone, 'phone_verified': True})
+
+    @action(detail=False, methods=['post'])
     def update_fcm_token(self, request):
         """Register or update an FCM device token for push notifications."""
         serializer = DeviceTokenSerializer(
@@ -279,7 +341,7 @@ from .models import EmailOTP
 
 
 class SendOtpView(APIView):
-    """Send OTP to email for verification, password reset, or password change."""
+    """Send OTP via email or SMS for verification, password reset, or password change."""
     permission_classes = [permissions.AllowAny]
     throttle_scope = 'send_otp'
 
@@ -287,16 +349,25 @@ class SendOtpView(APIView):
         serializer = SendOtpSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
-        email = serializer.validated_data['email']
+        email = serializer.validated_data.get('email', '')
+        phone = serializer.validated_data.get('phone', '')
+        channel = serializer.validated_data.get('channel', 'email')
         purpose = serializer.validated_data['purpose']
         
-        create_and_send_otp(email, purpose)
+        create_and_send_otp(
+            email=email or None,
+            phone=phone or None,
+            purpose=purpose,
+            channel=channel,
+        )
         
+        if channel == 'phone':
+            return Response({'detail': 'OTP sent to your phone.'}, status=status.HTTP_200_OK)
         return Response({'detail': 'OTP sent to your email.'}, status=status.HTTP_200_OK)
 
 
 class VerifyOtpView(APIView):
-    """Verify OTP for email verification or password reset step 1."""
+    """Verify OTP for email/phone verification or password reset step 1."""
     permission_classes = [permissions.AllowAny]
     throttle_scope = 'verify_otp'
 
@@ -306,23 +377,32 @@ class VerifyOtpView(APIView):
         
         otp_obj = serializer.validated_data['otp_obj']
         purpose = serializer.validated_data['purpose']
-        email = serializer.validated_data['email']
+        email = serializer.validated_data.get('email', '')
+        phone = serializer.validated_data.get('phone', '')
         
-        if purpose == 'verify_email':
-            # Mark OTP as used — this is the final step for email verification
+        if purpose in ('verify_email', 'verify_phone'):
+            # Mark OTP as used
             otp_obj.is_used = True
             otp_obj.save(update_fields=['is_used'])
             
-            # Mark user's email as verified
-            try:
-                user = User.objects.get(email=email)
-                user.email_verified = True
-                user.save(update_fields=['email_verified'])
-                return Response({'detail': 'Email verified successfully.', 'email_verified': True})
-            except User.DoesNotExist:
-                return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
+            if email:
+                try:
+                    user = User.objects.get(email=email)
+                    user.email_verified = True
+                    user.save(update_fields=['email_verified'])
+                    return Response({'detail': 'Email verified successfully.', 'email_verified': True})
+                except User.DoesNotExist:
+                    return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
+            elif phone:
+                try:
+                    user = User.objects.get(phone=phone)
+                    user.phone_verified = True
+                    user.save(update_fields=['phone_verified'])
+                    return Response({'detail': 'Phone verified successfully.', 'phone_verified': True})
+                except User.DoesNotExist:
+                    return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
         
-        # For reset_password / change_password — OTP is verified, ready for SetPasswordView
+        # For reset_password / change_password / change_phone — OTP is verified
         return Response({
             'detail': 'OTP verified successfully.',
             'verified': True,
@@ -340,7 +420,8 @@ class SetPasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         
         otp_obj = serializer.validated_data['otp_obj']
-        email = serializer.validated_data['email']
+        email = serializer.validated_data.get('email', '')
+        phone = serializer.validated_data.get('phone', '')
         new_password = serializer.validated_data['new_password']
         
         # Mark OTP as used (if not already by VerifyOtpView — this is a second validation)
@@ -349,7 +430,12 @@ class SetPasswordView(APIView):
             otp_obj.save(update_fields=['is_used'])
         
         try:
-            user = User.objects.get(email=email)
+            if email:
+                user = User.objects.get(email=email)
+            elif phone:
+                user = User.objects.get(phone=phone)
+            else:
+                return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
             user.set_password(new_password)
             user.save(update_fields=['password'])
             return Response({'detail': 'Password updated successfully.'})
@@ -363,66 +449,79 @@ class CompleteRegistrationView(APIView):
     throttle_scope = 'register'
 
     def post(self, request):
-        email = request.data.get('email')
+        email = request.data.get('email', '')
+        phone = request.data.get('phone', '')
         otp = request.data.get('otp')
-        
-        if not email or not otp:
-            return Response({'detail': 'Email and OTP are required.'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
+        if not otp:
+            return Response({'detail': 'OTP is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not email and not phone:
+            return Response({'detail': 'Email or phone is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
         # Find the OTP record
-        otp_obj = EmailOTP.objects.filter(
-            email=email,
-            otp=otp,
-            purpose='verify_email',
-            is_used=False,
-        ).first()
-        
+        otp_qs = EmailOTP.objects.filter(otp=otp, purpose__in=['verify_email', 'verify_phone'], is_used=False)
+        if email:
+            otp_qs = otp_qs.filter(email=email)
+        elif phone:
+            otp_qs = otp_qs.filter(phone=phone)
+
+        otp_obj = otp_qs.first()
+
         if not otp_obj:
             return Response({'detail': 'Invalid or expired OTP.'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         if not otp_obj.is_valid():
             otp_obj.is_used = True
             otp_obj.save(update_fields=['is_used'])
             return Response({'detail': 'OTP has expired. Please register again.'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # Extract registration data from metadata
         metadata = otp_obj.metadata or {}
         if not metadata.get('registration_data'):
             return Response({'detail': 'No pending registration found. Please register again.'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         full_name = metadata.get('full_name', '')
-        phone = metadata.get('phone', '')
+        profile_phone = metadata.get('phone', '')
+        reg_email = metadata.get('email', '')
         password_hash = metadata.get('password_hash', '')
-        
+
         if not password_hash:
             return Response({'detail': 'Invalid registration data. Please register again.'}, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Check if user already exists (e.g., if they somehow double-verified)
-        if User.objects.filter(email__iexact=email).exists():
+
+        # Determine the email to use
+        user_email = email or reg_email
+        if not user_email:
+            return Response({'detail': 'Email not found in registration data.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check if user already exists
+        if User.objects.filter(email__iexact=user_email).exists():
             otp_obj.is_used = True
             otp_obj.save(update_fields=['is_used'])
             return Response({'detail': 'An account with this email already exists.'}, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Create the user with email_verified=True
+
+        # Create the user
+        is_phone_verified = otp_obj.channel == 'phone'
         user = User(
-            email=email,
+            email=user_email,
+            phone=profile_phone or phone,
+            phone_verified=is_phone_verified,
             password=password_hash,
-            email_verified=True,
+            email_verified=not is_phone_verified,
         )
         user.save()
-        
+
         # Create profile
         from .models import UserProfile
         profile, _ = UserProfile.objects.get_or_create(user=user)
         profile.full_name = full_name
-        profile.phone = phone
         profile.save()
-        
+
         # Mark OTP as used
         otp_obj.is_used = True
         otp_obj.save(update_fields=['is_used'])
-        
+
         return Response({
             'detail': 'Registration complete! You can now login.',
-            'email_verified': True,
+            'email_verified': not is_phone_verified,
+            'phone_verified': is_phone_verified,
         }, status=status.HTTP_201_CREATED)

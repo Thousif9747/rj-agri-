@@ -60,7 +60,7 @@ function PasswordInput({ id, name, value, onChange, placeholder, error, label })
 }
 
 export default function Login() {
-  const { login, register, completeRegistration, user } = useAuth()
+  const { login, register, completeRegistration, registerWithPhone, completeRegistrationViaPhone, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [tab, setTab] = useState('login')
@@ -69,9 +69,11 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
 
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
+  const [loginIdentifier, setLoginIdentifier] = useState('')
   const [regForm, setRegForm] = useState({ email: '', full_name: '', phone: '', password: '', confirm_password: '' })
   const [errors, setErrors] = useState({})
   const [regStep, setRegStep] = useState('form')
+  const [channel, setChannel] = useState('email')
   const [otp, setOtp] = useState('')
 
   function getHomeRoute(role) {
@@ -89,9 +91,11 @@ export default function Login() {
   function handleLogin(e) {
     e.preventDefault()
     setError('')
-    if (!loginForm.email || !loginForm.password) { setError('All fields are required'); return }
+    if (!loginIdentifier) { setError('Email or phone number is required'); return }
+    if (!loginForm.password) { setError('Password is required'); return }
+    const isEmail = loginIdentifier.includes('@')
     setLoading(true)
-    login(loginForm.email, loginForm.password)
+    login(isEmail ? loginIdentifier : null, loginForm.password, isEmail ? null : loginIdentifier)
       .then(d => {
         const redirectTo = sessionStorage.getItem('redirect_after_login')
         if (redirectTo) { sessionStorage.removeItem('redirect_after_login'); navigate(redirectTo, { replace: true }) }
@@ -112,7 +116,11 @@ export default function Login() {
     if (Object.keys(errs).length) { setErrors(errs); return }
     setLoading(true)
     try {
-      await register({ email: regForm.email, full_name: regForm.full_name, phone: regForm.phone, password: regForm.password, confirm_password: regForm.confirm_password })
+      if (channel === 'phone') {
+        await registerWithPhone({ email: regForm.email, full_name: regForm.full_name, phone: regForm.phone, password: regForm.password, confirm_password: regForm.confirm_password })
+      } else {
+        await register({ email: regForm.email, full_name: regForm.full_name, phone: regForm.phone, password: regForm.password, confirm_password: regForm.confirm_password })
+      }
       setRegStep('otp')
     } catch (err) { setError(err.message) }
     setLoading(false)
@@ -124,9 +132,13 @@ export default function Login() {
     if (!otp || otp.length !== 6) { setError('Please enter the 6-digit OTP'); return }
     setLoading(true)
     try {
-      await completeRegistration(regForm.email, otp)
+      if (channel === 'phone') {
+        await completeRegistrationViaPhone(regForm.phone, otp)
+      } else {
+        await completeRegistration(regForm.email, otp)
+      }
       setTab('login'); setError(''); setSuccess('Registration complete! Please log in.')
-      setRegStep('form'); setOtp('')
+      setRegStep('form'); setOtp(''); setChannel('email')
       setRegForm({ email: '', full_name: '', phone: '', password: '', confirm_password: '' })
     } catch (err) { setError(err.message) }
     setLoading(false)
@@ -275,8 +287,8 @@ export default function Login() {
                 className="space-y-4"
               >
                 <motion.div variants={fadeUp}>
-                  <Input label="Email address" name="email" type="email" value={loginForm.email}
-                    onChange={e => setLoginForm({ ...loginForm, email: e.target.value })} placeholder="you@example.com"
+                  <Input label="Email or Phone number" name="login-identifier" type="text" value={loginIdentifier}
+                    onChange={e => setLoginIdentifier(e.target.value)} placeholder="you@example.com / +91 98765 43210"
                   />
                 </motion.div>
 
@@ -333,6 +345,36 @@ export default function Login() {
                     onChange={e => setRegForm({ ...regForm, phone: e.target.value })} placeholder="+91 98765 43210"
                   />
                 </motion.div>
+
+                {/* Channel toggle */}
+                <motion.div variants={fadeUp}>
+                  <label className="block text-sm font-medium text-eco-800 mb-2">Verify via</label>
+                  <div className="flex rounded-xl border border-beige-200 bg-white/80 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setChannel('email')}
+                      className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${
+                        channel === 'email'
+                          ? 'bg-gradient-to-r from-eco-500 to-eco-700 text-white shadow-sm'
+                          : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                    >
+                      <span className="mr-1">📧</span> Email
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChannel('phone')}
+                      className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${
+                        channel === 'phone'
+                          ? 'bg-gradient-to-r from-eco-500 to-eco-700 text-white shadow-sm'
+                          : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                    >
+                      <span className="mr-1">📱</span> SMS
+                    </button>
+                  </div>
+                </motion.div>
+
                 <motion.div variants={fadeUp}>
                   <PasswordInput id="reg-pass" name="password" label="Password"
                     value={regForm.password}
@@ -349,7 +391,7 @@ export default function Login() {
                 </motion.div>
                 <motion.div variants={fadeUp}>
                   <Button type="submit" className="w-full !py-3 !text-base" loading={loading}>
-                    {loading ? 'Sending OTP…' : 'Send Verification OTP'}
+                    {loading ? 'Sending OTP…' : `Send OTP via ${channel === 'email' ? 'Email' : 'SMS'}`}
                   </Button>
                 </motion.div>
               </motion.form>
@@ -362,12 +404,17 @@ export default function Login() {
                 className="space-y-5"
               >
                 <div className="text-center py-4">
-                  <div className="w-16 h-16 rounded-full bg-eco-100 flex items-center justify-center text-3xl mx-auto mb-3">
-                    📧
+                  <div className={`w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 ${channel === 'email' ? 'bg-eco-100' : 'bg-primary-100'}`}>
+                    {channel === 'email' ? '📧' : '📱'}
                   </div>
-                  <h3 className="font-semibold text-eco-900 text-lg">Check your email</h3>
+                  <h3 className="font-semibold text-eco-900 text-lg">
+                    {channel === 'email' ? 'Check your email' : 'Check your phone'}
+                  </h3>
                   <p className="text-sm text-gray-500 mt-1">
-                    We sent a 6-digit code to <strong className="text-eco-700">{regForm.email}</strong>
+                    We sent a 6-digit code to{' '}
+                    <strong className="text-eco-700">
+                      {channel === 'email' ? regForm.email : regForm.phone}
+                    </strong>
                   </p>
                 </div>
 
@@ -394,6 +441,14 @@ export default function Login() {
                     disabled={loading}
                   >
                     Didn&apos;t receive it? Resend OTP
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setChannel(channel === 'email' ? 'phone' : 'email'); setRegStep('form'); setOtp(''); setError('') }}
+                    className="w-full text-xs text-gray-400 hover:text-gray-600 text-center"
+                    disabled={loading}
+                  >
+                    Switch to {channel === 'email' ? 'SMS' : 'Email'} verification
                   </button>
                 </form>
               </motion.div>

@@ -243,7 +243,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             sgst_amount=sgst,
             total_amount=total_amount,
             shipping_full_name=request.data.get('shipping_full_name', profile.full_name if profile else ''),
-            shipping_phone=request.data.get('shipping_phone', profile.phone if profile else ''),
+            shipping_phone=request.data.get('shipping_phone', request.user.phone),
             shipping_address_line1=addr.get('shipping_address_line1', ''),
             shipping_address_line2=addr.get('shipping_address_line2', ''),
             shipping_city=addr.get('shipping_city', ''),

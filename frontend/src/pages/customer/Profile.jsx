@@ -39,7 +39,7 @@ function InfoRow({ label, value }) {
 }
 
 export default function Profile() {
-  const { user, fetchProfile } = useAuth()
+  const { user, fetchProfile, updatePhone, sendOtpToPhone } = useAuth()
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({
     full_name: '', phone: '', gender: '', date_of_birth: '',
@@ -280,12 +280,29 @@ export default function Profile() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <InfoRow label="Email" value={user.email} />
-                <InfoRow label="Phone" value={user.phone} />
+                <InfoRow label="Phone" value={
+                  <span>
+                    {user.phone || 'Not provided'}
+                    {user.phone_verified ? (
+                      <span className="ml-2 text-[10px] bg-eco-100 text-eco-700 px-1.5 py-0.5 rounded-full font-medium">✓ Verified</span>
+                    ) : user.phone ? (
+                      <span className="ml-2 text-[10px] bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded-full font-medium">Unverified</span>
+                    ) : null}
+                  </span>
+                } />
                 <InfoRow label="Gender" value={genderMap[user?.gender]} />
                 <InfoRow label="Date of Birth" value={user?.date_of_birth ? new Date(user.date_of_birth).toLocaleDateString('en-IN') : null} />
               </div>
             )}
           </Section>
+
+          {/* ── Change phone ── */}
+          <ChangePhoneSection
+            currentPhone={user?.phone}
+            phoneVerified={user?.phone_verified}
+            updatePhone={updatePhone}
+            sendOtpToPhone={sendOtpToPhone}
+          />
 
           {/* ── Change password ── */}
           <ChangePasswordSection email={user.email} />
@@ -436,6 +453,117 @@ export default function Profile() {
           </Button>
         </form>
       </Modal>
+    </div>
+  )
+}
+
+/* ── Change Phone Section ── */
+function ChangePhoneSection({ currentPhone, phoneVerified, updatePhone, sendOtpToPhone }) {
+  const [expanded, setExpanded] = useState(false)
+  const [step, setStep] = useState('send')
+  const [newPhone, setNewPhone] = useState('')
+  const [otp, setOtp] = useState('')
+  const [message, setMessage] = useState({ type: '', text: '' })
+  const [loading, setLoading] = useState(false)
+
+  async function handleSendOtp() {
+    setMessage({ type: '', text: '' })
+    if (!newPhone || newPhone.length < 10) { setMessage({ type: 'error', text: 'Please enter a valid phone number' }); return }
+    setLoading(true)
+    try {
+      await sendOtpToPhone(newPhone, 'change_phone')
+      setMessage({ type: 'success', text: 'OTP sent to your new phone number!' })
+      setStep('verify')
+    } catch (err) { setMessage({ type: 'error', text: err.message }) }
+    setLoading(false)
+  }
+
+  async function handleVerifyOtp(e) {
+    e.preventDefault()
+    setMessage({ type: '', text: '' })
+    if (!otp || otp.length !== 6) { setMessage({ type: 'error', text: 'Please enter the 6-digit OTP' }); return }
+    setLoading(true)
+    try {
+      await updatePhone(newPhone, otp)
+      setMessage({ type: 'success', text: 'Phone number updated and verified!' })
+      setOtp(''); setNewPhone(''); setStep('send')
+      setTimeout(() => setExpanded(false), 2000)
+    } catch (err) { setMessage({ type: 'error', text: err.message }) }
+    setLoading(false)
+  }
+
+  return (
+    <div className="rounded-2xl border border-eco-100/70 bg-white overflow-hidden mt-5">
+      <button
+        type="button"
+        onClick={() => setExpanded(!expanded)}
+        className="w-full flex items-center justify-between px-6 py-4 hover:bg-eco-50/50 transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-eco-100 flex items-center justify-center text-eco-600 text-sm">📱</div>
+          <span className="text-xs font-bold uppercase tracking-[0.2em] text-eco-600">Change Phone Number</span>
+        </div>
+        <motion.svg
+          animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.2 }}
+          className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+        </motion.svg>
+      </button>
+
+      <AnimatePresence>
+        {expanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }}
+            className="overflow-hidden"
+          >
+            <div className="px-6 pb-6 pt-2 space-y-4 border-t border-eco-50">
+              <p className="text-sm text-gray-500">
+                Current: <strong>{currentPhone || 'Not set'}</strong>
+                {phoneVerified && <span className="ml-1 text-eco-600">✓ Verified</span>}
+              </p>
+
+              {message.text && (
+                <div className={`text-sm p-3 rounded-xl border ${
+                  message.type === 'success'
+                    ? 'bg-eco-50 text-eco-700 border-eco-200'
+                    : 'bg-red-50 text-red-600 border-red-200'
+                }`}>
+                  {message.text}
+                </div>
+              )}
+
+              {step === 'send' ? (
+                <div className="space-y-3">
+                  <Input label="New Phone Number" type="tel" value={newPhone}
+                    onChange={e => setNewPhone(e.target.value)}
+                    placeholder="+91 9876543210"
+                  />
+                  <Button size="sm" onClick={handleSendOtp} loading={loading}>
+                    Send OTP via SMS
+                  </Button>
+                </div>
+              ) : (
+                <form onSubmit={handleVerifyOtp} className="space-y-3">
+                  <Input label="OTP Code" value={otp}
+                    onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000" maxLength={6}
+                  />
+                  <div className="flex gap-2">
+                    <Button type="submit" size="sm" loading={loading}>Verify & Update</Button>
+                    <Button type="button" size="sm" variant="ghost"
+                      onClick={() => { setStep('send'); setOtp(''); setMessage({ type: '', text: '' }) }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

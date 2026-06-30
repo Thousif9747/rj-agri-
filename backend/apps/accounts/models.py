@@ -6,10 +6,11 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 
 
 class UserManager(BaseUserManager):
-    def create_user(self, email, password=None, role='CUS', **extra_fields):
+    def create_user(self, email, password=None, role='CUS', phone='', **extra_fields):
         if not email:
             raise ValueError('Email is required')
         email = self.normalize_email(email)
+        extra_fields.setdefault('phone', phone)
         user = self.model(email=email, role=role, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
@@ -30,6 +31,8 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField(unique=True, max_length=255)
+    phone = models.CharField(max_length=30, blank=True, default='')
+    phone_verified = models.BooleanField(default=False)
     role = models.CharField(max_length=3, choices=ROLE_CHOICES, default='CUS')
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
@@ -58,7 +61,6 @@ class UserProfile(models.Model):
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, related_name='profile')
     full_name = models.CharField(max_length=255, blank=True)
-    phone = models.CharField(max_length=30, blank=True)
     gender = models.CharField(max_length=1, choices=GENDER_CHOICES, blank=True)
     date_of_birth = models.DateField(null=True, blank=True)
     avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
@@ -98,13 +100,21 @@ class DeviceToken(models.Model):
 class EmailOTP(models.Model):
     PURPOSE_CHOICES = [
         ('verify_email', 'Verify Email'),
+        ('verify_phone', 'Verify Phone'),
         ('reset_password', 'Reset Password'),
         ('change_password', 'Change Password'),
+        ('change_phone', 'Change Phone Number'),
+    ]
+    CHANNEL_CHOICES = [
+        ('email', 'Email'),
+        ('phone', 'Phone'),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    email = models.EmailField(max_length=255)
+    email = models.EmailField(max_length=255, blank=True, default='')
+    phone = models.CharField(max_length=30, blank=True, default='')
     otp = models.CharField(max_length=6)
+    channel = models.CharField(max_length=10, choices=CHANNEL_CHOICES, default='email')
     purpose = models.CharField(max_length=20, choices=PURPOSE_CHOICES)
     is_used = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

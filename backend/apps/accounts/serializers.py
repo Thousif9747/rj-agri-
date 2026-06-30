@@ -38,7 +38,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserProfile
-        fields = ['full_name', 'phone', 'gender', 'date_of_birth', 'avatar_url', 'addresses'] + (['avatar'] if USER_PROFILE_HAS_AVATAR else [])
+        fields = ['full_name', 'gender', 'date_of_birth', 'avatar_url', 'addresses'] + (['avatar'] if USER_PROFILE_HAS_AVATAR else [])
         extra_kwargs = {'avatar': {'write_only': True}} if USER_PROFILE_HAS_AVATAR else {}
 
     def get_avatar_url(self, obj):
@@ -55,8 +55,8 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'email', 'role', 'is_active', 'email_verified', 'date_joined', 'profile']
-        read_only_fields = ['id', 'role', 'is_active', 'email_verified', 'date_joined']
+        fields = ['id', 'email', 'phone', 'phone_verified', 'role', 'is_active', 'email_verified', 'date_joined', 'profile']
+        read_only_fields = ['id', 'role', 'is_active', 'email_verified', 'phone_verified', 'date_joined']
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -83,37 +83,51 @@ class RegisterSerializer(serializers.ModelSerializer):
         full_name = validated_data.pop('full_name')
         phone = validated_data.pop('phone', '')
         password = validated_data.pop('password')
+        validated_data['phone'] = phone
         user = User(**validated_data)
         user.set_password(password)
         user.save()
         profile, _ = UserProfile.objects.get_or_create(user=user)
         profile.full_name = full_name
-        profile.phone = phone
         profile.save()
         return user
 
 
 class LoginSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    email = serializers.EmailField(required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
     password = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
         email = attrs.get('email')
+        phone = attrs.get('phone')
         password = attrs.get('password')
 
-        if not(email and password):
-            raise serializers.ValidationError('Both email and password are required.')
+        if not (email or phone):
+            raise serializers.ValidationError('Email or phone is required.')
+        if not password:
+            raise serializers.ValidationError('Password is required.')
 
-        try:
-            user_obj = User.objects.get(email=email)
-            if not user_obj.is_active:
-                raise serializers.ValidationError('Account is inactive.')
-        except User.DoesNotExist:
-            pass
-
-        user = authenticate(request=self.context.get('request'), email=email, password=password)
-        if not user:
-            raise serializers.ValidationError('Invalid email or password.')
+        user = None
+        if email:
+            try:
+                user_obj = User.objects.get(email=email)
+                if not user_obj.is_active:
+                    raise serializers.ValidationError('Account is inactive.')
+            except User.DoesNotExist:
+                pass
+            user = authenticate(request=self.context.get('request'), email=email, password=password)
+            if not user:
+                raise serializers.ValidationError('Invalid email or password.')
+        elif phone:
+            user = User.objects.filter(phone=phone).first()
+            if user:
+                if not user.is_active:
+                    raise serializers.ValidationError('Account is inactive.')
+                if not user.check_password(password):
+                    user = None
+            if not user:
+                raise serializers.ValidationError('Invalid phone or password.')
 
         refresh = RefreshToken.for_user(user)
         attrs['refresh'] = str(refresh)
@@ -127,7 +141,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserProfile
-        fields = ['full_name', 'phone', 'gender', 'date_of_birth', 'avatar_url', 'addresses'] + (['avatar'] if USER_PROFILE_HAS_AVATAR else [])
+        fields = ['full_name', 'gender', 'date_of_birth', 'avatar_url', 'addresses'] + (['avatar'] if USER_PROFILE_HAS_AVATAR else [])
         extra_kwargs = {'avatar': {'write_only': True}} if USER_PROFILE_HAS_AVATAR else {}
 
     def get_avatar_url(self, obj):
@@ -144,7 +158,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'email', 'role', 'is_active', 'is_staff',
+        fields = ['id', 'email', 'phone', 'phone_verified', 'role', 'is_active', 'is_staff',
                   'email_verified', 'date_joined', 'updated_at', 'profile']
         read_only_fields = ['id', 'date_joined', 'updated_at']
 
@@ -167,12 +181,12 @@ class CreateUserSerializer(serializers.ModelSerializer):
         full_name = validated_data.pop('full_name', '')
         phone = validated_data.pop('phone', '')
         password = validated_data.pop('password')
+        validated_data['phone'] = phone
         user = User(**validated_data)
         user.set_password(password)
         user.save()
         profile, _ = UserProfile.objects.get_or_create(user=user)
         profile.full_name = full_name
-        profile.phone = phone
         profile.save()
         return user
 
@@ -211,45 +225,67 @@ class FcmTokenRemoveSerializer(serializers.Serializer):
 
 
 class SendOtpSerializer(serializers.Serializer):
-    email = serializers.EmailField()
-    purpose = serializers.ChoiceField(choices=['verify_email', 'reset_password', 'change_password'])
+    email = serializers.EmailField(required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    channel = serializers.ChoiceField(choices=['email', 'phone'], default='email')
+    purpose = serializers.ChoiceField(choices=['verify_email', 'verify_phone', 'reset_password', 'change_password', 'change_phone'])
 
-    def validate_email(self, value):
-        purpose = self.initial_data.get('purpose')
-        # For forgot/reset password, the email must exist
-        if purpose in ('reset_password', 'change_password'):
-            if not User.objects.filter(email__iexact=value).exists():
-                raise serializers.ValidationError('No account found with this email address.')
-        # For verify_email during registration, user doesn't exist yet — skip check
-        return value
+    def validate(self, attrs):
+        channel = attrs.get('channel', 'email')
+        purpose = attrs.get('purpose')
+
+        if channel == 'email':
+            if not attrs.get('email'):
+                raise serializers.ValidationError({'email': 'Email is required for email channel.'})
+            if purpose in ('reset_password', 'change_password'):
+                if not User.objects.filter(email__iexact=attrs['email']).exists():
+                    raise serializers.ValidationError({'email': 'No account found with this email address.'})
+        elif channel == 'phone':
+            if not attrs.get('phone'):
+                raise serializers.ValidationError({'phone': 'Phone is required for phone channel.'})
+            if purpose in ('reset_password', 'change_password'):
+                if not User.objects.filter(phone=attrs['phone']).exists():
+                    raise serializers.ValidationError({'phone': 'No account found with this phone number.'})
+        return attrs
 
 
 class VerifyOtpSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    email = serializers.EmailField(required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
     otp = serializers.CharField(max_length=6)
-    purpose = serializers.ChoiceField(choices=['verify_email', 'reset_password', 'change_password'])
+    purpose = serializers.ChoiceField(choices=['verify_email', 'verify_phone', 'reset_password', 'change_password', 'change_phone'])
 
     def validate(self, attrs):
-        otp_obj = EmailOTP.objects.filter(
-            email=attrs['email'],
+        purpose = attrs.get('purpose')
+        otp_qs = EmailOTP.objects.filter(
             otp=attrs['otp'],
-            purpose=attrs['purpose'],
+            purpose=purpose,
             is_used=False,
-        ).first()
-        
+        )
+
+        if attrs.get('email'):
+            otp_qs = otp_qs.filter(email=attrs['email'])
+        elif attrs.get('phone'):
+            otp_qs = otp_qs.filter(phone=attrs['phone'])
+        else:
+            raise serializers.ValidationError('Either email or phone is required.')
+
+        otp_obj = otp_qs.first()
+
         if not otp_obj:
             raise serializers.ValidationError('Invalid or expired OTP.')
         if not otp_obj.is_valid():
             otp_obj.is_used = True
             otp_obj.save(update_fields=['is_used'])
             raise serializers.ValidationError('OTP has expired. Please request a new one.')
-        
+
         attrs['otp_obj'] = otp_obj
         return attrs
 
 
 class SetPasswordSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    email = serializers.EmailField(required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
     otp = serializers.CharField(max_length=6)
     new_password = serializers.CharField(write_only=True, min_length=8)
     confirm_password = serializers.CharField(write_only=True, min_length=8)
@@ -257,20 +293,33 @@ class SetPasswordSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs['new_password'] != attrs['confirm_password']:
             raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
-        
-        otp_obj = EmailOTP.objects.filter(
-            email=attrs['email'],
+
+        otp_qs = EmailOTP.objects.filter(
             otp=attrs['otp'],
             purpose__in=['reset_password', 'change_password'],
             is_used=False,
-        ).first()
-        
+        )
+
+        if attrs.get('email'):
+            otp_qs = otp_qs.filter(email=attrs['email'])
+        elif attrs.get('phone'):
+            otp_qs = otp_qs.filter(phone=attrs['phone'])
+        else:
+            raise serializers.ValidationError('Either email or phone is required.')
+
+        otp_obj = otp_qs.first()
+
         if not otp_obj:
             raise serializers.ValidationError('Invalid or expired OTP. Please verify your OTP first.')
         if not otp_obj.is_valid():
             otp_obj.is_used = True
             otp_obj.save(update_fields=['is_used'])
             raise serializers.ValidationError('OTP has expired. Please request a new one.')
-        
+
         attrs['otp_obj'] = otp_obj
         return attrs
+
+
+class UpdatePhoneSerializer(serializers.Serializer):
+    phone = serializers.CharField(max_length=30)
+    otp = serializers.CharField(max_length=6)

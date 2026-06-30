@@ -112,6 +112,11 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 # Firebase Cloud Messaging
 FIREBASE_CREDENTIALS = BASE_DIR / 'credentials' / 'firebase-service-account.json'
 
+# SMS (Fast2SMS)
+SMS_API_KEY = config('SMS_API_KEY', default='')
+SMS_SENDER_ID = config('SMS_SENDER_ID', default='GNSAPP')
+SMS_ROUTE = config('SMS_ROUTE', default='q')
+
 # Android Play Store (Digital Asset Links)
 ANDROID_PACKAGE_NAME = config('ANDROID_PACKAGE_NAME', default='com.gns.app')
 ANDROID_SHA256_FINGERPRINT = config('ANDROID_SHA256_FINGERPRINT', default='')
@@ -139,9 +144,11 @@ REST_FRAMEWORK = {
         'anon': '100/hour',
         'user': '2000/hour',
         'login': '10/hour',
-        'register': '5/hour',
-        'send_otp': '5/hour',
+        'register': '10/hour',
+        'send_otp': '10/hour',
         'verify_otp': '10/hour',
+        'send_phone_otp': '10/hour',
+        'verify_phone_otp': '10/hour',
         'set_password': '10/hour',
         'refresh': '10/hour',
         'logout': '10/hour',

@@ -46,8 +46,9 @@ export function AuthProvider({ children }) {
     else setLoading(false)
   }, [fetchProfile])
 
-  async function login(email, password) {
-    const res = await post('/auth/login/', { email, password })
+  async function login(email, password, phone = null) {
+    const payload = phone ? { phone, password } : { email, password }
+    const res = await post('/auth/login/', payload)
     if (!res.ok) {
       if (res.status === 429) {
         throw new Error('Too many login attempts. Please try again later.')
@@ -98,8 +99,10 @@ export function AuthProvider({ children }) {
     return res.data
   }
 
-  async function verifyOtp(email, otp, purpose) {
-    const res = await post('/auth/verify-otp/', { email, otp, purpose })
+  async function verifyOtp(email, otp, purpose, phone=null) {
+    const data = { email, otp, purpose }
+    if (phone) data.phone = phone
+    const res = await post('/auth/verify-otp/', data)
     if (!res.ok) {
       const m = Object.values(res.data).flat().join(', ')
       throw new Error(m || 'OTP verification failed')
@@ -107,13 +110,18 @@ export function AuthProvider({ children }) {
     if (purpose === 'verify_email' && res.data.email_verified) {
       setUser(prev => prev ? { ...prev, email_verified: true } : prev)
     }
+    if (purpose === 'verify_phone' && res.data.phone_verified) {
+      setUser(prev => prev ? { ...prev, phone_verified: true } : prev)
+    }
     return res.data
   }
 
-  async function setPassword(email, otp, newPassword, confirmPassword) {
-    const res = await post('/auth/set-password/', {
+  async function setPassword(email, otp, newPassword, confirmPassword, phone=null) {
+    const data = {
       email, otp, new_password: newPassword, confirm_password: confirmPassword,
-    })
+    }
+    if (phone) data.phone = phone
+    const res = await post('/auth/set-password/', data)
     if (!res.ok) {
       const m = Object.values(res.data).flat().join(', ')
       throw new Error(m || 'Failed to set password')
@@ -130,8 +138,68 @@ export function AuthProvider({ children }) {
     return res.data
   }
 
+  async function registerWithPhone(data) {
+    const res = await post('/auth/register/', { ...data, channel: 'phone' })
+    if (!res.ok) {
+      if (res.status === 429) {
+        throw new Error('Too many registration attempts. Please try again later.')
+      }
+      const m = Object.values(res.data).flat().join(', ')
+      throw new Error(m || 'Registration failed')
+    }
+    return res.data
+  }
+
+  async function completeRegistrationViaPhone(phone, otp) {
+    const res = await post('/auth/complete-registration/', { phone, otp })
+    if (!res.ok) {
+      const m = Object.values(res.data).flat().join(', ')
+      throw new Error(m || 'Registration failed')
+    }
+    return res.data
+  }
+
+  async function sendOtpToPhone(phone, purpose) {
+    const res = await post('/auth/send-otp/', { phone, purpose, channel: 'phone' })
+    if (!res.ok) {
+      if (res.status === 429) {
+        throw new Error('Too many OTP requests. Please try again later.')
+      }
+      const m = Object.values(res.data).flat().join(', ')
+      throw new Error(m || 'Failed to send OTP')
+    }
+    return res.data
+  }
+
+  async function verifyPhoneOtp(phone, otp, purpose) {
+    const res = await post('/auth/verify-otp/', { phone, otp, purpose })
+    if (!res.ok) {
+      const m = Object.values(res.data).flat().join(', ')
+      throw new Error(m || 'OTP verification failed')
+    }
+    if (purpose === 'verify_phone' && res.data.phone_verified) {
+      setUser(prev => prev ? { ...prev, phone_verified: true } : prev)
+    }
+    return res.data
+  }
+
+  async function updatePhone(phone, otp) {
+    const res = await post('/auth/update-phone/', { phone, otp })
+    if (!res.ok) {
+      const m = Object.values(res.data).flat().join(', ')
+      throw new Error(m || 'Failed to update phone')
+    }
+    setUser(prev => prev ? { ...prev, phone, phone_verified: true } : prev)
+    return res.data
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, fetchProfile, sendOtp, verifyOtp, setPassword, completeRegistration }}>
+    <AuthContext.Provider value={{
+      user, loading, login, register, logout, fetchProfile,
+      sendOtp, verifyOtp, setPassword, completeRegistration,
+      registerWithPhone, completeRegistrationViaPhone,
+      sendOtpToPhone, verifyPhoneOtp, updatePhone,
+    }}>
       {children}
     </AuthContext.Provider>
   )

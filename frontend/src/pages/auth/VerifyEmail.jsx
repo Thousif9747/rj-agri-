@@ -8,7 +8,7 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 
 export default function VerifyEmail() {
-  const { user, sendOtp, verifyOtp, completeRegistration } = useAuth()
+  const { user, sendOtp, verifyOtp, completeRegistration, sendOtpToPhone, verifyPhoneOtp } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   // Accept email from route state (passed after registration) or from logged-in user
