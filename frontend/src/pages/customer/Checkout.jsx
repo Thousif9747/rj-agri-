@@ -189,6 +189,20 @@ export default function Checkout() {
 
     const res = await post('/orders/', formData)
     if (res.ok) {
+      // If online payment with proof, upload it to the dedicated endpoint
+      // (the order creation API creates the payment but doesn't process the proof file)
+      if (paymentMethod === 'online' && proofFile && res.data?.payment?.id) {
+        const proofFormData = new FormData()
+        proofFormData.append('file', proofFile)
+        proofFormData.append('chosen_method', chosenMethod)
+        proofFormData.append('customer_notes', customerNotes)
+        const proofRes = await post(`/payments/${res.data.payment.id}/upload_proof/`, proofFormData)
+        if (proofRes.ok) {
+          showToast({ title: 'Order Placed', message: 'Payment proof uploaded successfully', type: 'success' })
+        } else {
+          showToast({ title: 'Order Placed', message: 'Proof upload pending — upload it from the order page', type: 'info' })
+        }
+      }
       clearCart()
       clearDirectCheckout()
       navigate(`/orders/${res.data.id}`)
