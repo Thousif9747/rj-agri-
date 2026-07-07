@@ -1,58 +1,39 @@
 import logging
-import re
 import requests
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-
-def clean_phone_number(phone):
-    """Remove country code (+91) and non-digit chars for Fast2SMS."""
-    digits = re.sub(r'\D', '', phone)
-    if digits.startswith('91') and len(digits) == 12:
-        digits = digits[2:]
-    return digits
+JOIN_SEND_URL = 'https://joinjoaomgcd.appspot.com/_ah/api/messaging/v1/sendPush'
 
 
 def send_sms(phone_number, message):
     """
-    Send an SMS via Fast2SMS Quick route (no DLT needed).
-    In development (no API key), logs to console.
+    Send an SMS via Join by joaoapps (FCM push relay).
+    The app on the phone receives the push and sends the SMS from its SIM.
+    In development (no credentials), logs to console.
     """
-    api_key = settings.SMS_API_KEY
-    sender_id = settings.SMS_SENDER_ID
-    route = getattr(settings, 'SMS_ROUTE', 'q')
+    device_id = settings.JOIN_DEVICE_ID
+    api_key = settings.JOIN_API_KEY
 
-    if not api_key:
+    if not device_id or not api_key:
         logger.info(f'[SMS] To: {phone_number} | Message: {message}')
         return
 
-    clean_number = clean_phone_number(phone_number)
-
-    payload = {
-        'sender_id': sender_id,
-        'message': message,
-        'language': 'english',
-        'route': route,
-        'numbers': clean_number,
+    params = {
+        'deviceId': device_id,
+        'apikey': api_key,
+        'smsnumber': phone_number,
+        'smstext': message,
     }
 
     try:
-        logger.info(f'Sending SMS via Fast2SMS to {clean_number} (route={route})')
-        response = requests.post(
-            'https://www.fast2sms.com/dev/bulkV2',
-            headers={
-                'authorization': api_key,
-                'Content-Type': 'application/json',
-            },
-            json=payload,
-            timeout=10,
-        )
-        logger.info(f'Fast2SMS raw response: {response.status_code} {response.text}')
+        logger.info(f'Sending SMS via Join to {phone_number}')
+        response = requests.get(JOIN_SEND_URL, params=params, timeout=10)
         data = response.json()
-        if data.get('return'):
-            logger.info(f'SMS sent successfully to {clean_number}')
+        if data.get('success'):
+            logger.info(f'SMS sent successfully to {phone_number}')
         else:
-            logger.error(f'Fast2SMS API error: {data}')
+            logger.error(f'Join API error: {data}')
     except Exception as e:
         logger.error(f'Failed to send SMS: {e}')

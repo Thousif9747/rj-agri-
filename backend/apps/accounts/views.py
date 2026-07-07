@@ -40,19 +40,25 @@ class RegisterView(APIView):
         hashed_pw = make_password(password)
         
         # Store registration data in OTP metadata, send OTP
+        from django.utils import timezone
         from .utils import create_and_send_otp
         
+        metadata = {
+            'full_name': full_name,
+            'email': email,
+            'password_hash': hashed_pw,
+            'registration_data': True,
+            'accepted_terms': serializer.validated_data.get('accepted_terms', False),
+            'terms_accepted_at': timezone.now().isoformat() if serializer.validated_data.get('accepted_terms') else None,
+        }
+        
         if channel == 'phone' and phone:
+            metadata['phone'] = phone
             create_and_send_otp(
                 phone=phone,
                 purpose='verify_phone',
                 channel='phone',
-                metadata={
-                    'full_name': full_name,
-                    'email': email,
-                    'password_hash': hashed_pw,
-                    'registration_data': True,
-                }
+                metadata=metadata,
             )
             return Response({
                 'detail': 'OTP sent to your phone. Please verify to complete registration.',
@@ -60,15 +66,11 @@ class RegisterView(APIView):
                 'channel': 'phone',
             }, status=status.HTTP_200_OK)
         else:
+            metadata['phone'] = phone
             create_and_send_otp(
                 email=email,
                 purpose='verify_email',
-                metadata={
-                    'full_name': full_name,
-                    'phone': phone,
-                    'password_hash': hashed_pw,
-                    'registration_data': True,
-                }
+                metadata=metadata,
             )
             return Response({
                 'detail': 'OTP sent to your email. Please verify to complete registration.',
@@ -507,7 +509,14 @@ class CompleteRegistrationView(APIView):
             phone_verified=is_phone_verified,
             password=password_hash,
             email_verified=not is_phone_verified,
+            accepted_terms=metadata.get('accepted_terms', False),
         )
+        terms_accepted_at = metadata.get('terms_accepted_at')
+        if terms_accepted_at:
+            from django.utils.dateparse import parse_datetime
+            parsed = parse_datetime(terms_accepted_at)
+            if parsed:
+                user.terms_accepted_at = parsed
         user.save()
 
         # Create profile
