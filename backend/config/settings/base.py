@@ -112,10 +112,9 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 # Firebase Cloud Messaging
 FIREBASE_CREDENTIALS = BASE_DIR / 'credentials' / 'firebase-service-account.json'
 
-# SMS (Fast2SMS)
-SMS_API_KEY = config('SMS_API_KEY', default='')
-SMS_SENDER_ID = config('SMS_SENDER_ID', default='GNSAPP')
-SMS_ROUTE = config('SMS_ROUTE', default='q')
+# SMS (Join by joaoapps)
+JOIN_DEVICE_ID = config('JOIN_DEVICE_ID', default='')
+JOIN_API_KEY = config('JOIN_API_KEY', default='')
 
 # Android Play Store (Digital Asset Links)
 ANDROID_PACKAGE_NAME = config('ANDROID_PACKAGE_NAME', default='com.gns.app')

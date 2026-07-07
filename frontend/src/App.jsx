@@ -8,6 +8,8 @@ import AdminLayout from './components/layout/AdminLayout'
 import DeliveryLayout from './components/layout/DeliveryLayout'
 import Spinner from './components/ui/Spinner'
 import Login from './pages/Login'
+import TermsOfService from './pages/TermsOfService'
+import PrivacyPolicy from './pages/PrivacyPolicy'
 import Home from './pages/customer/Home'
 import About from './pages/customer/About'
 import Contact from './pages/customer/Contact'
@@ -117,6 +119,8 @@ function AppRoutes() {
       </Route>
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/terms" element={<TermsOfService />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="*" element={<RoleRedirect />} />
       </Routes>
     </>

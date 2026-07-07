@@ -75,6 +75,7 @@ export default function Login() {
   const [regStep, setRegStep] = useState('form')
   const [channel, setChannel] = useState('email')
   const [otp, setOtp] = useState('')
+  const [agreedToTerms, setAgreedToTerms] = useState(false)
 
   function getHomeRoute(role) {
     if (role === 'ADM') return '/admin'
@@ -113,13 +114,15 @@ export default function Login() {
     if (!regForm.full_name) errs.full_name = 'Full name is required'
     if (!regForm.password) errs.password = 'Password is required'
     if (regForm.password !== regForm.confirm_password) errs.confirm_password = 'Passwords do not match'
+    if (!agreedToTerms) errs.agreedToTerms = 'You must agree to the Terms of Service and Privacy Policy'
     if (Object.keys(errs).length) { setErrors(errs); return }
     setLoading(true)
+    const payload = { email: regForm.email, full_name: regForm.full_name, phone: regForm.phone, password: regForm.password, confirm_password: regForm.confirm_password, accepted_terms: true }
     try {
       if (channel === 'phone') {
-        await registerWithPhone({ email: regForm.email, full_name: regForm.full_name, phone: regForm.phone, password: regForm.password, confirm_password: regForm.confirm_password })
+        await registerWithPhone({ ...payload })
       } else {
-        await register({ email: regForm.email, full_name: regForm.full_name, phone: regForm.phone, password: regForm.password, confirm_password: regForm.confirm_password })
+        await register({ ...payload })
       }
       setRegStep('otp')
     } catch (err) { setError(err.message) }
@@ -138,7 +141,7 @@ export default function Login() {
         await completeRegistration(regForm.email, otp)
       }
       setTab('login'); setError(''); setSuccess('Registration complete! Please log in.')
-      setRegStep('form'); setOtp(''); setChannel('email')
+      setRegStep('form'); setOtp(''); setChannel('email'); setAgreedToTerms(false)
       setRegForm({ email: '', full_name: '', phone: '', password: '', confirm_password: '' })
     } catch (err) { setError(err.message) }
     setLoading(false)
@@ -245,7 +248,7 @@ export default function Login() {
             {['login', 'register'].map(t => (
               <button
                 key={t}
-                onClick={() => { setTab(t); setError(''); setErrors({}); setRegStep('form'); setOtp('') }}
+                onClick={() => { setTab(t); setError(''); setErrors({}); setRegStep('form'); setOtp(''); setAgreedToTerms(false) }}
                 className={`flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all ${
                   tab === t
                     ? 'bg-gradient-to-r from-eco-500 to-eco-700 text-white shadow-sm'
@@ -389,6 +392,29 @@ export default function Login() {
                     error={errors.confirm_password} placeholder="Repeat your password"
                   />
                 </motion.div>
+
+                <motion.div variants={fadeUp}>
+                  <label className="flex items-start gap-3 cursor-pointer group">
+                    <input
+                      type="checkbox"
+                      checked={agreedToTerms}
+                      onChange={e => { setAgreedToTerms(e.target.checked); setErrors(prev => ({ ...prev, agreedToTerms: '' })) }}
+                      className="mt-0.5 h-4 w-4 rounded border-beige-300 text-eco-600 focus:ring-eco-400 focus:ring-offset-0 cursor-pointer"
+                    />
+                    <span className="text-sm text-gray-500 group-hover:text-gray-700 transition-colors select-none">
+                      I agree to the{' '}
+                      <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-eco-600 font-medium hover:text-eco-700 hover:underline cursor-pointer">
+                        Terms of Service
+                      </Link>
+                      {' '}and{' '}
+                      <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-eco-600 font-medium hover:text-eco-700 hover:underline cursor-pointer">
+                        Privacy Policy
+                      </Link>
+                    </span>
+                  </label>
+                  {errors.agreedToTerms && <p className="text-xs text-red-500 mt-1 ml-7">{errors.agreedToTerms}</p>}
+                </motion.div>
+
                 <motion.div variants={fadeUp}>
                   <Button type="submit" className="w-full !py-3 !text-base" loading={loading}>
                     {loading ? 'Sending OTP…' : `Send OTP via ${channel === 'email' ? 'Email' : 'SMS'}`}
@@ -457,9 +483,9 @@ export default function Login() {
 
           <p className="mt-8 text-center text-xs text-gray-400">
             By continuing, you agree to Grow Nest&apos;s{' '}
-            <span className="text-eco-600 cursor-pointer hover:underline">Terms of Service</span>
+            <Link to="/terms" className="text-eco-600 hover:text-eco-700 hover:underline font-medium">Terms of Service</Link>
             {' '}and{' '}
-            <span className="text-eco-600 cursor-pointer hover:underline">Privacy Policy</span>.
+            <Link to="/privacy" className="text-eco-600 hover:text-eco-700 hover:underline font-medium">Privacy Policy</Link>.
           </p>
         </motion.div>
       </div>
