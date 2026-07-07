@@ -1063,7 +1063,7 @@ export default function Home() {
         <motion.a
           initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          href="https://maps.google.com/maps?daddr=Grow+Nest+Factory+Road,+Jadigenahalli,+Karnataka+562114"
+          href="https://maps.app.goo.gl/e4b4gh6bhSn7q4PZ6?g_st=aw"
           target="_blank" rel="noopener noreferrer"
           className="group block rounded-2xl sm:rounded-[2rem] overflow-hidden border border-eco-100 bg-white shadow-[0_20px_60px_rgba(26,61,31,0.08)] hover:shadow-[0_24px_70px_rgba(26,61,31,0.12)] transition-all"
         >
@@ -1071,7 +1071,7 @@ export default function Home() {
             <div className="relative min-h-[220px] sm:min-h-[300px] overflow-hidden">
               <iframe
                 title="Store Location"
-                src="https://maps.google.com/maps?q=Grow+Nest+Factory+Road,+Jadigenahalli,+Karnataka+562114&output=embed"
+                src="https://maps.google.com/maps?q=GNS+paper+products,+GNS+factory+Road,+Jadigenahalli,+Karnataka+562114&output=embed"
                 className="absolute inset-0 w-full h-full pointer-events-none"
                 style={{ border: 0 }}
                 loading="lazy"
