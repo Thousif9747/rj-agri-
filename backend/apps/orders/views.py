@@ -15,6 +15,7 @@ from apps.commerce.models import CartItem
 from apps.commerce.utils import get_best_offer
 from apps.payments.models import Payment
 from apps.catalog.models import Product
+from apps.accounts.models import User
 
 
 def generate_order_number():
@@ -87,21 +88,21 @@ class OrderViewSet(viewsets.ModelViewSet):
         order_items_data = []
 
         for cart_item in cart_items:
-            base_price = float(cart_item.variant.price) if cart_item.variant else float(cart_item.product.base_price)
+            base_price = cart_item.variant.price if cart_item.variant else cart_item.product.base_price
             variant_name = cart_item.variant.name if cart_item.variant else ''
-            subtotal += Decimal(str(base_price)) * cart_item.quantity
+            subtotal += base_price * cart_item.quantity
             offer, per_unit_discount = get_best_offer(cart_item.product)
             per_unit_discount = Decimal(str(per_unit_discount))
-            discounted_unit = Decimal(str(base_price)) - per_unit_discount
+            discounted_unit = base_price - per_unit_discount
             if discounted_unit < 0:
                 discounted_unit = Decimal('0')
-            item_discount = round(per_unit_discount * cart_item.quantity, 2)
+            item_discount = (per_unit_discount * cart_item.quantity).quantize(Decimal('0.01'))
             total_discount += item_discount
             order_items_data.append({
                 'cart_item': cart_item,
                 'offer': offer,
-                'unit_price': round(discounted_unit, 2),
-                'line_total': round(discounted_unit * cart_item.quantity, 2),
+                'unit_price': discounted_unit.quantize(Decimal('0.01')),
+                'line_total': (discounted_unit * cart_item.quantity).quantize(Decimal('0.01')),
                 'discount_amount': item_discount,
                 'variant_name': variant_name,
             })
@@ -138,22 +139,22 @@ class OrderViewSet(viewsets.ModelViewSet):
             # Resolve variant pricing
             variant = None
             variant_name = ''
-            base_price = float(product.base_price)
+            base_price = product.base_price
             if variant_id:
                 from apps.catalog.models import ProductVariant
                 variant = ProductVariant.objects.filter(id=variant_id, product=product, is_active=True).first()
                 if variant:
-                    base_price = float(variant.price)
+                    base_price = variant.price
                     variant_name = variant.name
 
-            subtotal += Decimal(str(base_price)) * quantity
+            subtotal += base_price * quantity
 
             offer, per_unit_discount = get_best_offer(product)
             per_unit_discount = Decimal(str(per_unit_discount))
-            discounted_unit = Decimal(str(base_price)) - per_unit_discount
+            discounted_unit = base_price - per_unit_discount
             if discounted_unit < 0:
                 discounted_unit = Decimal('0')
-            item_discount = round(per_unit_discount * quantity, 2)
+            item_discount = (per_unit_discount * quantity).quantize(Decimal('0.01'))
             total_discount += item_discount
 
             # Build a lightweight cart-item-like object
@@ -168,8 +169,8 @@ class OrderViewSet(viewsets.ModelViewSet):
             order_items_data.append({
                 'cart_item': cart_item,
                 'offer': offer,
-                'unit_price': round(discounted_unit, 2),
-                'line_total': round(discounted_unit * quantity, 2),
+                'unit_price': discounted_unit.quantize(Decimal('0.01')),
+                'line_total': (discounted_unit * quantity).quantize(Decimal('0.01')),
                 'discount_amount': item_discount,
                 'variant_name': variant_name,
             })
@@ -179,6 +180,14 @@ class OrderViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         payment_method = request.data.get('payment_method', 'online')
+
+        customer_gst = getattr(request.user.profile, 'gst_number', '') if hasattr(request.user, 'profile') else ''
+        admin_user = User.objects.filter(
+            role='ADM',
+            is_active=True,
+            profile__gst_number__gt=''
+        ).select_related('profile').first()
+        admin_gst = admin_user.profile.gst_number if admin_user else ''
 
         cart_items = CartItem.objects.filter(user=request.user).select_related('product', 'variant')
         if cart_items.exists():
@@ -241,6 +250,8 @@ class OrderViewSet(viewsets.ModelViewSet):
             discount_amount=total_discount,
             cgst_amount=cgst,
             sgst_amount=sgst,
+            customer_gst_number=customer_gst,
+            admin_gst_number=admin_gst,
             total_amount=total_amount,
             shipping_full_name=request.data.get('shipping_full_name', profile.full_name if profile else ''),
             shipping_phone=request.data.get('shipping_phone', request.user.phone),

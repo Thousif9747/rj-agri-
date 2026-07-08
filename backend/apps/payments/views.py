@@ -198,6 +198,39 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
                 pdf.set_y(y_addr_start + addr_height + 5)
 
+                # === GST INFORMATION ===
+                gst_items = []
+                if order.customer_gst_number:
+                    gst_items.append(('Customer GSTIN', order.customer_gst_number))
+                if order.admin_gst_number:
+                    gst_items.append(('Seller GSTIN', order.admin_gst_number))
+
+                if gst_items:
+                    pdf.set_font('DejaVu', 'B', 7)
+                    pdf.set_text_color(gr, gg, gb)
+                    pdf.cell(0, 5, 'GST INFORMATION', ln=1)
+
+                    y_gst_start = pdf.get_y()
+                    gst_height = len(gst_items) * 6 + 4
+                    pdf.set_fill_color(249, 250, 251)
+                    pdf.rect(lm, y_gst_start, pw, gst_height, 'F')
+                    pdf.set_fill_color(pr, pg, pb)
+                    pdf.rect(lm, y_gst_start, 1.5, gst_height, 'F')
+
+                    pdf.set_xy(lm + 5, y_gst_start + 2)
+                    pdf.set_font('DejaVu', '', 9)
+                    pdf.set_text_color(tr, tg, tb)
+                    for label, value in gst_items:
+                        pdf.set_x(lm + 5)
+                        pdf.cell(40, 6, label + ':', align='L')
+                        pdf.set_font('DejaVu', 'B', 9)
+                        pdf.cell(0, 6, value, align='L', ln=1)
+                        pdf.set_font('DejaVu', '', 9)
+
+                    pdf.set_y(y_gst_start + gst_height + 5)
+                else:
+                    pdf.ln(3)
+
                 # === ORDER ITEMS TABLE ===
                 pdf.set_font('DejaVu', 'B', 7)
                 pdf.set_text_color(gr, gg, gb)
@@ -455,6 +488,39 @@ class PaymentViewSet(viewsets.ModelViewSet):
             pdf.cell(0, 6, line, ln=1)
 
         pdf.set_y(y_addr_start + addr_height + 5)
+
+        # === GST INFORMATION ===
+        gst_items = []
+        if order.customer_gst_number:
+            gst_items.append(('Customer GSTIN', order.customer_gst_number))
+        if order.admin_gst_number:
+            gst_items.append(('Seller GSTIN', order.admin_gst_number))
+
+        if gst_items:
+            pdf.set_font('DejaVu', 'B', 7)
+            pdf.set_text_color(gr, gg, gb)
+            pdf.cell(0, 5, 'GST INFORMATION', ln=1)
+
+            y_gst_start = pdf.get_y()
+            gst_height = len(gst_items) * 6 + 4
+            pdf.set_fill_color(249, 250, 251)
+            pdf.rect(lm, y_gst_start, pw, gst_height, 'F')
+            pdf.set_fill_color(pr, pg, pb)
+            pdf.rect(lm, y_gst_start, 1.5, gst_height, 'F')
+
+            pdf.set_xy(lm + 5, y_gst_start + 2)
+            pdf.set_font('DejaVu', '', 9)
+            pdf.set_text_color(tr, tg, tb)
+            for label, value in gst_items:
+                pdf.set_x(lm + 5)
+                pdf.cell(40, 6, label + ':', align='L')
+                pdf.set_font('DejaVu', 'B', 9)
+                pdf.cell(0, 6, value, align='L', ln=1)
+                pdf.set_font('DejaVu', '', 9)
+
+            pdf.set_y(y_gst_start + gst_height + 5)
+        else:
+            pdf.ln(3)
 
         pdf.set_font('DejaVu', 'B', 7)
         pdf.set_text_color(gr, gg, gb)

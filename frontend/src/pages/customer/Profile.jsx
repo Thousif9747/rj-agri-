@@ -42,7 +42,7 @@ export default function Profile() {
   const { user, fetchProfile, updatePhone, sendOtpToPhone } = useAuth()
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({
-    full_name: '', phone: '', gender: '', date_of_birth: '',
+    full_name: '', phone: '', gender: '', date_of_birth: '', gst_number: '',
     address_line1: '', address_line2: '', city: '', state: '', postal_code: '', country: '',
   })
   const [saving, setSaving] = useState(false)
@@ -80,6 +80,7 @@ export default function Profile() {
       full_name: user?.full_name || '', phone: user?.phone || '',
       gender: user?.gender || '',
       date_of_birth: user?.date_of_birth ? user.date_of_birth.slice(0, 10) : '',
+      gst_number: user?.gst_number || '',
       address_line1: user?.address_line1 || '', address_line2: user?.address_line2 || '',
       city: user?.city || '', state: user?.state || '',
       postal_code: user?.postal_code || '', country: user?.country || '',
@@ -276,6 +277,7 @@ export default function Profile() {
                   </div>
                   <Input label="Date of Birth" type="date" value={form.date_of_birth} onChange={e => setForm({ ...form, date_of_birth: e.target.value })} />
                 </div>
+                <Input label="GST Number" value={form.gst_number} onChange={e => setForm({ ...form, gst_number: e.target.value })} placeholder="Enter 15-digit GSTIN" />
               </form>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -291,6 +293,7 @@ export default function Profile() {
                   </span>
                 } />
                 <InfoRow label="Gender" value={genderMap[user?.gender]} />
+                <InfoRow label="GST Number" value={user?.gst_number} />
                 <InfoRow label="Date of Birth" value={user?.date_of_birth ? new Date(user.date_of_birth).toLocaleDateString('en-IN') : null} />
               </div>
             )}

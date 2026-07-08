@@ -175,6 +175,18 @@ class UserViewSet(viewsets.ModelViewSet):
             **profile_data,
         })
 
+    @action(detail=True, methods=['patch'])
+    def update_profile(self, request, pk=None):
+        """Admin-only: update any user's profile fields (e.g. gst_number)."""
+        if request.user.role != 'ADM':
+            return Response({'detail': 'Only admins can update other users profiles'}, status=status.HTTP_403_FORBIDDEN)
+        target_user = self.get_object()
+        profile, _ = UserProfile.objects.get_or_create(user=target_user)
+        serializer = ProfileSerializer(profile, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
     @action(detail=False, methods=['get'])
     def addresses(self, request):
         profile = self.get_profile_or_create(request.user)

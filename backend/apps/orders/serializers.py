@@ -49,6 +49,8 @@ class OrderSerializer(serializers.ModelSerializer):
     user_phone = serializers.SerializerMethodField()
     delivery_person_name = serializers.SerializerMethodField()
     delivery_person_phone = serializers.SerializerMethodField()
+    customer_gst = serializers.SerializerMethodField()
+    admin_gst = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -93,3 +95,9 @@ class OrderSerializer(serializers.ModelSerializer):
             except Exception:
                 return ''
         return ''
+
+    def get_customer_gst(self, obj):
+        return obj.customer_gst_number or ''
+
+    def get_admin_gst(self, obj):
+        return obj.admin_gst_number or ''

@@ -229,6 +229,27 @@ export default function OrdersManagement() {
               </div>
             </Card>
 
+            {/* GST Information */}
+            {(manageOrder.customer_gst || manageOrder.admin_gst) && (
+              <Card className="p-4">
+                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">GST Information</h3>
+                <div className="space-y-2 text-sm">
+                  {manageOrder.customer_gst && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Customer GSTIN</span>
+                      <span className="font-medium text-gray-800">{manageOrder.customer_gst}</span>
+                    </div>
+                  )}
+                  {manageOrder.admin_gst && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Seller GSTIN</span>
+                      <span className="font-medium text-gray-800">{manageOrder.admin_gst}</span>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            )}
+
             {/* Shipping Address */}
             {(manageOrder.shipping_address_line1 || manageOrder.shipping_full_name) && (
               <Card className="p-4">
