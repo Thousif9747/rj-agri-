@@ -32,6 +32,8 @@ class Order(models.Model):
     shipping_state = models.CharField(max_length=100, blank=True, default='')
     shipping_postal_code = models.CharField(max_length=20, blank=True, default='')
     shipping_country = models.CharField(max_length=100, default='India')
+    customer_gst_number = models.CharField(max_length=20, blank=True, default='')
+    admin_gst_number = models.CharField(max_length=20, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

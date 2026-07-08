@@ -38,7 +38,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserProfile
-        fields = ['full_name', 'gender', 'date_of_birth', 'avatar_url', 'addresses'] + (['avatar'] if USER_PROFILE_HAS_AVATAR else [])
+        fields = ['full_name', 'gender', 'date_of_birth', 'gst_number', 'avatar_url', 'addresses'] + (['avatar'] if USER_PROFILE_HAS_AVATAR else [])
         extra_kwargs = {'avatar': {'write_only': True}} if USER_PROFILE_HAS_AVATAR else {}
 
     def get_avatar_url(self, obj):
@@ -148,7 +148,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserProfile
-        fields = ['full_name', 'gender', 'date_of_birth', 'avatar_url', 'addresses'] + (['avatar'] if USER_PROFILE_HAS_AVATAR else [])
+        fields = ['full_name', 'gender', 'date_of_birth', 'gst_number', 'avatar_url', 'addresses'] + (['avatar'] if USER_PROFILE_HAS_AVATAR else [])
         extra_kwargs = {'avatar': {'write_only': True}} if USER_PROFILE_HAS_AVATAR else {}
 
     def get_avatar_url(self, obj):

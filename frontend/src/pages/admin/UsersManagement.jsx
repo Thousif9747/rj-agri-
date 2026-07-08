@@ -24,33 +24,17 @@ const ROLE_STYLE = {
 
 const ROLE_LABEL = { ADM: 'Admin', CUS: 'Customer', DLV: 'Delivery Partner' }
 
-function ConfirmDialog({ isOpen, title, message, onConfirm, onCancel, loading }) {
-  return (
-    <Modal isOpen={isOpen} onClose={onCancel} title={title}>
-      <div className="space-y-4">
-        <p className="text-sm text-gray-600">{message}</p>
-        <div className="flex gap-3">
-          <Button onClick={onConfirm} disabled={loading} variant="danger">
-            {loading ? 'Processing...' : 'Confirm'}
-          </Button>
-          <Button onClick={onCancel} variant="outline">Cancel</Button>
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
 export default function UsersManagement() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [roleFilter, setRoleFilter] = useState('')
   const [selected, setSelected] = useState(null)
-  const [saving, setSaving] = useState(false)
   const [showAddModal, setShowAddModal] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(null)
   const [addForm, setAddForm] = useState({ email: '', password: '', confirmPassword: '', full_name: '', phone: '' })
   const [addError, setAddError] = useState('')
   const [addSaving, setAddSaving] = useState(false)
+  const [gstForm, setGstForm] = useState('')
+  const [savingGst, setSavingGst] = useState(false)
   const { showToast } = useToast()
 
   useEffect(() => {
@@ -60,6 +44,24 @@ export default function UsersManagement() {
   useEffect(() => {
     if (showAddModal || !selected) return
   }, [showAddModal, selected])
+
+  useEffect(() => {
+    if (selected) setGstForm(selected.profile?.gst_number || '')
+  }, [selected])
+
+  async function saveGst() {
+    if (!selected) return
+    setSavingGst(true)
+    const res = await patch(`/auth/users/${selected.id}/update_profile/`, { gst_number: gstForm })
+    if (res.ok) {
+      setUsers(prev => prev.map(u => u.id === selected.id ? { ...u, profile: { ...u.profile, gst_number: gstForm } } : u))
+      setSelected(prev => ({ ...prev, profile: { ...prev.profile, gst_number: gstForm } }))
+      showToast({ title: 'Updated', message: 'GST number updated successfully', type: 'success' })
+    } else {
+      showToast({ title: 'Error', message: res.data?.detail || 'Failed to update GST', type: 'error' })
+    }
+    setSavingGst(false)
+  }
 
   async function fetchUsers() {
     setLoading(true)
@@ -84,52 +86,6 @@ export default function UsersManagement() {
 
   function getJoinedDate(user) {
     return user.date_joined || user.created_at
-  }
-
-  async function toggleRole(user) {
-    setSaving(true)
-    const newRole = user.role === 'ADM' ? 'CUS' : user.role === 'DLV' ? 'CUS' : 'ADM'
-    const res = await patch(`/auth/users/${user.id}/`, { role: newRole })
-    if (res.ok) {
-      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, role: newRole } : u))
-      if (selected?.id === user.id) setSelected({ ...selected, role: newRole })
-      showToast({ title: 'Updated', message: `User role changed to ${newRole}`, type: 'success' })
-    } else {
-      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
-    }
-    setSaving(false)
-  }
-
-  async function toggleActive(user) {
-    setSaving(true)
-    const res = await post(`/auth/users/${user.id}/toggle-active/`, {})
-    if (res.ok) {
-      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_active: res.data.is_active } : u))
-      if (selected?.id === user.id) setSelected({ ...selected, is_active: res.data.is_active })
-      showToast({ title: 'Updated', message: `User ${res.data.is_active ? 'activated' : 'deactivated'} successfully`, type: 'success' })
-    } else {
-      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
-    }
-    setSaving(false)
-  }
-
-  async function handleDelete(user) {
-    setConfirmDelete(user)
-  }
-
-  async function confirmDeleteUser() {
-    if (!confirmDelete) return
-    setSaving(true)
-    const res = await del(`/auth/users/${confirmDelete.id}/`)
-    if (res.ok) {
-      setUsers(prev => prev.filter(u => u.id !== confirmDelete.id))
-      if (selected?.id === confirmDelete.id) setSelected(null)
-      showToast({ title: 'Deleted', message: 'User deleted successfully', type: 'success' })
-    } else {
-      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
-    }
-    setConfirmDelete(null)
-    setSaving(false)
   }
 
   async function handleAddSubmit(e) {
@@ -289,35 +245,29 @@ export default function UsersManagement() {
                   {selected.is_active ? 'Active' : 'Inactive'}
                 </span>
               </div>
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="text-gray-500 shrink-0">GST Number</span>
+                <div className="flex items-center gap-2 flex-1 max-w-[200px]">
+                  <input
+                    type="text"
+                    value={gstForm}
+                    onChange={e => setGstForm(e.target.value)}
+                    placeholder="Enter GSTIN"
+                    className="w-full rounded-lg border border-beige-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  />
+                  <button
+                    onClick={saveGst}
+                    disabled={savingGst}
+                    className="shrink-0 px-2.5 py-1.5 rounded-lg bg-primary-600 text-white text-xs font-semibold hover:bg-primary-700 transition-colors disabled:opacity-50"
+                  >
+                    {savingGst ? '...' : 'Save'}
+                  </button>
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Button
-                onClick={() => toggleRole(selected)}
-                disabled={saving}
-                variant={selected.role === 'ADM' || selected.role === 'DLV' ? 'outline' : 'primary'}
-                className="w-full"
-              >
-                {saving ? 'Updating...' : selected.role === 'ADM' ? 'Demote to Customer' : selected.role === 'DLV' ? 'Demote to Customer' : 'Promote to Admin'}
-              </Button>
-
-              <Button
-                onClick={() => toggleActive(selected)}
-                disabled={saving}
-                variant={selected.is_active ? 'outline' : 'primary'}
-                className="w-full"
-              >
-                {saving ? 'Updating...' : selected.is_active ? 'Deactivate Account' : 'Activate Account'}
-              </Button>
-
-              <Button
-                onClick={() => handleDelete(selected)}
-                disabled={saving}
-                variant="danger"
-                className="w-full"
-              >
-                {saving ? 'Processing...' : 'Delete Account'}
-              </Button>
+            <div className="pt-2">
+              <Button variant="outline" onClick={() => setSelected(null)} className="w-full">Close</Button>
             </div>
           </div>
         )}
@@ -378,15 +328,6 @@ export default function UsersManagement() {
           </Button>
         </form>
       </Modal>
-
-      <ConfirmDialog
-        isOpen={!!confirmDelete}
-        title="Delete User"
-        message={`Are you sure you want to deactivate "${confirmDelete ? getUserName(confirmDelete) : ''}"? This will prevent them from logging in.`}
-        onConfirm={confirmDeleteUser}
-        onCancel={() => setConfirmDelete(null)}
-        loading={saving}
-      />
     </div>
   )
 }
