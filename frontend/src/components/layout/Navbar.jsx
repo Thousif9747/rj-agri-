@@ -20,9 +20,11 @@ export default function Navbar() {
   const [prevCartCount, setPrevCartCount] = useState(0)
   const [cartAnimating, setCartAnimating] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [menuHeight, setMenuHeight] = useState(0)
   const accountRef = useRef(null)
   const searchRef = useRef(null)
   const suggestTimer = useRef(null)
+  const menuContentRef = useRef(null)
 
   const apiBase = import.meta.env.VITE_API_BASE_URL || ''
   const backendLogoPath = '/media/logoimage/actual logo image.png'
@@ -53,6 +55,15 @@ export default function Navbar() {
     }
     setPrevCartCount(totalItems)
   }, [totalItems])
+
+  // Measure mobile menu content height for smooth animation (framer-motion can't animate to 'auto')
+  useEffect(() => {
+    if (mobileOpen && menuContentRef.current) {
+      setMenuHeight(menuContentRef.current.scrollHeight)
+    } else if (!mobileOpen) {
+      setMenuHeight(0)
+    }
+  }, [mobileOpen])
 
   function clearSearch() {
     setSearchQuery('')
@@ -349,16 +360,12 @@ export default function Navbar() {
       </div>
 
       {/* ── Mobile Menu ── */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: 'easeInOut' }}
-            className="md:hidden overflow-hidden border-t border-eco-100/60"
-          >
-            <div className="menu-backdrop px-4 py-4 space-y-1">
+      <motion.div
+        animate={{ height: menuHeight, opacity: mobileOpen ? 1 : 0 }}
+        transition={{ duration: 0.25, ease: 'easeInOut' }}
+        className="md:hidden overflow-hidden border-t border-eco-100/60"
+      >
+        <div ref={menuContentRef} className="menu-backdrop px-4 py-4 space-y-1">
               {/* Mobile search */}
               <div className="relative mb-3">
                 <form onSubmit={handleSearchSubmit} className="relative">
@@ -458,8 +465,6 @@ export default function Navbar() {
               )}
             </div>
           </motion.div>
-        )}
-      </AnimatePresence>
     </header>
   )
 }

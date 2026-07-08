@@ -8,7 +8,7 @@ import { onForegroundMessage } from '../../utils/firebase'
 
 // Polling is the reliable fallback (5s).
 // FCM provides instant real-time updates when available.
-const POLL_INTERVAL = 5000 // 5 seconds
+const POLL_INTERVAL = 2000 // 2 seconds (down from 5s for snappier notifications)
 
 const TYPE_COLORS = {
   ORDER_DELIVERED: 'bg-green-500',

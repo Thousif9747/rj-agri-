@@ -259,7 +259,7 @@ export default function Home() {
     <div className="bg-[#f4faf4] overflow-x-hidden">
 
       {/* ══════════════════ HERO — full-bleed carousel ══════════════════ */}
-      <section className="relative w-full overflow-hidden aspect-[2.7/1]">
+      <section className="relative w-full overflow-hidden aspect-[2/1]">
 
         {/* Carousel fills the entire section */}
         {heroSlides.length > 0 ? (

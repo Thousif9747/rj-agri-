@@ -32,16 +32,6 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-    <!-- Dev helper: unregister service workers and clear caches on localhost to force favicon update -->
-    <script>
-      if (location.hostname === 'localhost' && 'serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(regs => {
-          regs.forEach(reg => reg.unregister().then(() => console.log('ServiceWorker unregistered:', reg.scope)));
-        });
-        if (window.caches) {
-          caches.keys().then(keys => keys.forEach(k => caches.delete(k).then(() => console.log('Cache deleted:', k))));
-        }
-      }
-    </script>
+    <!-- Set a global so the Firebase service worker can read env vars (injected in main.jsx) -->
   </body>
 </html>
