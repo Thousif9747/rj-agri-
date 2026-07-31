@@ -1,5 +1,10 @@
-export const SITE_NAME = 'Grow Nest'
-export const SITE_TAGLINE = 'Shop Smarter, Live Better'
+export const SITE_NAME = 'RJ Agri Mart'
+export const SITE_TAGLINE = 'Farm Fresh Products at Your Doorstep'
+export const COMPANY_EMAIL = 'rjagrimart@gmail.com'
+export const COMPANY_PHONE = '+91 82178 68861'
+export const COMPANY_PHONE_LINK = 'tel:+918217868861'
+export const COMPANY_WHATSAPP_LINK = 'https://wa.me/918217868861'
+export const COMPANY_ADDRESS = 'RJ Agri Mart, Agricultural Hub, Bangalore, Karnataka 560001'
 
 export const NAV_LINKS = [
   { label: 'Home', path: '/' },
@@ -11,11 +16,21 @@ export const NAV_LINKS = [
 ]
 
 export const CATEGORIES = [
-  { slug: 'electronics', name: 'Electronics' },
-  { slug: 'clothing', name: 'Clothing' },
-  { slug: 'home', name: 'Home & Kitchen' },
-  { slug: 'books', name: 'Books' },
-  { slug: 'sports', name: 'Sports' },
+  { slug: 'seeds', name: 'Seeds' },
+  { slug: 'fertilizers', name: 'Fertilizers' },
+  { slug: 'pesticides', name: 'Pesticides' },
+  { slug: 'irrigation', name: 'Drip Irrigation' },
+  { slug: 'shade-nets', name: 'Shade Nets' },
+  { slug: 'equipment', name: 'Farm Equipment' },
+  { slug: 'tools', name: 'Garden Tools' },
+  { slug: 'pipes-fittings', name: 'Pipes & Fittings' },
+]
+
+export const FEATURES = [
+  { title: 'Genuine Products', description: 'Sourced directly from verified farmers and suppliers' },
+  { title: 'Fast Delivery', description: 'Get farm-fresh products delivered within 24-48 hours' },
+  { title: 'Secure Payments', description: 'Multiple payment options with complete data security' },
+  { title: 'Expert Support', description: 'Agricultural experts available for guidance and support' },
 ]
 
 

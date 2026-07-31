@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
 import Spinner from '../../components/ui/Spinner'
 import { formatPrice } from '../../utils/formatters'
+import ProductImage from '../../components/product/ProductImage'
 
 export default function Cart() {
   const { items, loading, updateQuantity, removeItem, totalAmount } = useCart()
@@ -95,11 +96,7 @@ export default function Cart() {
               >
                 <Card className="flex gap-4 p-4">
                   <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gray-100 rounded-lg overflow-hidden shrink-0">
-                    <img
-                      src={item.product_image || `https://placehold.co/200x200/f1f5f9/64748b?text=${(item.product_name || 'P')?.charAt(0)}`}
-                      alt={item.product_name}
-                      className="w-full h-full object-cover"
-                    />
+                    <ProductImage product={item} src={item.product_image} alt={item.product_name} className="h-full w-full" imageClassName="p-2" />
                   </div>
                     <div className="flex-1 min-w-0">
                       <Link to={`/products/${item.product_slug || ''}`}>

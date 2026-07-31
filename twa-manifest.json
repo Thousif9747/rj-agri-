@@ -1,0 +1,51 @@
+{
+  "packageId": "com.rjagrimart.app",
+  "host": "rjagrimart.com",
+  "name": "RJ Agri Mart",
+  "launcherName": "RJ Agri Mart",
+  "display": "standalone",
+  "themeColor": "#1E293B",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#F8FAFC",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://rjagrimart.com/icons/logo-512x512.png",
+  "maskableIconUrl": "https://rjagrimart.com/icons/logo-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "android.keystore",
+    "alias": "rjagrimart"
+  },
+  "appVersionName": "1",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://rjagrimart.com/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://rjagrimart.com/",
+  "minSdkVersion": 21,
+  "orientation": "default",
+  "fingerprints": [
+    {
+      "value": "01:BC:F4:C8:37:3F:2F:A8:C0:A0:EE:77:BA:E5:AA:C3:85:37:88:FD:9B:75:BE:AB:84:19:DC:C6:46:E7:EC:E6"
+    }
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1"
+}

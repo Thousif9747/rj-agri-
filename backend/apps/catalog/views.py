@@ -5,12 +5,22 @@ from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
 from django.db.models import Q, Avg, Count
 from django.db.models.deletion import ProtectedError
+from decimal import Decimal, InvalidOperation
 import uuid
 from .models import Category, Product, ProductReview, ProductImage, AdBanner, Offer, ProductVariant
 from .serializers import CategorySerializer, ProductSerializer, ProductReviewSerializer, AdBannerSerializer, OfferSerializer, ProductImageSerializer, ProductVariantSerializer
 
 
-class CategoryViewSet(viewsets.ModelViewSet):
+class UnpaginatedAllMixin:
+    """Return the complete collection when catalog clients explicitly request it."""
+
+    def paginate_queryset(self, queryset):
+        if self.action == 'list' and self.request.query_params.get('all') in {'1', 'true', 'True'}:
+            return None
+        return super().paginate_queryset(queryset)
+
+
+class CategoryViewSet(UnpaginatedAllMixin, viewsets.ModelViewSet):
     queryset = Category.objects.filter(is_active=True)
     serializer_class = CategorySerializer
     lookup_field = 'slug'
@@ -48,7 +58,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
             return Response({"error": msg}, status=status.HTTP_400_BAD_REQUEST)
 
 
-class ProductViewSet(viewsets.ModelViewSet):
+class ProductViewSet(UnpaginatedAllMixin, viewsets.ModelViewSet):
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
@@ -105,6 +115,16 @@ class ProductViewSet(viewsets.ModelViewSet):
         elif active in {'1', 'true', 'True'}:
             queryset = queryset.filter(is_active=True)
 
+        try:
+            if params.get('min_price') not in (None, ''):
+                queryset = queryset.filter(base_price__gte=Decimal(params['min_price']))
+            if params.get('max_price') not in (None, ''):
+                queryset = queryset.filter(base_price__lte=Decimal(params['max_price']))
+            if params.get('min_rating') not in (None, ''):
+                queryset = queryset.filter(average_rating__gte=Decimal(params['min_rating']))
+        except (InvalidOperation, TypeError, ValueError):
+            pass
+
         ordering = params.get('ordering')
         allowed_ordering = {
             'created_at',
@@ -115,6 +135,7 @@ class ProductViewSet(viewsets.ModelViewSet):
             '-name',
             'stock',
             '-stock',
+            '-average_rating',
         }
         if ordering in allowed_ordering:
             queryset = queryset.order_by(ordering)

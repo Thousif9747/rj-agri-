@@ -5,13 +5,13 @@ services:
       - "5432:5432"
     env_file: .env
     environment:
-      POSTGRES_DB: ${DB_NAME:-gns_db}
-      POSTGRES_USER: ${DB_USER:-gns_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-gns_pass}
+      POSTGRES_DB: ${DB_NAME:-rj_agri_mart_db}
+      POSTGRES_USER: ${DB_USER:-rj_agri_mart_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-gns_user} -d ${DB_NAME:-gns_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-rj_agri_mart_user} -d ${DB_NAME:-rj_agri_mart_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -33,7 +33,7 @@ services:
     build: ./backend
     ports:
       - "8000:8000"
-    env_file: .env
+    env_file: ./backend/.env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.development
       DB_HOST: postgres
@@ -54,7 +54,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "5173:80"
+      - "5174:80"
     depends_on:
       - backend
     volumes:
@@ -63,6 +63,10 @@ services:
 
   nginx:
     build: ./nginx
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      VPS_IP: ${VPS_IP:-127.0.0.1}
+      NGINX_ENVSUBST_FILTER: "^(DOMAIN|VPS_IP)$"
     ports:
       - "80:80"
       - "443:443"

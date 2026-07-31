@@ -88,7 +88,7 @@ export default function ForgotPassword() {
     <div className="min-h-screen flex items-center justify-center bg-[radial-gradient(circle_at_top_right,rgba(58,125,68,0.08),transparent_30%),linear-gradient(180deg,#faf8f2_0%,#f7f2e7_100%)] p-4">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="font-display text-4xl font-bold text-eco-800">GNS</h1>
+          <h1 className="font-display text-4xl font-bold text-eco-800">RJ Agri Mart</h1>
           <p className="text-gray-500 mt-1">Reset your password</p>
         </div>
 

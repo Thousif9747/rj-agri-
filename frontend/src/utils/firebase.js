@@ -10,11 +10,13 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
 
-const app = initializeApp(firebaseConfig)
+const firebaseConfigured = Object.values(firebaseConfig).every(Boolean)
+const app = firebaseConfigured ? initializeApp(firebaseConfig) : null
 
 /** Lazy init — only attempt Messaging if the browser supports it. */
 let _messaging = null
 function getMessagingInstance() {
+  if (!app) return null
   if (_messaging) return _messaging
   try {
     _messaging = getMessaging(app)

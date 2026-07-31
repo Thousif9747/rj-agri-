@@ -110,7 +110,7 @@ export default function AdvertisementsManagement() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200">
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-900 via-primary-700 to-gold-600 text-white p-6 lg:p-8 shadow-glow border border-transparent">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
         <div className="relative">
           <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Marketing</p>

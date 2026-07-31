@@ -1,4 +1,5 @@
 import uuid
+from django.conf import settings
 from rest_framework import permissions, viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -7,6 +8,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.views import TokenRefreshView as BaseTokenRefreshView
 from .models import User, UserProfile, DeviceToken
+from .serializers import normalize_indian_phone, indian_phone_candidates
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer,
     ProfileSerializer, AdminUserSerializer, CreateUserSerializer,
@@ -33,7 +35,7 @@ class RegisterView(APIView):
         password = serializer.validated_data['password']
         full_name = serializer.validated_data['full_name']
         phone = serializer.validated_data.get('phone', '')
-        channel = request.data.get('channel', 'email')
+        channel = request.data.get('channel', 'phone')
         
         # Hash password before storing in metadata
         from django.contrib.auth.hashers import make_password
@@ -54,29 +56,35 @@ class RegisterView(APIView):
         
         if channel == 'phone' and phone:
             metadata['phone'] = phone
-            create_and_send_otp(
+            otp_obj = create_and_send_otp(
                 phone=phone,
                 purpose='verify_phone',
                 channel='phone',
                 metadata=metadata,
             )
-            return Response({
+            response_data = {
                 'detail': 'OTP sent to your phone. Please verify to complete registration.',
                 'phone': phone,
                 'channel': 'phone',
-            }, status=status.HTTP_200_OK)
+            }
+            if settings.TEST_OTP_ENABLED:
+                response_data['test_otp'] = otp_obj.otp
+            return Response(response_data, status=status.HTTP_200_OK)
         else:
             metadata['phone'] = phone
-            create_and_send_otp(
+            otp_obj = create_and_send_otp(
                 email=email,
                 purpose='verify_email',
                 metadata=metadata,
             )
-            return Response({
+            response_data = {
                 'detail': 'OTP sent to your email. Please verify to complete registration.',
                 'email': email,
                 'channel': 'email',
-            }, status=status.HTTP_200_OK)
+            }
+            if settings.TEST_OTP_ENABLED:
+                response_data['test_otp'] = otp_obj.otp
+            return Response(response_data, status=status.HTTP_200_OK)
 
 
 class LoginView(APIView):
@@ -131,8 +139,20 @@ class UserViewSet(viewsets.ModelViewSet):
             email = self.request.query_params.get('email')
             if email:
                 qs = qs.filter(email__iexact=email)
+            search = self.request.query_params.get('search')
+            if search:
+                from django.db.models import Q
+                qs = qs.filter(Q(email__icontains=search) | Q(phone__icontains=search) | Q(profile__full_name__icontains=search))
             return qs
         return User.objects.filter(id=self.request.user.id)
+
+    @action(detail=False, methods=['get'])
+    def summary(self, request):
+        if request.user.role != 'ADM':
+            return Response({'detail': 'Only admins can view user totals.'}, status=status.HTTP_403_FORBIDDEN)
+        from django.db.models import Count
+        by_role = {row['role']: row['total'] for row in User.objects.values('role').annotate(total=Count('id'))}
+        return Response({'total': User.objects.count(), 'ADM': by_role.get('ADM', 0), 'CUS': by_role.get('CUS', 0), 'DLV': by_role.get('DLV', 0)})
 
     def create(self, request, *args, **kwargs):
         if request.user.role != 'ADM':
@@ -368,16 +388,17 @@ class SendOtpView(APIView):
         channel = serializer.validated_data.get('channel', 'email')
         purpose = serializer.validated_data['purpose']
         
-        create_and_send_otp(
+        otp_obj = create_and_send_otp(
             email=email or None,
             phone=phone or None,
             purpose=purpose,
             channel=channel,
         )
         
-        if channel == 'phone':
-            return Response({'detail': 'OTP sent to your phone.'}, status=status.HTTP_200_OK)
-        return Response({'detail': 'OTP sent to your email.'}, status=status.HTTP_200_OK)
+        response_data = {'detail': 'OTP sent to your phone.' if channel == 'phone' else 'OTP sent to your email.'}
+        if settings.TEST_OTP_ENABLED:
+            response_data['test_otp'] = otp_obj.otp
+        return Response(response_data, status=status.HTTP_200_OK)
 
 
 class VerifyOtpView(APIView):
@@ -465,6 +486,10 @@ class CompleteRegistrationView(APIView):
     def post(self, request):
         email = request.data.get('email', '')
         phone = request.data.get('phone', '')
+        if phone:
+            phone = normalize_indian_phone(phone)
+            if not phone:
+                return Response({'detail': 'Enter a valid Indian mobile number.'}, status=status.HTTP_400_BAD_REQUEST)
         otp = request.data.get('otp')
 
         if not otp:
@@ -479,7 +504,7 @@ class CompleteRegistrationView(APIView):
         elif phone:
             otp_qs = otp_qs.filter(phone=phone)
 
-        otp_obj = otp_qs.first()
+        otp_obj = otp_qs.order_by('-created_at').first()
 
         if not otp_obj:
             return Response({'detail': 'Invalid or expired OTP.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -512,12 +537,17 @@ class CompleteRegistrationView(APIView):
             otp_obj.is_used = True
             otp_obj.save(update_fields=['is_used'])
             return Response({'detail': 'An account with this email already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+        canonical_phone = normalize_indian_phone(profile_phone or phone)
+        if not canonical_phone or User.objects.filter(phone__in=indian_phone_candidates(canonical_phone)).exists():
+            otp_obj.is_used = True
+            otp_obj.save(update_fields=['is_used'])
+            return Response({'detail': 'An account with this mobile number already exists.'}, status=status.HTTP_400_BAD_REQUEST)
 
         # Create the user
         is_phone_verified = otp_obj.channel == 'phone'
         user = User(
             email=user_email,
-            phone=profile_phone or phone,
+            phone=canonical_phone,
             phone_verified=is_phone_verified,
             password=password_hash,
             email_verified=not is_phone_verified,

@@ -5,6 +5,7 @@ import Card from '../../components/ui/Card'
 import Spinner from '../../components/ui/Spinner'
 import Badge from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
+import { AdminPageHeader } from '../../components/admin/AdminSurface'
 import { formatPrice, getStatusColor } from '../../utils/formatters'
 
 const container = {
@@ -80,14 +81,7 @@ export default function DeliveryPartnerTracking() {
   return (
     <div className="space-y-6">
       <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-        <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
-          <div className="relative">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Delivery Management</p>
-            <h1 className="font-display text-4xl md:text-5xl">Delivery Partners</h1>
-            <p className="mt-3 text-gray-700 max-w-xl">Track performance, COD collection, and delivery activity per partner.</p>
-          </div>
-        </section>
+        <AdminPageHeader eyebrow="Delivery management" title="Delivery partners" description="Track availability, performance, COD collection, and delivery activity." />
       </motion.div>
 
       {/* KPI Cards */}

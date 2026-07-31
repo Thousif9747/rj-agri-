@@ -3,10 +3,12 @@ set -e
 
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
 TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-FILENAME="gns-$TIMESTAMP.sql.gz"
+DB_NAME="${DB_NAME:-rj_agri_mart_db}"
+DB_USER="${DB_USER:-rj_agri_mart_user}"
+FILENAME="rj-agri-mart-$TIMESTAMP.sql.gz"
 
 mkdir -p "$BACKUP_DIR"
 
-docker compose exec -T postgres pg_dump -U gns_user gns_db | gzip > "$BACKUP_DIR/$FILENAME"
+docker compose exec -T postgres pg_dump -U "$DB_USER" "$DB_NAME" | gzip > "$BACKUP_DIR/$FILENAME"
 
 echo "Backup created: $BACKUP_DIR/$FILENAME"

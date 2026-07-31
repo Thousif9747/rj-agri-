@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from django.db import models
+from django.db import models, transaction
 from .models import Category, Product, ProductImage, ProductReview, AdBanner, Offer, ProductVariant
 from .utils import build_absolute_file_url, get_ad_banner_url, get_homepage_banner_images, get_product_gallery_urls, get_product_primary_image, get_product_primary_image_positions
 import json
@@ -39,12 +39,20 @@ class ProductImageSerializer(serializers.ModelSerializer):
 class ProductVariantSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductVariant
-        fields = ['id', 'product', 'name', 'sku', 'price', 'stock', 'sort_order', 'is_active', 'created_at', 'updated_at']
+        fields = ['id', 'product', 'name', 'sku', 'price', 'mrp', 'stock', 'sort_order', 'is_active', 'created_at', 'updated_at']
         read_only_fields = ['created_at', 'updated_at']
+
+    def validate(self, attrs):
+        price = attrs.get('price', getattr(self.instance, 'price', None))
+        mrp = attrs.get('mrp', getattr(self.instance, 'mrp', None))
+        if mrp is not None and price is not None and mrp <= price:
+            raise serializers.ValidationError({'mrp': 'MRP must be greater than the selling price.'})
+        return attrs
 
 
 class ProductSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
+    category_slug = serializers.CharField(source='category.slug', read_only=True)
     image_url = serializers.SerializerMethodField()
     image_urls = serializers.SerializerMethodField()
     images = ProductImageSerializer(many=True, read_only=True)
@@ -64,10 +72,12 @@ class ProductSerializer(serializers.ModelSerializer):
             'id',
             'category',
             'category_name',
+            'category_slug',
             'name',
             'slug',
             'description',
             'base_price',
+            'mrp',
             'stock',
             'image',
             'image_url',
@@ -89,6 +99,13 @@ class ProductSerializer(serializers.ModelSerializer):
             'review_count',
             'variants',
         ]
+
+    def validate(self, attrs):
+        price = attrs.get('base_price', getattr(self.instance, 'base_price', None))
+        mrp = attrs.get('mrp', getattr(self.instance, 'mrp', None))
+        if mrp is not None and price is not None and mrp <= price:
+            raise serializers.ValidationError({'mrp': 'MRP must be greater than the selling price.'})
+        return attrs
 
     def get_image_url(self, obj):
         request = self.context.get('request')
@@ -195,6 +212,7 @@ class ProductSerializer(serializers.ModelSerializer):
             return [str(p) if p else '50% 50%' for p in positions]
         return []
 
+    @transaction.atomic
     def create(self, validated_data):
         uploaded_images = self._extract_uploaded_images()
         banner_flags = self._get_new_image_banner_flags()
@@ -231,23 +249,28 @@ class ProductSerializer(serializers.ModelSerializer):
             setattr(instance, attr, value)
 
         instance.save()
+        self._apply_existing_image_flags(instance)
+
         if uploaded_images:
-            start_order = instance.images.aggregate(max_order=models.Max('sort_order')).get('max_order') or -1
+            # Product edits are expected to update the image customers see.
+            # Move existing gallery rows back and insert new uploads first so
+            # cards, listings and the detail page all switch immediately.
+            instance.images.update(
+                sort_order=models.F('sort_order') + len(uploaded_images)
+            )
             gallery_rows = []
-            for offset, image in enumerate(uploaded_images, start=1):
+            for index, image in enumerate(uploaded_images):
                 gallery_rows.append(
                     ProductImage(
                         product=instance,
                         image=image,
-                        sort_order=start_order + offset,
-                        is_homepage_banner=banner_flags[offset - 1] if offset - 1 < len(banner_flags) else False,
-                        object_position=banner_positions[offset - 1] if offset - 1 < len(banner_positions) else '50% 50%',
-                        card_object_position=card_positions[offset - 1] if offset - 1 < len(card_positions) else '50% 50%',
+                        sort_order=index,
+                        is_homepage_banner=banner_flags[index] if index < len(banner_flags) else False,
+                        object_position=banner_positions[index] if index < len(banner_positions) else '50% 50%',
+                        card_object_position=card_positions[index] if index < len(card_positions) else '50% 50%',
                     )
                 )
             ProductImage.objects.bulk_create(gallery_rows)
-
-        self._apply_existing_image_flags(instance)
 
         primary_image = instance.images.order_by('sort_order', 'created_at').first()
         if primary_image and primary_image.image:

@@ -1,0 +1,4047 @@
+[
+{
+  "model": "catalog.category",
+  "pk": "338b7fa4-c64e-4b59-986f-28b8104c6ccb",
+  "fields": {
+    "name": "Others",
+    "slug": "products",
+    "description": "...",
+    "image": "categories/category-image.jpg",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-25T14:20:09.177Z",
+    "updated_at": "2026-07-26T16:18:33.456Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "39ac7e9f-96d2-462b-a4b2-828dc6ff126b",
+  "fields": {
+    "name": "Wires",
+    "slug": "wires",
+    "description": "",
+    "image": "",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-25T18:37:43.465Z",
+    "updated_at": "2026-07-25T18:37:43.465Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "48e9164d-d237-4995-b461-990094db0111",
+  "fields": {
+    "name": "Mulching",
+    "slug": "mulching",
+    "description": "Premium mulching films designed to conserve soil moisture, control weeds, regulate soil temperature, and improve crop productivity.",
+    "image": "categories/category-image_By2soOe.jpg",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-23T06:59:31.648Z",
+    "updated_at": "2026-07-26T04:41:39.978Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "4fb647cd-80e4-46e3-acaa-172504286a26",
+  "fields": {
+    "name": "weed mat",
+    "slug": "weed-mate",
+    "description": "Premium weed mats designed to suppress weed growth, conserve soil moisture, and promote healthy crop development.",
+    "image": "",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-25T15:17:45.778Z",
+    "updated_at": "2026-07-26T02:54:33.988Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "6ee4d8e5-2fa0-497d-b1f3-b5c27d77a912",
+  "fields": {
+    "name": "Drip irrigation fittings items",
+    "slug": "machinery",
+    "description": "Premium drip irrigation fittings designed for secure connections, leak-proof performance, and efficient water distribution in agricultural irrigation systems.",
+    "image": "categories/category-image_wIglU7Y.jpg",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-23T12:27:48.930Z",
+    "updated_at": "2026-07-26T04:36:26.164Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "757daa86-7447-4ab2-9ae2-6b1985e64041",
+  "fields": {
+    "name": "CCTV cameras",
+    "slug": "protection",
+    "description": "High-quality surveillance cameras designed for farms, warehouses, and agricultural areas. Ensure reliable security with clear day and night monitoring.",
+    "image": "categories/category-image_HUBpe8h.jpg",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-23T12:27:48.910Z",
+    "updated_at": "2026-07-26T03:55:55.888Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "890572c4-775d-43b2-85ee-694d3dbf0697",
+  "fields": {
+    "name": "Twines",
+    "slug": "twines",
+    "description": "..",
+    "image": "",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-25T18:37:32.198Z",
+    "updated_at": "2026-07-25T18:37:32.199Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "9ec3a019-590c-45a5-84f0-27f091d8aea5",
+  "fields": {
+    "name": "Crop Cover's",
+    "slug": "crop-covers",
+    "description": "",
+    "image": "categories/category-image_wl6OziQ.jpg",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-25T17:34:16.842Z",
+    "updated_at": "2026-07-26T04:11:10.915Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "a6750e91-0901-45a6-a32e-4668ca749ce8",
+  "fields": {
+    "name": "Seeds",
+    "slug": "seeds",
+    "description": "Imported category for Seeds",
+    "image": "",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-25T18:11:51.924Z",
+    "updated_at": "2026-07-25T18:11:51.924Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "b734b668-e261-4839-b07f-03f4b2dcd535",
+  "fields": {
+    "name": "PVC Pipes & Fittings",
+    "slug": "pvc-pipes-fittings",
+    "description": "Premium PVC pipes and fittings designed for efficient water distribution, durable performance, and reliable agricultural irrigation systems.",
+    "image": "categories/category-image_Lg9gq47.jpg",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-25T17:33:24.437Z",
+    "updated_at": "2026-07-26T04:48:20.308Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "b7ee799c-c1d8-4c70-8dc1-c6cdc50b9ac4",
+  "fields": {
+    "name": "Drip Irrigation",
+    "slug": "drip-irrigation",
+    "description": "High-quality drip irrigation accessories designed for efficient water distribution, secure connections, and long-lasting performance in agricultural fields.",
+    "image": "categories/category-image_E4VfAJ8.jpg",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-23T12:27:48.949Z",
+    "updated_at": "2026-07-26T04:33:43.675Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "b8d290bf-ed1e-4e23-9961-1a36649cbc67",
+  "fields": {
+    "name": "Equipment",
+    "slug": "equipment",
+    "description": "Premium agricultural equipment designed for spraying, digging, weeding, and other farming operations. Built for durability, efficiency, and reliable field performance.",
+    "image": "categories/category-image_4xuFg5V.jpg",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-23T12:27:48.964Z",
+    "updated_at": "2026-07-26T04:41:23.375Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "db1a61cb-47a4-474c-bad6-61b83b06e7c4",
+  "fields": {
+    "name": "Crop Thread's",
+    "slug": "threads",
+    "description": "Strong and durable crop support thread designed for tying, training, and supporting plants. Ideal for vegetables, fruits, creepers, and greenhouse farming.",
+    "image": "categories/category-image_XNc8oqO.jpg",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-23T12:27:48.981Z",
+    "updated_at": "2026-07-26T04:32:15.593Z"
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": "e6865472-29bd-4fa3-aba1-4da1d0123441",
+  "fields": {
+    "name": "Shade Net",
+    "slug": "shade-net",
+    "description": "Premium shade nets designed to protect crops from excessive sunlight, heat, wind, and harsh weather while promoting healthy plant growth",
+    "image": "",
+    "parent": null,
+    "is_active": true,
+    "display_order": 0,
+    "created_at": "2026-07-23T12:27:48.997Z",
+    "updated_at": "2026-07-25T14:13:32.627Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "0009c80f-fcd4-4f68-abc0-6545001ac197",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "16mm Bit",
+    "slug": "16mm-bit",
+    "description": "fittings",
+    "base_price": "50.00",
+    "mrp": "52.00",
+    "stock": 10,
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_09_00_28_PM.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-26T16:13:22.391Z",
+    "updated_at": "2026-07-26T18:05:08.331Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "012078be-7b0c-4f5a-ad6c-9573d381db24",
+  "fields": {
+    "category": "db1a61cb-47a4-474c-bad6-61b83b06e7c4",
+    "name": "Fiber Stick 5mm",
+    "slug": "bs-1",
+    "description": "Premium fiber sticks designed to provide strong and reliable support for crop covers, tunnels, and agricultural applications.",
+    "base_price": "2300.00",
+    "mrp": "2600.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_57_44_PM.png",
+    "unit_label": "per piece",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.612Z",
+    "updated_at": "2026-07-26T17:10:07.535Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "01c95934-06c8-4776-84bb-cb68799f1ea8",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "Pvc 4way",
+    "slug": "pvc-4way",
+    "description": "fittings",
+    "base_price": "30.00",
+    "mrp": "32.00",
+    "stock": 0,
+    "image": "products/ChatGPT_Image_Jul_26_2026_08_29_03_PM.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-26T16:02:17.675Z",
+    "updated_at": "2026-07-26T16:02:17.675Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "0d418889-9c37-4573-90fd-2f67a7c66d3c",
+  "fields": {
+    "category": "db1a61cb-47a4-474c-bad6-61b83b06e7c4",
+    "name": "Silk Thread",
+    "slug": "silk-thread",
+    "description": "Durable silk threads ideal for supporting tomato, capsicum, cucumber, and other vine crops in farms and greenhouses.",
+    "base_price": "320.00",
+    "mrp": "350.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_33_48_PM.png",
+    "unit_label": "per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T19:25:32.518Z",
+    "updated_at": "2026-07-26T17:10:36.501Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "11944e75-41cb-4939-8529-e32f22bbb227",
+  "fields": {
+    "category": "b7ee799c-c1d8-4c70-8dc1-c6cdc50b9ac4",
+    "name": "Flat Paper Drip 0.2",
+    "slug": "fd-1",
+    "description": "Efficient drip irrigation tape for uniform water distribution, helping save water and improve crop growth. Durable, reliable, and ideal for farms and gardens.",
+    "base_price": "1300.00",
+    "mrp": "1500.00",
+    "stock": 50,
+    "image": "products/gallery/WhatsApp_Image_2026-07-22_at_6.31.20_AM.jpeg",
+    "unit_label": "Per rool",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.450Z",
+    "updated_at": "2026-07-26T17:12:09.810Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "18762b3c-21ba-4b85-9abe-3146baf76bd8",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "Akant Gum",
+    "slug": "akant-gum",
+    "description": "High-quality PVC gum offering fast bonding, durable joints, and reliable sealing for agricultural and water supply applications.",
+    "base_price": "50.00",
+    "mrp": "78.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_02_14_31_PM.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:00:21.888Z",
+    "updated_at": "2026-07-26T17:13:39.569Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "1a138532-f1b0-4e5e-9570-92cd068decac",
+  "fields": {
+    "category": "b7ee799c-c1d8-4c70-8dc1-c6cdc50b9ac4",
+    "name": "Silver Inline Drip-400m",
+    "slug": "ds-2",
+    "description": "High-quality 16mm inline drip pipe designed for efficient water distribution, ensuring healthy crop growth while saving water. Durable and suitable for all types of farming.",
+    "base_price": "1650.00",
+    "mrp": "1850.00",
+    "stock": 49,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_08_45_01_PM.png",
+    "unit_label": "Per Roll",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.533Z",
+    "updated_at": "2026-07-26T17:14:27.483Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "1b1e5bae-5a3c-4ed3-9473-35a5c78349e6",
+  "fields": {
+    "category": "e6865472-29bd-4fa3-aba1-4da1d0123441",
+    "name": "Tape Net-300m",
+    "slug": "sn-1",
+    "description": "Premium shade nets designed to protect crops from excessive sunlight, heat, wind, and harsh weather while promoting healthy plant growth.",
+    "base_price": "19.00",
+    "mrp": "25.00",
+    "stock": 302,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_50_09_PM.png",
+    "unit_label": "per sq meter",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-23T12:27:49.651Z",
+    "updated_at": "2026-07-26T17:15:38.791Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "21179880-3932-405b-b409-be43e553500b",
+  "fields": {
+    "category": "6ee4d8e5-2fa0-497d-b1f3-b5c27d77a912",
+    "name": "PVC Elbow 90'",
+    "slug": "pvc-elbow-90-2-2-2",
+    "description": "fittings",
+    "base_price": "30.00",
+    "mrp": "32.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_08_19_15_PM_OP3eqzl.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-26T15:51:46.032Z",
+    "updated_at": "2026-07-26T17:16:01.299Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "2a4ff468-534a-49ea-ab97-cf6435ba4a2a",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "Silver Gate Wall",
+    "slug": "silver-gate-wall",
+    "description": "High-quality gate valves for efficient water regulation, leak-free operation, and long-lasting agricultural use.",
+    "base_price": "80.00",
+    "mrp": "100.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_02_07_10_PM.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T17:41:53.388Z",
+    "updated_at": "2026-07-26T17:16:27.943Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "2aa3d9e1-f24a-43f5-a3ac-97fb8f8b004b",
+  "fields": {
+    "category": "6ee4d8e5-2fa0-497d-b1f3-b5c27d77a912",
+    "name": "16mm Paper drip connecting pin",
+    "slug": "16mm-paper-drip-connecting-pin",
+    "description": "Reliable connectors designed for drip irrigation systems, offering secure fittings and smooth water distribution.",
+    "base_price": "140.00",
+    "mrp": "150.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_14_05_PM_mj6WaX8.png",
+    "unit_label": "100 per pack",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T19:20:40.422Z",
+    "updated_at": "2026-07-26T17:17:22.881Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "334f246a-6aaa-45f1-80ea-b2500fd16ef4",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "Pvc Coller",
+    "slug": "pvc-coller",
+    "description": "fittings",
+    "base_price": "18.00",
+    "mrp": "22.00",
+    "stock": 0,
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_5.27.38_PM_1.jpeg",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-26T15:59:42.262Z",
+    "updated_at": "2026-07-26T17:18:02.411Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "33c238d4-92df-4a72-b9c4-fd8fc58c5aa6",
+  "fields": {
+    "category": "db1a61cb-47a4-474c-bad6-61b83b06e7c4",
+    "name": "Marvel Pure HDPE",
+    "slug": "hdpe",
+    "description": "High-quality crop support threads offering superior strength, durability, and reliable support for climbing and vegetable crops.",
+    "base_price": "120.00",
+    "mrp": "150.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_02_23_11_PM.png",
+    "unit_label": "Per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-25T18:11:52.038Z",
+    "updated_at": "2026-07-26T17:18:45.138Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "35df005c-27d4-47cd-8dec-f955da4dcc8e",
+  "fields": {
+    "category": "db1a61cb-47a4-474c-bad6-61b83b06e7c4",
+    "name": "Delta",
+    "slug": "delta",
+    "description": "High-quality crop support threads offering superior strength, durability, and reliable support for climbing and vegetable crops.",
+    "base_price": "75.00",
+    "mrp": "85.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_20_54_PM.png",
+    "unit_label": "per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-25T18:04:00.742Z",
+    "updated_at": "2026-07-26T17:19:16.994Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "397a42f2-61c3-4338-95fc-a7af286b8c69",
+  "fields": {
+    "category": "6ee4d8e5-2fa0-497d-b1f3-b5c27d77a912",
+    "name": "16mm end cap",
+    "slug": "16mm-end-cap",
+    "description": "Durable irrigation connectors built for long-lasting performance, preventing water leakage and improving system efficiency.",
+    "base_price": "90.00",
+    "mrp": "100.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_05_59_PM.png",
+    "unit_label": "100 per pack",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-25T19:13:51.954Z",
+    "updated_at": "2026-07-26T17:19:29.274Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "3abcaada-b4c1-455e-92b0-2a5738901805",
+  "fields": {
+    "category": "48e9164d-d237-4995-b461-990094db0111",
+    "name": "Mulching Paper 3.3ft",
+    "slug": "am-1",
+    "description": "Premium mulching films designed to conserve soil moisture, suppress weeds, regulate soil temperature, and promote healthy crop growth.",
+    "base_price": "1300.00",
+    "mrp": "1500.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_40_01_PM.png",
+    "unit_label": "Unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.246Z",
+    "updated_at": "2026-07-26T17:20:38.529Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "3b365fb0-99ce-4812-8de7-592445acb519",
+  "fields": {
+    "category": "338b7fa4-c64e-4b59-986f-28b8104c6ccb",
+    "name": "Mud water bottle",
+    "slug": "mud-water-bottle",
+    "description": "made by farmers .....",
+    "base_price": "250.00",
+    "mrp": "260.00",
+    "stock": 0,
+    "image": "products/ChatGPT_Image_Jul_26_2026_09_08_45_PM.png",
+    "unit_label": "",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-26T16:20:56.555Z",
+    "updated_at": "2026-07-26T16:20:56.555Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "4352d78d-0168-45b6-b8e8-e4457e3978af",
+  "fields": {
+    "category": "db1a61cb-47a4-474c-bad6-61b83b06e7c4",
+    "name": "Shalimaar Rope",
+    "slug": "shalimaar-rope",
+    "description": "Durable agricultural threads for tomato, capsicum, cucumber, and other vine crops, ensuring healthy plant growth and better yields.",
+    "base_price": "80.00",
+    "mrp": "90.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_29_33_PM.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:31:01.839Z",
+    "updated_at": "2026-07-26T17:20:58.606Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "4452890e-1a7e-4722-88ee-a448f0cca5cf",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "Ashivrad Gum",
+    "slug": "ashivrad-gum",
+    "description": "High-quality PVC gum offering fast bonding, durable joints, and reliable sealing for agricultural and water supply applications.",
+    "base_price": "50.00",
+    "mrp": "70.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_02_11_59_PM.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T17:54:21.200Z",
+    "updated_at": "2026-07-26T17:22:04.800Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "45ede7bd-42d8-4267-8be3-0649058723b0",
+  "fields": {
+    "category": "a6750e91-0901-45a6-a32e-4668ca749ce8",
+    "name": "Zen",
+    "slug": "zen",
+    "description": "High-quality crop support threads offering superior strength, durability, and reliable support for climbing and vegetable crops.",
+    "base_price": "70.00",
+    "mrp": "80.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_25_56_PM.png",
+    "unit_label": "per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-25T18:11:51.989Z",
+    "updated_at": "2026-07-26T17:22:25.049Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "555253a3-d1f2-4b91-8f26-1c9543f360f9",
+  "fields": {
+    "category": "39ac7e9f-96d2-462b-a4b2-828dc6ff126b",
+    "name": "Capcicum spl wire",
+    "slug": "capcicum-spl-wire",
+    "description": "UV-resistant white wires designed for secure crop support, improved plant growth, and reliable field performance.",
+    "base_price": "180.00",
+    "mrp": "190.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_00_31_PM.png",
+    "unit_label": "per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:42:29.510Z",
+    "updated_at": "2026-07-26T17:22:43.248Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "5e1d0ab2-f6ae-4a9d-9ec6-55f2e48ef028",
+  "fields": {
+    "category": "db1a61cb-47a4-474c-bad6-61b83b06e7c4",
+    "name": "Tuflone 400m",
+    "slug": "tuflone-400m",
+    "description": "High-quality crop covers that provide excellent protection against pests, frost, wind, and excessive sunlight for improved crop performance.",
+    "base_price": "8200.00",
+    "mrp": "8500.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_52_02_PM.png",
+    "unit_label": "per roll",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:52:46.499Z",
+    "updated_at": "2026-07-26T17:23:23.764Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "5f71ea01-e627-4181-baee-b197820ad5a6",
+  "fields": {
+    "category": "6ee4d8e5-2fa0-497d-b1f3-b5c27d77a912",
+    "name": "16mm Rubbers",
+    "slug": "16mm-rubbers",
+    "description": "High-quality 16mm rubbers ensuring tight connections, preventing water leakage, and improving irrigation efficiency.",
+    "base_price": "90.00",
+    "mrp": "100.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_14_05_PM.png",
+    "unit_label": "100 per pack",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T19:05:51.638Z",
+    "updated_at": "2026-07-26T17:23:40.719Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "626d932c-595e-49b5-bd2a-a04d024e712b",
+  "fields": {
+    "category": "6ee4d8e5-2fa0-497d-b1f3-b5c27d77a912",
+    "name": "16mm Y pin",
+    "slug": "16mm-y-pin",
+    "description": "Durable irrigation connectors built for long-lasting performance, preventing water leakage and improving system efficiency.",
+    "base_price": "140.00",
+    "mrp": "150.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_19_57_PM.png",
+    "unit_label": "100 per pack",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T19:15:43.283Z",
+    "updated_at": "2026-07-26T17:24:00.669Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "68da36f3-1b2e-4b66-844a-e1a24500d884",
+  "fields": {
+    "category": "db1a61cb-47a4-474c-bad6-61b83b06e7c4",
+    "name": "Diamond",
+    "slug": "ok",
+    "description": "Durable agricultural threads for tomato, capsicum, cucumber, and other vine crops, ensuring healthy plant growth and better yields.",
+    "base_price": "65.00",
+    "mrp": "74.98",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_27_45_PM.png",
+    "unit_label": "per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:27:40.576Z",
+    "updated_at": "2026-07-26T17:24:45.975Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "6c7e6698-1459-46ec-9ddc-894692699c88",
+  "fields": {
+    "category": "48e9164d-d237-4995-b461-990094db0111",
+    "name": "Mulching Paper   (4.0ft)",
+    "slug": "am-2",
+    "description": "Premium mulching films designed to conserve soil moisture, suppress weeds, regulate soil temperature, and promote healthy crop growth.",
+    "base_price": "1600.00",
+    "mrp": "1800.00",
+    "stock": 47,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_08_24_02_PM.png",
+    "unit_label": "Unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.721Z",
+    "updated_at": "2026-07-26T17:25:48.546Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "6ea1ee14-85e9-4ead-bb60-b14303c34dd8",
+  "fields": {
+    "category": "890572c4-775d-43b2-85ee-694d3dbf0697",
+    "name": "Lata Twines",
+    "slug": "twines",
+    "description": "Durable agricultural threads for tomato, capsicum, cucumber, and other vine crops, ensuring healthy plant growth and better yields.",
+    "base_price": "240.00",
+    "mrp": "260.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_31_38_PM.png",
+    "unit_label": "Per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-25T18:14:12.381Z",
+    "updated_at": "2026-07-26T17:26:12.365Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "75a01ebe-fb10-44e3-a63a-1b46be41ae1c",
+  "fields": {
+    "category": "b7ee799c-c1d8-4c70-8dc1-c6cdc50b9ac4",
+    "name": "Inline Drip Gold (400m)",
+    "slug": "dp-1",
+    "description": "Premium inline drip irrigation systems designed to deliver water directly to plant roots, ensuring efficient irrigation and healthier crop growth.",
+    "base_price": "1400.00",
+    "mrp": "1600.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_08_45_01_PM_NDlBSRe.png",
+    "unit_label": "Per roll",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.490Z",
+    "updated_at": "2026-07-26T17:27:39.630Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "78609799-56c9-416b-bf9b-bb55ef450e4b",
+  "fields": {
+    "category": "4fb647cd-80e4-46e3-acaa-172504286a26",
+    "name": "Weed mate",
+    "slug": "sm-1",
+    "description": "Premium weed mats designed to suppress weed growth, conserve soil moisture, and promote healthy crop development.",
+    "base_price": "20.00",
+    "mrp": "21.98",
+    "stock": 49,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_08_51_28_PM.png",
+    "unit_label": "per sqm",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.211Z",
+    "updated_at": "2026-07-26T17:28:44.268Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "78bd0f5d-dcd2-477e-a581-3885300ac79f",
+  "fields": {
+    "category": "9ec3a019-590c-45a5-84f0-27f091d8aea5",
+    "name": "Packing Tape",
+    "slug": "packing-tape",
+    "description": "High-quality packing tapes providing excellent adhesion, durability, and reliable carton sealing for warehouses and businesses.",
+    "base_price": "240.00",
+    "mrp": "260.01",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_33_38_PM.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:36:16.163Z",
+    "updated_at": "2026-07-26T17:30:06.327Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "7b301acd-6bcb-4be7-9d2a-f52cede9dde3",
+  "fields": {
+    "category": "890572c4-775d-43b2-85ee-694d3dbf0697",
+    "name": "Plastic Twine",
+    "slug": "plastic-twine",
+    "description": "High-quality crop support twine offering excellent strength, durability, and long-lasting performance for farming applications.",
+    "base_price": "180.00",
+    "mrp": "200.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_47_09_PM.png",
+    "unit_label": "per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:46:52.573Z",
+    "updated_at": "2026-07-26T17:30:26.169Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "7d801c0a-6513-45d6-9be2-011e172b9f07",
+  "fields": {
+    "category": "757daa86-7447-4ab2-9ae2-6b1985e64041",
+    "name": "Solar CCTV Camera",
+    "slug": "bayer-1",
+    "description": "High-quality surveillance cameras designed for farms, warehouses, and agricultural areas. Ensure reliable security with clear day and night monitoring",
+    "base_price": "6000.00",
+    "mrp": "7999.98",
+    "stock": 50,
+    "image": "products/gallery/WhatsApp_Image_2026-07-22_at_6_6Swtl5k.31.17_AM_1.jpeg",
+    "unit_label": "Unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.076Z",
+    "updated_at": "2026-07-26T17:32:07.308Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "7f1bf190-4287-47b6-8bd7-50d6833989d1",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "PVC end cap",
+    "slug": "pvc-end-cap",
+    "description": "fittings",
+    "base_price": "20.00",
+    "mrp": "22.00",
+    "stock": 0,
+    "image": "products/ChatGPT_Image_Jul_26_2026_08_21_13_PM.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-26T16:10:44.153Z",
+    "updated_at": "2026-07-26T16:10:44.153Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "8426377d-aeef-441a-b216-3b4f844ece7f",
+  "fields": {
+    "category": "b7ee799c-c1d8-4c70-8dc1-c6cdc50b9ac4",
+    "name": "paper cup cone",
+    "slug": "cone",
+    "description": "..",
+    "base_price": "16.00",
+    "mrp": "25.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_11_10_45_PM.png",
+    "unit_label": "kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-26T08:13:11.564Z",
+    "updated_at": "2026-07-26T17:42:37.176Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "84bddc5f-4858-4c85-952c-1863b4cc4476",
+  "fields": {
+    "category": "b8d290bf-ed1e-4e23-9961-1a36649cbc67",
+    "name": "Battery Sprayer",
+    "slug": "sm-2",
+    "description": "High-performance battery sprayers designed for efficient spraying of pesticides, fertilizers, herbicides, and crop protection solutions",
+    "base_price": "2500.00",
+    "mrp": "3500.00",
+    "stock": 50,
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_7.06.46_PM.jpeg",
+    "unit_label": "per unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.296Z",
+    "updated_at": "2026-07-26T17:43:43.186Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "873d331f-2e19-4563-be04-bb697c21b5fc",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "Blade",
+    "slug": "blade",
+    "description": "oxa blade",
+    "base_price": "15.00",
+    "mrp": "17.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_08_59_12_PM.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-26T16:11:45.237Z",
+    "updated_at": "2026-07-26T17:43:55.925Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "88ff07f9-385d-476d-88b8-87aa04f4bc72",
+  "fields": {
+    "category": "6ee4d8e5-2fa0-497d-b1f3-b5c27d77a912",
+    "name": "16mm Connercters",
+    "slug": "16mm-connercters",
+    "description": "High-quality connectors ensuring strong pipe connections, easy installation, and reliable irrigation performance.",
+    "base_price": "90.00",
+    "mrp": "100.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_00_16_PM.png",
+    "unit_label": "100 per pack",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T19:09:27.566Z",
+    "updated_at": "2026-07-26T17:44:16.112Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "8adfa337-472e-48e6-b984-3b631efd8583",
+  "fields": {
+    "category": "b8d290bf-ed1e-4e23-9961-1a36649cbc67",
+    "name": "Earh Auger",
+    "slug": "cc-1",
+    "description": "High-performance earth augers designed for fast, efficient digging of holes for fencing, plantations, and agricultural applications.",
+    "base_price": "9900.00",
+    "mrp": "11999.98",
+    "stock": 48,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_17_12_PM.png",
+    "unit_label": "Unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-23T12:27:49.571Z",
+    "updated_at": "2026-07-26T17:45:31.737Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "929f8734-8bec-45ba-80ff-538357ac182e",
+  "fields": {
+    "category": "39ac7e9f-96d2-462b-a4b2-828dc6ff126b",
+    "name": "White wire",
+    "slug": "white-wire",
+    "description": "High-quality white wires offering excellent strength, durability, and long-lasting performance for crop support systems.",
+    "base_price": "120.00",
+    "mrp": "130.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_14_34_PM.png",
+    "unit_label": "kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:39:45.442Z",
+    "updated_at": "2026-07-26T17:45:51.893Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "9437df1c-83e1-4ef1-b726-2bed40aa7cfa",
+  "fields": {
+    "category": "db1a61cb-47a4-474c-bad6-61b83b06e7c4",
+    "name": "Simco Thread",
+    "slug": "simco-thread",
+    "description": "Durable agricultural threads for tomato, capsicum, cucumber, and other vine crops, ensuring healthy plant growth and better yields.",
+    "base_price": "390.00",
+    "mrp": "419.99",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_21_04_PM.png",
+    "unit_label": "6 Per pack",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:34:07.017Z",
+    "updated_at": "2026-07-26T17:46:37.065Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "af78b098-053e-49c1-b52e-c9ab7e66c7e2",
+  "fields": {
+    "category": "b8d290bf-ed1e-4e23-9961-1a36649cbc67",
+    "name": "Petrol power Sprayer",
+    "slug": "sprayer-1",
+    "description": "High-performance petrol power sprayers designed for efficient spraying of pesticides, fertilizers, herbicides, and crop nutrients across large agricultural fields.",
+    "base_price": "9000.00",
+    "mrp": "11000.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_26_15_PM.png",
+    "unit_label": "Unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-23T12:27:49.161Z",
+    "updated_at": "2026-07-26T17:47:07.072Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "b1c0fff2-144c-467e-895d-eff7bd876f29",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "Ashirvad PVC Pipes",
+    "slug": "pvc-pipes",
+    "description": "Durable Ashirvad PVC pipes built for irrigation, water supply, and agricultural systems with superior strength and reliability.",
+    "base_price": "240.00",
+    "mrp": "260.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_19_13_PM.png",
+    "unit_label": "Per unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T19:00:15.194Z",
+    "updated_at": "2026-07-26T17:48:13.278Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "b5c5ecc4-bd29-4058-95b8-762691bac665",
+  "fields": {
+    "category": "b8d290bf-ed1e-4e23-9961-1a36649cbc67",
+    "name": "4 Strock Sprayer",
+    "slug": "in-1",
+    "description": "Powerful petrol sprayers delivering high-pressure, uniform spraying for faster and more effective crop protection.",
+    "base_price": "7000.00",
+    "mrp": "9000.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_23_13_PM.png",
+    "unit_label": "per unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.692Z",
+    "updated_at": "2026-07-26T17:49:05.141Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "b5e11fb6-ac84-44ac-bad1-750d3bd37ce0",
+  "fields": {
+    "category": "890572c4-775d-43b2-85ee-694d3dbf0697",
+    "name": "Tomoto Twine",
+    "slug": "tomoto-twine",
+    "description": "High-quality crop support twine offering excellent strength, durability, and long-lasting performance for farming applications.",
+    "base_price": "280.00",
+    "mrp": "300.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_37_10_PM.png",
+    "unit_label": "per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:44:09.414Z",
+    "updated_at": "2026-07-26T17:50:29.691Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "b627485a-a1d2-4412-a361-571197b59dbe",
+  "fields": {
+    "category": "6ee4d8e5-2fa0-497d-b1f3-b5c27d77a912",
+    "name": "16mm joint pin",
+    "slug": "16mm-joint-pin",
+    "description": "High-quality joint pin ensuring strong pipe connections, easy installation, and reliable irrigation performance.",
+    "base_price": "90.00",
+    "mrp": "100.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_00_16_PM_1cxi1JQ.png",
+    "unit_label": "100 per pacl",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T19:11:06.136Z",
+    "updated_at": "2026-07-26T17:50:57.485Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "b80e9af9-b7b8-42a5-81cd-20211e8b8948",
+  "fields": {
+    "category": "890572c4-775d-43b2-85ee-694d3dbf0697",
+    "name": "Tube Twine",
+    "slug": "tube-twine",
+    "description": "High-quality crop support twine offering excellent strength, durability, and long-lasting performance for farming applications.",
+    "base_price": "170.00",
+    "mrp": "180.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_39_40_PM.png",
+    "unit_label": "per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:45:09.498Z",
+    "updated_at": "2026-07-26T17:51:27.296Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "c6c986bd-4bd4-4b59-acfc-f12fb62be6a2",
+  "fields": {
+    "category": "e6865472-29bd-4fa3-aba1-4da1d0123441",
+    "name": "Mono Net",
+    "slug": "dg-1",
+    "description": "Premium mono nets designed to protect crops from birds, insects, and external damage while ensuring proper airflow and sunlight.",
+    "base_price": "5200.00",
+    "mrp": "5800.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_24_2026_05_26_16_PM_cIiX8vH.png",
+    "unit_label": "Per roll",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.346Z",
+    "updated_at": "2026-07-26T17:53:03.141Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "ca41874e-8084-4f5c-8472-c7f3357d7f65",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "Nova Pvc Pipes",
+    "slug": "nova-pvc-pipes",
+    "description": "Durable nova PVC pipes built for irrigation, water supply, and agricultural systems with superior strength and reliability.",
+    "base_price": "150.00",
+    "mrp": "180.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_19_13_PM_eFFjNeY.png",
+    "unit_label": "uint",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T19:02:50.171Z",
+    "updated_at": "2026-07-26T17:53:53.484Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "caa11327-b080-4728-aca9-66347cb68947",
+  "fields": {
+    "category": "e6865472-29bd-4fa3-aba1-4da1d0123441",
+    "name": "Green Side Nets",
+    "slug": "fmc-1",
+    "description": "Premium green side nets designed to protect crops from wind, dust, insects, and harsh weather while ensuring proper ventilation.",
+    "base_price": "800.00",
+    "mrp": "900.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_03_06_PM.png",
+    "unit_label": "Per Roll",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.102Z",
+    "updated_at": "2026-07-26T17:55:56.135Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "cda42f8e-6d41-4b72-b96e-33c3a9e43870",
+  "fields": {
+    "category": "b8d290bf-ed1e-4e23-9961-1a36649cbc67",
+    "name": "Auto kisan Mobile stater",
+    "slug": "auto-kisan-mobile-stater",
+    "description": "Control your agricultural motor from anywhere using your mobile. Smart, safe, and reliable with advanced motor protection.",
+    "base_price": "6800.00",
+    "mrp": "8000.00",
+    "stock": 0,
+    "image": "products/ChatGPT_Image_Jul_26_2026_09_03_36_PM.png",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-26T16:16:45.877Z",
+    "updated_at": "2026-07-26T16:16:45.877Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "d65f60c3-b424-42b1-9b0e-946baaaa3daa",
+  "fields": {
+    "category": "b7ee799c-c1d8-4c70-8dc1-c6cdc50b9ac4",
+    "name": "Kaveri Flat Drip 500m",
+    "slug": "kaveri-flat-drip",
+    "description": "High-quality flat drip irrigation providing uniform water flow, reduced water wastage, and improved agricultural productivity.",
+    "base_price": "2600.00",
+    "mrp": "2800.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_38_37_PM.png",
+    "unit_label": "per roll",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:55:22.813Z",
+    "updated_at": "2026-07-26T17:58:16.021Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "da8f3850-dd51-4a0b-a6e3-ff2e79291ff2",
+  "fields": {
+    "category": "6ee4d8e5-2fa0-497d-b1f3-b5c27d77a912",
+    "name": "16mm Paper Drip joint",
+    "slug": "16mm-paper-drip-joint",
+    "description": "Reliable connectors designed for drip irrigation systems, offering secure fittings and smooth water distribution.",
+    "base_price": "140.00",
+    "mrp": "150.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_14_05_PM_NrsGzz4.png",
+    "unit_label": "100 per pack",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T19:18:08.137Z",
+    "updated_at": "2026-07-26T17:59:03.066Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "de8865a1-81c0-4272-968c-ad41534504c4",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "Equal tee",
+    "slug": "equal-tee",
+    "description": "fittings",
+    "base_price": "40.00",
+    "mrp": "43.00",
+    "stock": 0,
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_5.27.40_PM.jpeg",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-26T16:06:49.898Z",
+    "updated_at": "2026-07-26T18:00:21.664Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "df92eff2-5d43-4789-ba78-3838af8eef54",
+  "fields": {
+    "category": "b8d290bf-ed1e-4e23-9961-1a36649cbc67",
+    "name": "Power weeder",
+    "slug": "km-2",
+    "description": "High-performance power weeders designed for efficient weed removal, soil cultivation, and improved crop productivity with less manual effort.",
+    "base_price": "23000.00",
+    "mrp": "29999.00",
+    "stock": 50,
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_7.09.04_PM_1.jpeg",
+    "unit_label": "unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.270Z",
+    "updated_at": "2026-07-26T18:00:51.007Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "dffb61a8-7fb9-4f7a-bb17-35aff9035580",
+  "fields": {
+    "category": "9ec3a019-590c-45a5-84f0-27f091d8aea5",
+    "name": "Tiger Crop cover",
+    "slug": "tiger-crop-cover",
+    "description": "High-quality crop covers that provide excellent protection against pests, frost, wind, and excessive sunlight for improved crop performance.",
+    "base_price": "5300.00",
+    "mrp": "5799.98",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_55_28_PM.png",
+    "unit_label": "per roll",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:51:09.731Z",
+    "updated_at": "2026-07-26T18:01:12.909Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "f3f7ac1a-3d56-4cf5-9b62-8eab595c76f5",
+  "fields": {
+    "category": "6ee4d8e5-2fa0-497d-b1f3-b5c27d77a912",
+    "name": "16mm gate wall",
+    "slug": "16mm-gate-wall",
+    "description": "High-quality 16mm fittings ensuring leak-proof connections, easy installation, and long-lasting durability.",
+    "base_price": "190.00",
+    "mrp": "250.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_11_55_PM.png",
+    "unit_label": "100 per pack",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T19:22:51.950Z",
+    "updated_at": "2026-07-26T18:01:46.727Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "f72b4eca-a433-4c50-9d67-00abb5253001",
+  "fields": {
+    "category": "e6865472-29bd-4fa3-aba1-4da1d0123441",
+    "name": "Insect Net",
+    "slug": "km-1",
+    "description": "Premium insect nets designed to protect crops from harmful insects while allowing proper airflow, sunlight, and healthy plant growth.",
+    "base_price": "7500.00",
+    "mrp": "8000.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_53_35_PM.png",
+    "unit_label": "Per roll",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.185Z",
+    "updated_at": "2026-07-26T18:02:21.049Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "f823a843-d2e9-4a7c-abbb-ea9fa31e9951",
+  "fields": {
+    "category": "b734b668-e261-4839-b07f-03f4b2dcd535",
+    "name": "Gold Gate Wall 63mm",
+    "slug": "ds-1",
+    "description": "Premium gate valves designed to provide smooth water flow control and reliable performance in drip irrigation systems.",
+    "base_price": "130.00",
+    "mrp": "325.00",
+    "stock": 50,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_02_00_17_PM_wTbwo4f.png",
+    "unit_label": "Unit",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-23T12:27:49.388Z",
+    "updated_at": "2026-07-26T18:03:17.828Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": "ff144771-6e6e-46bb-9604-3a5025fb837c",
+  "fields": {
+    "category": "39ac7e9f-96d2-462b-a4b2-828dc6ff126b",
+    "name": "Black wire",
+    "slug": "wire",
+    "description": "High-quality black wires offering excellent strength, durability, and long-lasting performance for crop support systems.",
+    "base_price": "110.00",
+    "mrp": "120.00",
+    "stock": 0,
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_15_52_PM.png",
+    "unit_label": "per kg",
+    "is_available": true,
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-25T18:40:49.588Z",
+    "updated_at": "2026-07-26T18:04:20.354Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "02b7d684-ff96-4d92-9855-1f7dd9e72c25",
+  "fields": {
+    "product": "626d932c-595e-49b5-bd2a-a04d024e712b",
+    "name": "Y pin",
+    "sku": "1",
+    "price": "140.00",
+    "mrp": "150.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:15:43.354Z",
+    "updated_at": "2026-07-26T17:24:00.716Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "08274673-ebd0-4768-8bd5-dd58eb536f85",
+  "fields": {
+    "product": "78609799-56c9-416b-bf9b-bb55ef450e4b",
+    "name": "2m",
+    "sku": "4",
+    "price": "5200.00",
+    "mrp": "5400.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T15:28:13.882Z",
+    "updated_at": "2026-07-26T17:28:44.400Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "09365f2c-f40d-4726-8127-090fae8f7cd8",
+  "fields": {
+    "product": "5e1d0ab2-f6ae-4a9d-9ec6-55f2e48ef028",
+    "name": "1 roll",
+    "sku": "1",
+    "price": "8200.00",
+    "mrp": "8500.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T18:52:46.572Z",
+    "updated_at": "2026-07-26T17:23:23.817Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "09af99ca-902c-4ade-9c6d-f575408ca23b",
+  "fields": {
+    "product": "334f246a-6aaa-45f1-80ea-b2500fd16ef4",
+    "name": "50mm",
+    "sku": "2",
+    "price": "22.00",
+    "mrp": "24.00",
+    "stock": 98,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T15:59:42.341Z",
+    "updated_at": "2026-07-26T17:18:02.554Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "0bcfb440-4d4d-4fd8-97c2-594590285e45",
+  "fields": {
+    "product": "cda42f8e-6d41-4b72-b96e-33c3a9e43870",
+    "name": "Auto kisan Mobile stater",
+    "sku": "1",
+    "price": "6800.00",
+    "mrp": "8000.00",
+    "stock": 10,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:16:45.945Z",
+    "updated_at": "2026-07-26T16:16:45.945Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "102fc67d-22e3-48d1-b3f7-eeeebab80680",
+  "fields": {
+    "product": "873d331f-2e19-4563-be04-bb697c21b5fc",
+    "name": "1",
+    "sku": "1",
+    "price": "15.00",
+    "mrp": "17.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:11:45.298Z",
+    "updated_at": "2026-07-26T17:43:55.975Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "104dd3a5-d759-4a94-9c0f-ac76da756c57",
+  "fields": {
+    "product": "2aa3d9e1-f24a-43f5-a3ac-97fb8f8b004b",
+    "name": "connecting pin",
+    "sku": "1",
+    "price": "140.00",
+    "mrp": "150.00",
+    "stock": 1000,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:20:40.491Z",
+    "updated_at": "2026-07-26T17:17:22.946Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "10fbeb50-9997-440c-94e4-54f6e4435195",
+  "fields": {
+    "product": "6c7e6698-1459-46ec-9ddc-894692699c88",
+    "name": "Mulching Paper -20 micron-400m",
+    "sku": "2",
+    "price": "1900.00",
+    "mrp": "2100.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T14:58:15.914Z",
+    "updated_at": "2026-07-26T17:25:48.705Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "11a306c7-e9c8-4879-9d80-7e3c69435fc0",
+  "fields": {
+    "product": "11944e75-41cb-4939-8529-e32f22bbb227",
+    "name": "Flat paper Drip 1000m,spacing 30cm",
+    "sku": "4",
+    "price": "1600.00",
+    "mrp": "1800.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-24T11:19:57.023Z",
+    "updated_at": "2026-07-26T17:12:09.892Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "1552e14d-8957-416e-9cbd-4550d274c12a",
+  "fields": {
+    "product": "3abcaada-b4c1-455e-92b0-2a5738901805",
+    "name": "Mulching   20 Micron-400m",
+    "sku": "2",
+    "price": "1500.00",
+    "mrp": "1700.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-23T13:51:59.498Z",
+    "updated_at": "2026-07-26T17:20:38.573Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "1f3dd696-24e2-4d2f-8199-28540834685e",
+  "fields": {
+    "product": "2a4ff468-534a-49ea-ab97-cf6435ba4a2a",
+    "name": "50mm",
+    "sku": "2",
+    "price": "90.00",
+    "mrp": "110.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:52:08.940Z",
+    "updated_at": "2026-07-26T17:16:28.029Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "27644c91-5b8d-4326-90a2-2fe14344f156",
+  "fields": {
+    "product": "334f246a-6aaa-45f1-80ea-b2500fd16ef4",
+    "name": "40mm",
+    "sku": "1",
+    "price": "18.00",
+    "mrp": "20.04",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T15:59:42.312Z",
+    "updated_at": "2026-07-26T17:18:02.502Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "2a2b115e-9ded-40e3-89c0-a53e597b2fb8",
+  "fields": {
+    "product": "334f246a-6aaa-45f1-80ea-b2500fd16ef4",
+    "name": "63",
+    "sku": "3",
+    "price": "25.00",
+    "mrp": "27.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T15:59:42.360Z",
+    "updated_at": "2026-07-26T17:18:02.602Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "2c7121d6-8bad-4239-bfe1-8d25a543064a",
+  "fields": {
+    "product": "f3f7ac1a-3d56-4cf5-9b62-8eab595c76f5",
+    "name": "Gate wall",
+    "sku": "1",
+    "price": "190.00",
+    "mrp": "250.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:22:52.007Z",
+    "updated_at": "2026-07-26T18:01:46.809Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "2cc4c439-3e8d-4f6d-8820-c694d89eb0de",
+  "fields": {
+    "product": "caa11327-b080-4728-aca9-66347cb68947",
+    "name": "Green Side Nets 10*50",
+    "sku": "4",
+    "price": "2000.00",
+    "mrp": "2100.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:23:48.290Z",
+    "updated_at": "2026-07-26T17:55:56.162Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "2dffb14d-56ac-4459-a265-a0197c4f2120",
+  "fields": {
+    "product": "012078be-7b0c-4f5a-ad6c-9573d381db24",
+    "name": "Fiber Stick 5mm",
+    "sku": "1",
+    "price": "2300.00",
+    "mrp": "2600.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T14:33:38.357Z",
+    "updated_at": "2026-07-26T17:10:07.595Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "30a37172-fbc8-4011-b35d-7c092ec4b11c",
+  "fields": {
+    "product": "b1c0fff2-144c-467e-895d-eff7bd876f29",
+    "name": "40mm",
+    "sku": "1",
+    "price": "240.00",
+    "mrp": "260.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:00:15.264Z",
+    "updated_at": "2026-07-26T17:48:13.329Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "35cacfde-aa34-447c-aeea-c27aaaa294c9",
+  "fields": {
+    "product": "6c7e6698-1459-46ec-9ddc-894692699c88",
+    "name": "Mulching Paper -16 micron-400m",
+    "sku": "1",
+    "price": "1600.00",
+    "mrp": "1799.98",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T14:58:15.885Z",
+    "updated_at": "2026-07-26T17:25:48.672Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "36a4bc2f-50f0-4ad0-9d43-86741fadaa04",
+  "fields": {
+    "product": "84bddc5f-4858-4c85-952c-1863b4cc4476",
+    "name": "Battery Sprayer 18L -single motor",
+    "sku": "1",
+    "price": "2500.00",
+    "mrp": "3500.00",
+    "stock": 20,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T16:15:09.324Z",
+    "updated_at": "2026-07-26T17:43:43.234Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "38c97926-d5ae-493d-bfc8-b4f63de6c10b",
+  "fields": {
+    "product": "b1c0fff2-144c-467e-895d-eff7bd876f29",
+    "name": "50mm",
+    "sku": "2",
+    "price": "350.00",
+    "mrp": "390.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:00:15.297Z",
+    "updated_at": "2026-07-26T17:48:13.349Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "3d36f019-5678-41dd-8b6f-7330701ce6f3",
+  "fields": {
+    "product": "18762b3c-21ba-4b85-9abe-3146baf76bd8",
+    "name": "250ml",
+    "sku": "3",
+    "price": "150.00",
+    "mrp": "210.00",
+    "stock": 98,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T18:00:22.156Z",
+    "updated_at": "2026-07-26T17:13:39.678Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "3dd7a1f5-d855-4a73-a817-8697d22feff2",
+  "fields": {
+    "product": "18762b3c-21ba-4b85-9abe-3146baf76bd8",
+    "name": "100ml",
+    "sku": "2",
+    "price": "80.00",
+    "mrp": "105.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T18:00:22.140Z",
+    "updated_at": "2026-07-26T17:13:39.645Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "41cfd574-f686-49cd-8fff-c8372a2010e4",
+  "fields": {
+    "product": "84bddc5f-4858-4c85-952c-1863b4cc4476",
+    "name": "Battery Sprayer 20L -Double motor",
+    "sku": "2",
+    "price": "3000.00",
+    "mrp": "4500.00",
+    "stock": 20,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T16:17:28.878Z",
+    "updated_at": "2026-07-26T17:43:43.256Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "49a08f4e-15ee-4235-b47a-a54c04fa369c",
+  "fields": {
+    "product": "01c95934-06c8-4776-84bb-cb68799f1ea8",
+    "name": "63",
+    "sku": "3",
+    "price": "50.00",
+    "mrp": "52.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:02:17.783Z",
+    "updated_at": "2026-07-26T16:02:17.783Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "50ea4442-aa4e-4de9-a909-83ce3b67ca5b",
+  "fields": {
+    "product": "0009c80f-fcd4-4f68-abc0-6545001ac197",
+    "name": "1",
+    "sku": "1",
+    "price": "50.00",
+    "mrp": "51.98",
+    "stock": 150,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:13:22.452Z",
+    "updated_at": "2026-07-26T18:05:08.384Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "52103c4c-d75b-4346-905a-6be69e6668d9",
+  "fields": {
+    "product": "f823a843-d2e9-4a7c-abbb-ea9fa31e9951",
+    "name": "Gold Gate Wall 40mm",
+    "sku": "3",
+    "price": "150.00",
+    "mrp": "325.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:31:22.032Z",
+    "updated_at": "2026-07-26T18:03:17.892Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "538460e0-e626-4dfd-94fd-439f281e17ba",
+  "fields": {
+    "product": "3b365fb0-99ce-4812-8de7-592445acb519",
+    "name": "premium",
+    "sku": "2",
+    "price": "450.00",
+    "mrp": "470.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:20:56.622Z",
+    "updated_at": "2026-07-26T16:20:56.622Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "53a5abce-5331-49a7-b9ed-6d95936cff29",
+  "fields": {
+    "product": "f823a843-d2e9-4a7c-abbb-ea9fa31e9951",
+    "name": "Gold Gate Wall 50mm",
+    "sku": "2",
+    "price": "180.00",
+    "mrp": "425.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:31:21.951Z",
+    "updated_at": "2026-07-26T18:03:17.914Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "54065753-bf5a-454e-ab75-df3446b1b2a5",
+  "fields": {
+    "product": "de8865a1-81c0-4272-968c-ad41534504c4",
+    "name": "60mm",
+    "sku": "3",
+    "price": "60.00",
+    "mrp": "63.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:06:49.985Z",
+    "updated_at": "2026-07-26T18:00:21.775Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "54f34ab9-d399-46fe-ba1f-5890da162406",
+  "fields": {
+    "product": "75a01ebe-fb10-44e3-a63a-1b46be41ae1c",
+    "name": "Inline Drip - 30cm 400m Gold",
+    "sku": "2",
+    "price": "1800.00",
+    "mrp": "2000.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T15:05:45.079Z",
+    "updated_at": "2026-07-26T17:27:39.707Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "5741781b-3e7b-4480-83d9-64ea2c317df3",
+  "fields": {
+    "product": "f823a843-d2e9-4a7c-abbb-ea9fa31e9951",
+    "name": "Gold Gate Wall 63mm",
+    "sku": "1",
+    "price": "250.00",
+    "mrp": "680.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:31:21.874Z",
+    "updated_at": "2026-07-26T18:03:17.943Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "593fffbf-9434-42cc-b89c-bd0af8c4734f",
+  "fields": {
+    "product": "ca41874e-8084-4f5c-8472-c7f3357d7f65",
+    "name": "40mm",
+    "sku": "1",
+    "price": "150.00",
+    "mrp": "180.00",
+    "stock": 1000,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:02:50.226Z",
+    "updated_at": "2026-07-26T17:53:53.517Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "5b41465b-f942-4f2d-85e4-d12debc68461",
+  "fields": {
+    "product": "df92eff2-5d43-4789-ba78-3838af8eef54",
+    "name": "Manual Starter",
+    "sku": "1",
+    "price": "23000.00",
+    "mrp": null,
+    "stock": 10,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T16:34:04.553Z",
+    "updated_at": "2026-07-26T18:00:51.051Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "5c6d8bf5-0704-44c6-b051-5f8f76f640a2",
+  "fields": {
+    "product": "75a01ebe-fb10-44e3-a63a-1b46be41ae1c",
+    "name": "Inline Drip - 20cm 400m Gold",
+    "sku": "1",
+    "price": "1950.00",
+    "mrp": "2200.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T15:05:45.042Z",
+    "updated_at": "2026-07-26T17:27:39.676Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "5d98df97-f9fe-4ba7-85a2-a72ca77ed431",
+  "fields": {
+    "product": "7f1bf190-4287-47b6-8bd7-50d6833989d1",
+    "name": "40mm",
+    "sku": "1",
+    "price": "20.00",
+    "mrp": "22.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:10:44.212Z",
+    "updated_at": "2026-07-26T16:10:44.212Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "5e12bb26-aac1-4c96-8018-abb64d2b13a9",
+  "fields": {
+    "product": "397a42f2-61c3-4338-95fc-a7af286b8c69",
+    "name": "end",
+    "sku": "1",
+    "price": "90.00",
+    "mrp": "100.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:13:52.029Z",
+    "updated_at": "2026-07-26T17:19:29.318Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "5f11d61c-dd8b-44ee-a2b6-a2f6e430b32e",
+  "fields": {
+    "product": "9437df1c-83e1-4ef1-b726-2bed40aa7cfa",
+    "name": "200grms",
+    "sku": "1",
+    "price": "390.00",
+    "mrp": "420.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T18:34:07.096Z",
+    "updated_at": "2026-07-26T17:46:37.116Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "5f6d1d81-be16-4338-8a3a-a6596bf0969f",
+  "fields": {
+    "product": "5f71ea01-e627-4181-baee-b197820ad5a6",
+    "name": "rubber",
+    "sku": "1",
+    "price": "90.00",
+    "mrp": "100.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:05:51.690Z",
+    "updated_at": "2026-07-26T17:23:40.783Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "61e59a80-6845-4c2b-b8e5-c74cd8f00e12",
+  "fields": {
+    "product": "1a138532-f1b0-4e5e-9570-92cd068decac",
+    "name": "inline drip silver 30cm",
+    "sku": "3",
+    "price": "1650.00",
+    "mrp": "1800.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-24T11:26:09.448Z",
+    "updated_at": "2026-07-26T17:14:27.547Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "6271698f-2b68-4fb1-a2ab-ebe44957ff4e",
+  "fields": {
+    "product": "df92eff2-5d43-4789-ba78-3838af8eef54",
+    "name": "Self Starter",
+    "sku": "2",
+    "price": "2500.00",
+    "mrp": null,
+    "stock": 10,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T16:34:04.575Z",
+    "updated_at": "2026-07-26T18:00:51.110Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "6acf94a1-21b3-49fb-94e7-38ab26883f4c",
+  "fields": {
+    "product": "b627485a-a1d2-4412-a361-571197b59dbe",
+    "name": "joint pin",
+    "sku": "1",
+    "price": "90.00",
+    "mrp": "100.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:11:06.190Z",
+    "updated_at": "2026-07-26T17:50:57.542Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "6b3ec524-3c1c-42ee-9430-af3ecf3e71c0",
+  "fields": {
+    "product": "da8f3850-dd51-4a0b-a6e3-ff2e79291ff2",
+    "name": "Drip joint",
+    "sku": "1",
+    "price": "140.00",
+    "mrp": "150.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:18:08.210Z",
+    "updated_at": "2026-07-26T17:59:03.119Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "6e62ec17-3386-403f-96b9-dd6a93b8f1a5",
+  "fields": {
+    "product": "3abcaada-b4c1-455e-92b0-2a5738901805",
+    "name": "Mulching 30 Micron-400m",
+    "sku": "4",
+    "price": "2300.00",
+    "mrp": "2500.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T14:49:03.336Z",
+    "updated_at": "2026-07-26T17:20:38.637Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "6e7385de-ab7c-44c5-8346-a3a10aaf651e",
+  "fields": {
+    "product": "11944e75-41cb-4939-8529-e32f22bbb227",
+    "name": "Flat paper Drip 700m,spacing 30cm",
+    "sku": "1",
+    "price": "1300.00",
+    "mrp": "1500.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-23T13:46:15.922Z",
+    "updated_at": "2026-07-26T17:12:09.983Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "722dbe22-5f8e-408d-9712-9cb8825cc32f",
+  "fields": {
+    "product": "6c7e6698-1459-46ec-9ddc-894692699c88",
+    "name": "Mulching Paper  25 micron-400m",
+    "sku": "3",
+    "price": "2300.00",
+    "mrp": "2500.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T14:58:15.980Z",
+    "updated_at": "2026-07-26T17:25:48.637Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "72ad9f4d-a4a3-4f1a-a422-a9e62537f4a7",
+  "fields": {
+    "product": "88ff07f9-385d-476d-88b8-87aa04f4bc72",
+    "name": "connecter pin",
+    "sku": "1",
+    "price": "90.00",
+    "mrp": "100.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:09:27.624Z",
+    "updated_at": "2026-07-26T17:44:16.155Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "74741ba0-db5e-40c8-a3e1-6c32c7787389",
+  "fields": {
+    "product": "18762b3c-21ba-4b85-9abe-3146baf76bd8",
+    "name": "50ml",
+    "sku": "1",
+    "price": "45.00",
+    "mrp": "78.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T18:00:21.973Z",
+    "updated_at": "2026-07-26T17:13:39.709Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "7575c1aa-140b-497c-acea-ac666435346a",
+  "fields": {
+    "product": "6c7e6698-1459-46ec-9ddc-894692699c88",
+    "name": "Mulching Paper 30 micron-400m",
+    "sku": "4",
+    "price": "2800.00",
+    "mrp": "3000.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T14:58:16.031Z",
+    "updated_at": "2026-07-26T17:25:48.731Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "7accb74c-214a-48f8-a0ea-f5cc7163579d",
+  "fields": {
+    "product": "d65f60c3-b424-42b1-9b0e-946baaaa3daa",
+    "name": "40",
+    "sku": "3",
+    "price": "2500.00",
+    "mrp": "2700.00",
+    "stock": 102,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T17:58:16.090Z",
+    "updated_at": "2026-07-26T17:58:16.090Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "7b754f10-d084-48c6-ac6e-0135a128adbe",
+  "fields": {
+    "product": "caa11327-b080-4728-aca9-66347cb68947",
+    "name": "Green Side Nets 5*50",
+    "sku": "1",
+    "price": "800.00",
+    "mrp": "900.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:23:48.184Z",
+    "updated_at": "2026-07-26T17:55:56.190Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "83b15a57-09df-4141-982c-7715fabb63b9",
+  "fields": {
+    "product": "ca41874e-8084-4f5c-8472-c7f3357d7f65",
+    "name": "75mm",
+    "sku": "4",
+    "price": "380.00",
+    "mrp": "420.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:02:50.369Z",
+    "updated_at": "2026-07-26T17:53:53.592Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "856ce40f-e1f2-4dff-aa66-f69871d0813a",
+  "fields": {
+    "product": "2a4ff468-534a-49ea-ab97-cf6435ba4a2a",
+    "name": "63mm",
+    "sku": "3",
+    "price": "120.00",
+    "mrp": "150.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:52:08.958Z",
+    "updated_at": "2026-07-26T17:16:28.061Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "857647d0-71b3-4119-b9e1-dfc06af32a2a",
+  "fields": {
+    "product": "ca41874e-8084-4f5c-8472-c7f3357d7f65",
+    "name": "63mm",
+    "sku": "3",
+    "price": "280.00",
+    "mrp": "320.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:02:50.296Z",
+    "updated_at": "2026-07-26T17:53:53.564Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "86c3e3ea-b187-4aaa-94f9-25d79a4c54c6",
+  "fields": {
+    "product": "7b301acd-6bcb-4be7-9d2a-f52cede9dde3",
+    "name": "white",
+    "sku": "1",
+    "price": "180.00",
+    "mrp": "200.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T18:46:52.636Z",
+    "updated_at": "2026-07-26T17:30:26.242Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "8a308363-45c7-4643-be09-f1600f9cd7c7",
+  "fields": {
+    "product": "3b365fb0-99ce-4812-8de7-592445acb519",
+    "name": "normal",
+    "sku": "1",
+    "price": "250.00",
+    "mrp": "260.00",
+    "stock": 400,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:20:56.603Z",
+    "updated_at": "2026-07-26T16:20:56.603Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "8b317465-356c-4831-8c5e-6d436268f144",
+  "fields": {
+    "product": "0d418889-9c37-4573-90fd-2f67a7c66d3c",
+    "name": "1kg",
+    "sku": "1",
+    "price": "320.00",
+    "mrp": "350.00",
+    "stock": 99,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:26:01.854Z",
+    "updated_at": "2026-07-26T17:10:36.569Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "8d928183-2352-4458-9997-d7607b5d1e50",
+  "fields": {
+    "product": "78609799-56c9-416b-bf9b-bb55ef450e4b",
+    "name": "2.5 ft",
+    "sku": "2",
+    "price": "2080.00",
+    "mrp": "2280.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T15:28:13.833Z",
+    "updated_at": "2026-07-26T17:28:44.376Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "8e8bc457-601f-4674-97ab-71d0484b0405",
+  "fields": {
+    "product": "9437df1c-83e1-4ef1-b726-2bed40aa7cfa",
+    "name": "250grms",
+    "sku": "2",
+    "price": "420.00",
+    "mrp": "450.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T18:34:07.126Z",
+    "updated_at": "2026-07-26T17:46:37.146Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "8eb61d35-b18f-4b31-a6f5-c2224a8a626b",
+  "fields": {
+    "product": "78609799-56c9-416b-bf9b-bb55ef450e4b",
+    "name": "weed mate 100gsm-2ft",
+    "sku": "1",
+    "price": "1560.00",
+    "mrp": "1760.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T15:28:13.814Z",
+    "updated_at": "2026-07-26T17:28:44.418Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "90679640-b0c6-4f05-8a3f-2f86e08f7cce",
+  "fields": {
+    "product": "78609799-56c9-416b-bf9b-bb55ef450e4b",
+    "name": "1m",
+    "sku": "3",
+    "price": "2600.00",
+    "mrp": "2800.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T15:28:13.863Z",
+    "updated_at": "2026-07-26T17:28:44.343Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "9869999f-3348-4e1e-a256-7532fe30247b",
+  "fields": {
+    "product": "c6c986bd-4bd4-4b59-acfc-f12fb62be6a2",
+    "name": "Mono net 2*100=200",
+    "sku": "2",
+    "price": "5200.00",
+    "mrp": "5800.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T16:51:43.738Z",
+    "updated_at": "2026-07-26T17:53:03.175Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "9c83cb5b-9403-4d75-97ce-c20633a53feb",
+  "fields": {
+    "product": "3abcaada-b4c1-455e-92b0-2a5738901805",
+    "name": "Mulching  25 Micron-400m",
+    "sku": "1",
+    "price": "1900.00",
+    "mrp": "2200.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-23T13:51:59.431Z",
+    "updated_at": "2026-07-26T17:20:38.612Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "a12b12bc-6048-4c76-930b-8886258bce1f",
+  "fields": {
+    "product": "7d801c0a-6513-45d6-9be2-011e172b9f07",
+    "name": "4 Lens Solar CCTV Camera",
+    "sku": "3",
+    "price": "9500.00",
+    "mrp": "17999.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T15:33:01.996Z",
+    "updated_at": "2026-07-26T17:32:07.429Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "a31d8562-29c8-4935-9fa2-3c484e4d1875",
+  "fields": {
+    "product": "ca41874e-8084-4f5c-8472-c7f3357d7f65",
+    "name": "50mm",
+    "sku": "2",
+    "price": "240.00",
+    "mrp": "280.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:02:50.264Z",
+    "updated_at": "2026-07-26T17:53:53.542Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "a3ce522a-04dc-4d31-b12b-97d2f90764d9",
+  "fields": {
+    "product": "de8865a1-81c0-4272-968c-ad41534504c4",
+    "name": "40mm",
+    "sku": "1",
+    "price": "40.00",
+    "mrp": "43.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:06:49.948Z",
+    "updated_at": "2026-07-26T18:00:21.728Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "a4af6727-e39e-424e-9f29-a97f6cab5adc",
+  "fields": {
+    "product": "c6c986bd-4bd4-4b59-acfc-f12fb62be6a2",
+    "name": "Mono net 3.2*100=320",
+    "sku": "1",
+    "price": "8320.00",
+    "mrp": "8640.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T16:51:43.683Z",
+    "updated_at": "2026-07-26T17:53:03.195Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "a9786bcd-3c89-479a-bc24-816625f8bffc",
+  "fields": {
+    "product": "7d801c0a-6513-45d6-9be2-011e172b9f07",
+    "name": "3 Lens Solar CCTV Camera",
+    "sku": "2",
+    "price": "8000.00",
+    "mrp": "16999.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T15:33:01.963Z",
+    "updated_at": "2026-07-26T17:32:07.412Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "a9deee96-20b5-40f6-851c-33fefeb6648c",
+  "fields": {
+    "product": "11944e75-41cb-4939-8529-e32f22bbb227",
+    "name": "Flat paper Drip 1000m,spacing 15cm",
+    "sku": "3",
+    "price": "1700.00",
+    "mrp": "1900.00",
+    "stock": 97,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-24T11:19:57.005Z",
+    "updated_at": "2026-07-26T17:12:09.859Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "aa5f09ed-40c7-45e4-9477-1f3ba4c93f7e",
+  "fields": {
+    "product": "3abcaada-b4c1-455e-92b0-2a5738901805",
+    "name": "Mulching  16 Micron-400m",
+    "sku": "3",
+    "price": "1300.00",
+    "mrp": "1500.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-23T13:51:59.623Z",
+    "updated_at": "2026-07-26T17:20:38.592Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "aa6a2f1a-edc9-422d-bc5a-5505922d94ca",
+  "fields": {
+    "product": "b1c0fff2-144c-467e-895d-eff7bd876f29",
+    "name": "63mm",
+    "sku": "4",
+    "price": "400.00",
+    "mrp": "450.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:00:15.325Z",
+    "updated_at": "2026-07-26T17:48:13.369Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "aa85ef82-94ee-4edf-9c78-01bdad9b3167",
+  "fields": {
+    "product": "33c238d4-92df-4a72-b9c4-fd8fc58c5aa6",
+    "name": "1",
+    "sku": "1",
+    "price": "120.00",
+    "mrp": "150.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T17:18:45.187Z",
+    "updated_at": "2026-07-26T17:18:45.187Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "ab85f77b-880c-4377-b96e-44eee982bd11",
+  "fields": {
+    "product": "de8865a1-81c0-4272-968c-ad41534504c4",
+    "name": "50mm",
+    "sku": "2",
+    "price": "50.00",
+    "mrp": "53.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:06:49.965Z",
+    "updated_at": "2026-07-26T18:00:21.752Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "adb4b153-bb19-4afc-b5d2-3452d733239a",
+  "fields": {
+    "product": "b1c0fff2-144c-467e-895d-eff7bd876f29",
+    "name": "75mm",
+    "sku": "5",
+    "price": "580.00",
+    "mrp": "630.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T19:00:15.345Z",
+    "updated_at": "2026-07-26T17:48:13.389Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "afe99c08-81c1-4095-8fe1-182ff50daf40",
+  "fields": {
+    "product": "2a4ff468-534a-49ea-ab97-cf6435ba4a2a",
+    "name": "40mm",
+    "sku": "1",
+    "price": "80.00",
+    "mrp": "100.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:52:08.923Z",
+    "updated_at": "2026-07-26T17:16:28.000Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "b196710d-ec0e-4fb8-9d6e-bb20c660a690",
+  "fields": {
+    "product": "7b301acd-6bcb-4be7-9d2a-f52cede9dde3",
+    "name": "brown",
+    "sku": "2",
+    "price": "180.00",
+    "mrp": "200.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T18:46:52.661Z",
+    "updated_at": "2026-07-26T17:30:26.214Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "b2d1930c-2f63-45d2-97c6-d6bdc5d4461d",
+  "fields": {
+    "product": "11944e75-41cb-4939-8529-e32f22bbb227",
+    "name": "Flat paper Drip 700m,spacing 15cm",
+    "sku": "2",
+    "price": "1400.00",
+    "mrp": "1600.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-23T13:46:16.009Z",
+    "updated_at": "2026-07-26T17:12:09.951Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "bf0b1d53-85b5-460b-86b8-b020989fa917",
+  "fields": {
+    "product": "f72b4eca-a433-4c50-9d67-00abb5253001",
+    "name": "Insect Net 120Gsm 2.5*100 = 250",
+    "sku": "2",
+    "price": "8750.00",
+    "mrp": "9250.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T16:56:00.780Z",
+    "updated_at": "2026-07-26T18:02:21.144Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "c059cf90-15b2-4f87-9cfb-c33c8ba8712d",
+  "fields": {
+    "product": "4452890e-1a7e-4722-88ee-a448f0cca5cf",
+    "name": "100ml",
+    "sku": "2",
+    "price": "80.00",
+    "mrp": "96.00",
+    "stock": 86,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:56:56.443Z",
+    "updated_at": "2026-07-26T17:22:04.870Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "c1b6d30a-e1d0-4f15-ab5c-66a300206033",
+  "fields": {
+    "product": "dffb61a8-7fb9-4f7a-bb17-35aff9035580",
+    "name": "1 roll",
+    "sku": "1",
+    "price": "5300.00",
+    "mrp": "5800.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T18:51:09.795Z",
+    "updated_at": "2026-07-26T18:01:12.956Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "c2be42d5-aebb-4412-b134-e5eb0dfeee50",
+  "fields": {
+    "product": "8426377d-aeef-441a-b216-3b4f844ece7f",
+    "name": "220ml paper cup",
+    "sku": "1",
+    "price": "230.00",
+    "mrp": "260.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T08:13:11.671Z",
+    "updated_at": "2026-07-26T17:42:37.259Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "c37b09d0-49fa-43a8-8f54-41e34f50bb32",
+  "fields": {
+    "product": "68da36f3-1b2e-4b66-844a-e1a24500d884",
+    "name": "1kg",
+    "sku": "1",
+    "price": "65.00",
+    "mrp": "75.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T18:47:49.962Z",
+    "updated_at": "2026-07-26T17:24:46.026Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "c6893d46-f0f8-4939-9f18-26fef859996a",
+  "fields": {
+    "product": "01c95934-06c8-4776-84bb-cb68799f1ea8",
+    "name": "40mm",
+    "sku": "1",
+    "price": "30.00",
+    "mrp": "32.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:02:17.731Z",
+    "updated_at": "2026-07-26T16:02:17.731Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "cd2fad4a-4546-4a74-bc18-6a3910dceaf0",
+  "fields": {
+    "product": "1b1e5bae-5a3c-4ed3-9473-35a5c78349e6",
+    "name": "Tape net 50% shade 70 gsm-3*100=300",
+    "sku": "1",
+    "price": "5700.00",
+    "mrp": "6600.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-24T11:34:51.979Z",
+    "updated_at": "2026-07-26T17:15:38.836Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "d3bf289d-fd47-4a8e-ae0d-9a18d9832990",
+  "fields": {
+    "product": "11944e75-41cb-4939-8529-e32f22bbb227",
+    "name": "Flat paper Drip 1000m,spacing 40cm",
+    "sku": "5",
+    "price": "1700.00",
+    "mrp": "1900.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-24T11:19:57.039Z",
+    "updated_at": "2026-07-26T17:12:09.925Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "d52f6826-40f4-4db7-b3da-856921a7c1fd",
+  "fields": {
+    "product": "1b1e5bae-5a3c-4ed3-9473-35a5c78349e6",
+    "name": "Tape net 50% shade 80 gsm-3*100=300",
+    "sku": "2",
+    "price": "6600.00",
+    "mrp": "7200.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-24T11:34:51.994Z",
+    "updated_at": "2026-07-26T17:15:38.857Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "d9b42841-53e0-4c58-b48d-9dc2768c3870",
+  "fields": {
+    "product": "7d801c0a-6513-45d6-9be2-011e172b9f07",
+    "name": "2 Lens Solar CCTV Camera",
+    "sku": "1",
+    "price": "6000.00",
+    "mrp": "8000.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T15:33:01.930Z",
+    "updated_at": "2026-07-26T17:32:07.392Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "dc36f4a6-4ab5-40d9-85e8-be025568c649",
+  "fields": {
+    "product": "d65f60c3-b424-42b1-9b0e-946baaaa3daa",
+    "name": "20cm",
+    "sku": "1",
+    "price": "2700.00",
+    "mrp": "2900.00",
+    "stock": 99,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T17:58:16.056Z",
+    "updated_at": "2026-07-26T17:58:16.056Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "deef6eff-ae95-4c54-82b9-d392a7aa00cb",
+  "fields": {
+    "product": "caa11327-b080-4728-aca9-66347cb68947",
+    "name": "Green Side Nets 8*50",
+    "sku": "3",
+    "price": "1500.00",
+    "mrp": "1600.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:23:48.242Z",
+    "updated_at": "2026-07-26T17:55:56.247Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "e38aa053-0fca-4f90-bc37-827b423706a0",
+  "fields": {
+    "product": "78609799-56c9-416b-bf9b-bb55ef450e4b",
+    "name": "1.5m",
+    "sku": "5",
+    "price": "3900.00",
+    "mrp": "4100.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T15:28:13.908Z",
+    "updated_at": "2026-07-26T17:28:44.318Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "e9bc1b32-781f-4e72-b9c0-1b3c78964e72",
+  "fields": {
+    "product": "4452890e-1a7e-4722-88ee-a448f0cca5cf",
+    "name": "200ml",
+    "sku": "3",
+    "price": "120.00",
+    "mrp": "136.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:56:56.471Z",
+    "updated_at": "2026-07-26T17:22:04.906Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "ed6336c3-205f-452c-9a83-607446930247",
+  "fields": {
+    "product": "f72b4eca-a433-4c50-9d67-00abb5253001",
+    "name": "Insect Net 100Gsm 2.5*100 = 250",
+    "sku": "1",
+    "price": "7500.00",
+    "mrp": "8000.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T16:56:00.741Z",
+    "updated_at": "2026-07-26T18:02:21.102Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "ef8710c2-da1d-49d7-8c18-923d97d27afc",
+  "fields": {
+    "product": "1a138532-f1b0-4e5e-9570-92cd068decac",
+    "name": "inline drip silver  20cm",
+    "sku": "4",
+    "price": "1800.00",
+    "mrp": "2000.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-24T11:26:09.463Z",
+    "updated_at": "2026-07-26T17:14:27.522Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "f1102f80-1131-43b8-9127-2255cabbc258",
+  "fields": {
+    "product": "d65f60c3-b424-42b1-9b0e-946baaaa3daa",
+    "name": "30cm",
+    "sku": "2",
+    "price": "2600.00",
+    "mrp": "2800.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T17:58:16.073Z",
+    "updated_at": "2026-07-26T17:58:16.073Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "f115c0e1-3b73-46cc-a155-42d1189d42b0",
+  "fields": {
+    "product": "7f1bf190-4287-47b6-8bd7-50d6833989d1",
+    "name": "60mm",
+    "sku": "3",
+    "price": "30.00",
+    "mrp": "32.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:10:44.257Z",
+    "updated_at": "2026-07-26T16:10:44.257Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "f367d181-3e60-4903-a222-2f31c8713b7a",
+  "fields": {
+    "product": "caa11327-b080-4728-aca9-66347cb68947",
+    "name": "Green Side Nets 6*50",
+    "sku": "2",
+    "price": "900.00",
+    "mrp": "1000.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:23:48.220Z",
+    "updated_at": "2026-07-26T17:55:56.213Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "f39585b9-3e94-4a6e-83c7-7e021415bfd2",
+  "fields": {
+    "product": "7f1bf190-4287-47b6-8bd7-50d6833989d1",
+    "name": "50mm",
+    "sku": "2",
+    "price": "25.00",
+    "mrp": "27.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:10:44.235Z",
+    "updated_at": "2026-07-26T16:10:44.235Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "f49395ed-c8fc-404c-9171-2527b0b3f413",
+  "fields": {
+    "product": "4452890e-1a7e-4722-88ee-a448f0cca5cf",
+    "name": "50ml",
+    "sku": "1",
+    "price": "50.00",
+    "mrp": "75.00",
+    "stock": 100,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-25T17:56:56.429Z",
+    "updated_at": "2026-07-26T17:22:04.985Z"
+  }
+},
+{
+  "model": "catalog.productvariant",
+  "pk": "f83a3bca-33bb-4b30-a4d1-7e6e20af14c2",
+  "fields": {
+    "product": "01c95934-06c8-4776-84bb-cb68799f1ea8",
+    "name": "50mm",
+    "sku": "2",
+    "price": "40.00",
+    "mrp": "42.00",
+    "stock": 97,
+    "sort_order": 0,
+    "is_active": true,
+    "created_at": "2026-07-26T16:02:17.765Z",
+    "updated_at": "2026-07-26T16:02:17.765Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "04304f2a-39cb-459b-846e-f41d145c398a",
+  "fields": {
+    "product": "af78b098-053e-49c1-b52e-c9ab7e66c7e2",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_26_15_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:25:37.444Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "09f428e5-2c8f-4399-96e2-cd255d89bc3e",
+  "fields": {
+    "product": "af78b098-053e-49c1-b52e-c9ab7e66c7e2",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_7.09.05_PM_1.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:25:37.449Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "0bc05700-d2ce-4250-885c-9bb6160fdc33",
+  "fields": {
+    "product": "cda42f8e-6d41-4b72-b96e-33c3a9e43870",
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_09_03_36_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-26T16:16:45.907Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "0ec21ee6-cac0-483e-9f4c-626575234d3e",
+  "fields": {
+    "product": "33c238d4-92df-4a72-b9c4-fd8fc58c5aa6",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1.38.52_PM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:16:07.152Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "0f34bc47-c59d-4aa3-ac63-d1b7ac3c072b",
+  "fields": {
+    "product": "df92eff2-5d43-4789-ba78-3838af8eef54",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_19_44_PM.png",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:32:11.062Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "0f5f9c48-5f44-47e7-8679-e253e22039ce",
+  "fields": {
+    "product": "dffb61a8-7fb9-4f7a-bb17-35aff9035580",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_55_28_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:51:09.754Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "11e7bb70-a282-428d-919b-f72aae024d18",
+  "fields": {
+    "product": "88ff07f9-385d-476d-88b8-87aa04f4bc72",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_00_16_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:09:27.594Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "1430b2d0-7853-4270-9d1f-4ded009ba491",
+  "fields": {
+    "product": "18762b3c-21ba-4b85-9abe-3146baf76bd8",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_02_14_31_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:00:21.915Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "169f5abf-abeb-45f4-8d2f-9399579d9654",
+  "fields": {
+    "product": "b80e9af9-b7b8-42a5-81cd-20211e8b8948",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_39_40_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:45:09.522Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "18356c17-1446-403a-83d0-50ce2ae99551",
+  "fields": {
+    "product": "b627485a-a1d2-4412-a361-571197b59dbe",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_00_16_PM_1cxi1JQ.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:11:06.157Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "19313eb6-1ba3-4dce-9bf0-900481cb3fb6",
+  "fields": {
+    "product": "626d932c-595e-49b5-bd2a-a04d024e712b",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_19_57_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:15:43.314Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "1cdd63a9-fd78-4a32-8b64-f60dfdad22fe",
+  "fields": {
+    "product": "7d801c0a-6513-45d6-9be2-011e172b9f07",
+    "image": "products/gallery/WhatsApp_Image_2026-07-22_at_6_6Swtl5k.31.17_AM_1.jpeg",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T15:33:01.898Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "20e7ef1f-c53b-48b1-a5f3-287698930b94",
+  "fields": {
+    "product": "b5c5ecc4-bd29-4058-95b8-762691bac665",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_23_13_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:28:26.376Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "2476b510-140e-4c4c-b1da-316a98a1350a",
+  "fields": {
+    "product": "f823a843-d2e9-4a7c-abbb-ea9fa31e9951",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_02_00_17_PM_wTbwo4f.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T17:31:21.825Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "27d8c6a3-67e3-428a-ad1d-83c8ffd44f31",
+  "fields": {
+    "product": "929f8734-8bec-45ba-80ff-538357ac182e",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_14_34_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:39:45.463Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "2a688160-fe0d-4543-bd65-bb21f36c4ae0",
+  "fields": {
+    "product": "18762b3c-21ba-4b85-9abe-3146baf76bd8",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1.38.51_PM_1.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:00:21.920Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "2c76c680-7494-4a58-9e1b-87fa33a9d6aa",
+  "fields": {
+    "product": "df92eff2-5d43-4789-ba78-3838af8eef54",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_7.09.04_PM_1.jpeg",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:34:04.503Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "2e278c51-d21e-482d-ad5d-f2f3465209c3",
+  "fields": {
+    "product": "68da36f3-1b2e-4b66-844a-e1a24500d884",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_27_45_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:27:40.612Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "312f1437-9c6d-43aa-8587-a6336b292f4a",
+  "fields": {
+    "product": "3abcaada-b4c1-455e-92b0-2a5738901805",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_40_01_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T14:49:03.288Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "352c0fe8-89a5-4f9f-b15e-d905399b7231",
+  "fields": {
+    "product": "5e1d0ab2-f6ae-4a9d-9ec6-55f2e48ef028",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_52_02_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:52:46.518Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "3670878d-29d6-4ca2-98ac-742bc9e20624",
+  "fields": {
+    "product": "1b1e5bae-5a3c-4ed3-9473-35a5c78349e6",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_50_09_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:45:35.274Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "43880790-c6f5-40af-96e2-e3851d0fc7f6",
+  "fields": {
+    "product": "3abcaada-b4c1-455e-92b0-2a5738901805",
+    "image": "products/gallery/WhatsApp_Image_2026-07-22_at_6_7SlB0Gw.31.15_AM_2.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T14:49:03.294Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "456dbda7-8e58-49d3-b055-6e5961c8890d",
+  "fields": {
+    "product": "f823a843-d2e9-4a7c-abbb-ea9fa31e9951",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1.38.47_PM_1.jpeg",
+    "sort_order": 2,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T17:31:21.831Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "46954506-864a-40e7-8266-0308b74f69c7",
+  "fields": {
+    "product": "c6c986bd-4bd4-4b59-acfc-f12fb62be6a2",
+    "image": "products/gallery/ChatGPT_Image_Jul_24_2026_05_26_16_PM_cIiX8vH.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:51:43.607Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "471ff736-e2df-4975-ac27-906e5ef9efdf",
+  "fields": {
+    "product": "f72b4eca-a433-4c50-9d67-00abb5253001",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_53_35_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:56:00.694Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "4a229d7e-8ec8-4b35-afeb-a3b4590e68f3",
+  "fields": {
+    "product": "1a138532-f1b0-4e5e-9570-92cd068decac",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_08_45_01_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T15:15:26.288Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "4ed40d68-bc3f-424f-b33a-1c5e43c039c2",
+  "fields": {
+    "product": "4452890e-1a7e-4722-88ee-a448f0cca5cf",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1.38.50_PM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T17:54:21.220Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "58ef5f91-0384-40e6-8503-1e69bed2a179",
+  "fields": {
+    "product": "75a01ebe-fb10-44e3-a63a-1b46be41ae1c",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_08_45_01_PM_NDlBSRe.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T15:16:10.267Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "5bbad0f5-2bf5-4766-9b5a-01d6f5066e70",
+  "fields": {
+    "product": "c6c986bd-4bd4-4b59-acfc-f12fb62be6a2",
+    "image": "products/gallery/WhatsApp_Image_2026-07-22_at_6_2tsbvmJ.31.27_AM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:51:43.617Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "5c0f162a-e3fe-4b19-b17e-eb7233057567",
+  "fields": {
+    "product": "78bd0f5d-dcd2-477e-a581-3885300ac79f",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_33_38_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:36:16.188Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "5e1b0454-fdfd-46a5-b0e1-8a2c5f4c3f23",
+  "fields": {
+    "product": "4352d78d-0168-45b6-b8e8-e4457e3978af",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_29_33_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:31:01.867Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "615264f4-de58-4824-990f-9c855232a8e5",
+  "fields": {
+    "product": "0009c80f-fcd4-4f68-abc0-6545001ac197",
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_09_00_28_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-26T16:13:22.413Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "6224cebd-2d31-47cf-a14e-f0746c1c54ab",
+  "fields": {
+    "product": "b1c0fff2-144c-467e-895d-eff7bd876f29",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_19_13_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:00:15.222Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "6370a141-1544-48ba-9a34-7f93f78777b4",
+  "fields": {
+    "product": "8426377d-aeef-441a-b216-3b4f844ece7f",
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_11_10_45_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-26T17:42:37.206Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "6436e113-49e5-47dc-b638-97abd0374cce",
+  "fields": {
+    "product": "0d418889-9c37-4573-90fd-2f67a7c66d3c",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_33_48_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:25:32.544Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "65a66a1b-d512-48b6-ad39-42c3a399c2c3",
+  "fields": {
+    "product": "873d331f-2e19-4563-be04-bb697c21b5fc",
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_08_59_12_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-26T16:11:45.273Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "6b84139d-71b4-4f58-9628-a2b03c9c7d7e",
+  "fields": {
+    "product": "78609799-56c9-416b-bf9b-bb55ef450e4b",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_08_51_28_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T15:28:13.757Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "7bb801eb-929a-4655-8d7f-b95f386e2ae0",
+  "fields": {
+    "product": "45ede7bd-42d8-4267-8be3-0649058723b0",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1.38.55_PM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:14:06.674Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "7df2e63b-8645-48fc-8318-0df8a81870df",
+  "fields": {
+    "product": "45ede7bd-42d8-4267-8be3-0649058723b0",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_25_56_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:14:06.670Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "844858c5-5776-45b6-bf9b-cecb4af18a20",
+  "fields": {
+    "product": "33c238d4-92df-4a72-b9c4-fd8fc58c5aa6",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_02_23_11_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:16:07.147Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "8981e9aa-32b5-4c8f-949c-3e7c7a738f8b",
+  "fields": {
+    "product": "4352d78d-0168-45b6-b8e8-e4457e3978af",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1.38.57_PM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:31:01.868Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "8d7c1bd4-5d4d-45e8-b902-39dadefdddc6",
+  "fields": {
+    "product": "3b365fb0-99ce-4812-8de7-592445acb519",
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_09_08_45_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-26T16:20:56.566Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "92ce0287-f5cf-4fff-97c2-a706f35d4346",
+  "fields": {
+    "product": "da8f3850-dd51-4a0b-a6e3-ff2e79291ff2",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_14_05_PM_NrsGzz4.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:18:08.170Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "944481c9-49dd-476a-b158-fe333ad20689",
+  "fields": {
+    "product": "012078be-7b0c-4f5a-ad6c-9573d381db24",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_57_44_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T14:33:38.300Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "973077fc-15ae-408c-bf39-72c69f1025e4",
+  "fields": {
+    "product": "caa11327-b080-4728-aca9-66347cb68947",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_03_06_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T17:23:48.135Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "98e91f9a-3b4d-4540-818b-67e4e090fe2b",
+  "fields": {
+    "product": "2a4ff468-534a-49ea-ab97-cf6435ba4a2a",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1.38.49_PM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T17:52:08.867Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "99e24ee0-e472-45bb-87e4-e48bb3fa6506",
+  "fields": {
+    "product": "35df005c-27d4-47cd-8dec-f955da4dcc8e",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_20_54_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:04:00.766Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "9a0da3c0-ad8c-46f0-bae0-df57667821cb",
+  "fields": {
+    "product": "b5e11fb6-ac84-44ac-bad1-750d3bd37ce0",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_37_10_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:44:09.443Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "9baa3eb9-96c2-47a4-bc0b-0412478d825a",
+  "fields": {
+    "product": "78609799-56c9-416b-bf9b-bb55ef450e4b",
+    "image": "products/gallery/WhatsApp_Image_2026-07-22_at_6_Z63sy6L.31.18_AM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T15:28:13.761Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "9bc62016-a13c-445e-ada1-68c710b102f0",
+  "fields": {
+    "product": "6ea1ee14-85e9-4ead-bb60-b14303c34dd8",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1.38.58_PM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:19:52.584Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "9db0b042-be7d-4698-9ee7-c7de2cd8cc12",
+  "fields": {
+    "product": "88ff07f9-385d-476d-88b8-87aa04f4bc72",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_22_43_PM.png",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:09:27.594Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "9e04a805-9188-4f93-a6c7-26c263eb1ebd",
+  "fields": {
+    "product": "555253a3-d1f2-4b91-8f26-1c9543f360f9",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_00_31_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:42:29.547Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "9fd7fbd0-e4f7-404e-90d8-719547b22755",
+  "fields": {
+    "product": "35df005c-27d4-47cd-8dec-f955da4dcc8e",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1.38.54_PM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:04:00.766Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "a35c72f4-77d7-4ed8-8f3c-5c0b9e7077d7",
+  "fields": {
+    "product": "f3f7ac1a-3d56-4cf5-9b62-8eab595c76f5",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_11_55_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:22:51.975Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "a3ef999c-f301-46c0-8933-6cf29f49b1b9",
+  "fields": {
+    "product": "21179880-3932-405b-b409-be43e553500b",
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_08_19_15_PM_OP3eqzl.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-26T16:00:13.558Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "a67df829-c7a8-415d-b37c-1201c43a3393",
+  "fields": {
+    "product": "5f71ea01-e627-4181-baee-b197820ad5a6",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_14_05_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:05:51.660Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "a72ba781-534e-4341-9c57-9ad7c143ec1d",
+  "fields": {
+    "product": "01c95934-06c8-4776-84bb-cb68799f1ea8",
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_08_29_03_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-26T16:02:17.696Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "b8b81616-e1bc-43ac-b300-28868a65b7f7",
+  "fields": {
+    "product": "7b301acd-6bcb-4be7-9d2a-f52cede9dde3",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_47_09_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:46:52.602Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "b9e062b2-9206-41da-a71a-952b981f3d78",
+  "fields": {
+    "product": "ff144771-6e6e-46bb-9604-3a5025fb837c",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_15_52_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:40:49.612Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "bb26b1ab-4173-4a7b-9817-fac61d728c20",
+  "fields": {
+    "product": "68da36f3-1b2e-4b66-844a-e1a24500d884",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1.38.56_PM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:27:40.613Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "bb97c7bf-1127-4e9c-bae0-ff5956ff6e91",
+  "fields": {
+    "product": "1b1e5bae-5a3c-4ed3-9473-35a5c78349e6",
+    "image": "products/gallery/WhatsApp_Image_2026-07-22_at_6.31.26_AM_2.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:45:35.274Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "bbb5db5e-824b-4d17-b983-31f2a5f3d921",
+  "fields": {
+    "product": "f823a843-d2e9-4a7c-abbb-ea9fa31e9951",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_1_dEDhOPz.38.47_PM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T17:31:21.831Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "bbb9d6df-584a-4a8b-a45d-dbbc41eb7334",
+  "fields": {
+    "product": "7d801c0a-6513-45d6-9be2-011e172b9f07",
+    "image": "products/gallery/WhatsApp_Image_2026-07-22_at_6.31.17_AM_2.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T15:33:01.898Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "bbf80988-13eb-4dcb-9364-b9cc16582656",
+  "fields": {
+    "product": "84bddc5f-4858-4c85-952c-1863b4cc4476",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_13_53_PM.png",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:15:09.273Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "bd8467f4-0668-4fd4-98b9-12745e3e6ef0",
+  "fields": {
+    "product": "84bddc5f-4858-4c85-952c-1863b4cc4476",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_7.06.46_PM.jpeg",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:17:28.833Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "c7c75e58-2a98-48f1-88f9-ad018bd039a9",
+  "fields": {
+    "product": "f72b4eca-a433-4c50-9d67-00abb5253001",
+    "image": "products/gallery/WhatsApp_Image_2026-07-22_at_6.31.26_AM_1.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:56:00.697Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "c875bd18-0432-4daf-8671-e41d8f8f69aa",
+  "fields": {
+    "product": "6ea1ee14-85e9-4ead-bb60-b14303c34dd8",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_03_31_38_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:19:52.584Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "c89a3e93-3599-4b6f-ba24-86e2441c49a9",
+  "fields": {
+    "product": "7f1bf190-4287-47b6-8bd7-50d6833989d1",
+    "image": "products/gallery/ChatGPT_Image_Jul_26_2026_08_21_13_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-26T16:10:44.175Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "c918db8a-7f3e-4142-a916-30fd3e325c36",
+  "fields": {
+    "product": "de8865a1-81c0-4272-968c-ad41534504c4",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_5.27.40_PM.jpeg",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-26T16:06:49.915Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "d1e98126-17c5-4ef0-b7b9-0848d4dd66a5",
+  "fields": {
+    "product": "9437df1c-83e1-4ef1-b726-2bed40aa7cfa",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_21_04_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:34:07.042Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "d8ed8125-8d5f-40bd-ba24-18976ca32902",
+  "fields": {
+    "product": "2aa3d9e1-f24a-43f5-a3ac-97fb8f8b004b",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_14_05_PM_mj6WaX8.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:20:40.454Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "d9c64336-a1d3-44b4-908d-c827146fe3a2",
+  "fields": {
+    "product": "8adfa337-472e-48e6-b984-3b631efd8583",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_07_17_12_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:20:25.602Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "da5577c8-c4c8-4b9d-b570-b3dce8c67037",
+  "fields": {
+    "product": "4452890e-1a7e-4722-88ee-a448f0cca5cf",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_02_11_59_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T17:54:21.219Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "daf7acd8-067c-4751-93c1-54626fc71bf0",
+  "fields": {
+    "product": "2a4ff468-534a-49ea-ab97-cf6435ba4a2a",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_02_07_10_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T17:52:08.858Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "db6bd892-b3fd-4f5f-b47c-3d38abc27562",
+  "fields": {
+    "product": "ca41874e-8084-4f5c-8472-c7f3357d7f65",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_19_13_PM_eFFjNeY.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:02:50.196Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "e07d14bb-111a-43e4-9840-fa763324eede",
+  "fields": {
+    "product": "397a42f2-61c3-4338-95fc-a7af286b8c69",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_06_05_59_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T19:13:51.981Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "e2c7b8e7-9491-4914-a8e5-d3c0ee97e4f0",
+  "fields": {
+    "product": "334f246a-6aaa-45f1-80ea-b2500fd16ef4",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_5.27.38_PM_1.jpeg",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-26T15:59:42.283Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "edae1659-81bf-47e7-a160-de598965a2a6",
+  "fields": {
+    "product": "b5c5ecc4-bd29-4058-95b8-762691bac665",
+    "image": "products/gallery/WhatsApp_Image_2026-07-25_at_7.09.05_PM.jpeg",
+    "sort_order": 1,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T16:28:26.379Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "f016db4d-654b-4957-905b-a78fcab4cfec",
+  "fields": {
+    "product": "d65f60c3-b424-42b1-9b0e-946baaaa3daa",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_05_38_37_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T18:55:22.846Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "f7212161-ef52-4cc0-a795-af119f6a5b04",
+  "fields": {
+    "product": "6c7e6698-1459-46ec-9ddc-894692699c88",
+    "image": "products/gallery/ChatGPT_Image_Jul_25_2026_08_24_02_PM.png",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-25T14:58:15.821Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": "fb5b5bd3-6eec-4c19-854d-f24981fe42fc",
+  "fields": {
+    "product": "11944e75-41cb-4939-8529-e32f22bbb227",
+    "image": "products/gallery/WhatsApp_Image_2026-07-22_at_6.31.20_AM.jpeg",
+    "sort_order": 0,
+    "is_homepage_banner": false,
+    "object_position": "50% 50%",
+    "card_object_position": "50% 50%",
+    "created_at": "2026-07-24T11:19:56.955Z"
+  }
+},
+{
+  "model": "catalog.adbanner",
+  "pk": "4499730d-cf89-43bc-bb99-cbf8d20b26bd",
+  "fields": {
+    "title": "flash sale",
+    "image": "ads/ChatGPT_Image_Jun_26_2026_04_35_08_PM.png",
+    "link_url": "",
+    "display_order": 0,
+    "is_active": true,
+    "object_position": "50% 0%",
+    "created_at": "2026-07-27T07:59:51.100Z",
+    "updated_at": "2026-07-27T07:59:51.100Z"
+  }
+},
+{
+  "model": "catalog.offer",
+  "pk": "36aadb73-e3ef-445b-b413-9a1a9aa4f4db",
+  "fields": {
+    "name": "hhg",
+    "discount_type": "FLAT",
+    "discount_value": "888.00",
+    "code": "jj",
+    "badge_label": "54",
+    "start_date": "2026-07-02T12:05:00Z",
+    "end_date": "2026-07-03T12:05:00Z",
+    "min_purchase_amount": "100.01",
+    "is_active": true,
+    "product_ids": [],
+    "image": "",
+    "object_position": "50% 50%",
+    "is_homepage_banner": false,
+    "created_at": "2026-07-23T06:35:34.050Z"
+  }
+}
+]

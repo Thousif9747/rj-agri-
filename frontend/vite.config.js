@@ -9,13 +9,14 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: null,
       includeAssets: ['icons/logo-*.png'],
       manifest: {
-        name: 'GNS Platform',
-        short_name: 'GNS',
-        description: 'Ecommerce platform',
-        theme_color: '#1e293b',
-        background_color: '#f8fafc',
+        name: 'RJ Agri Mart',
+        short_name: 'RJ Agri',
+        description: 'Farm Fresh Agricultural Products Online',
+        theme_color: '#2d5a3d',
+        background_color: '#fafbf8',
         display: 'standalone',
         icons: [
           { src: 'icons/logo-192x192.png', sizes: '192x192', type: 'image/png' },

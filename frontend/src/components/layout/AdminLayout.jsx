@@ -1,85 +1,149 @@
-import { useState } from 'react'
-import { NavLink, Outlet, Navigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { NavLink, Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import {
+  LayoutDashboard, ShoppingBag, Package, Boxes, Tags, Megaphone, RotateCcw,
+  Users, Truck, CreditCard, FolderTree, Search, Bell, Menu, X, LogOut,
+  ChevronRight, Activity, Command, ReceiptText,
+} from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
-const sidebarLinks = [
-  { to: '/admin', label: 'Dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
-  { to: '/admin/categories', label: 'Categories', icon: 'M4 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V6z' },
-  { to: '/admin/orders', label: 'Orders', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01' },
-  { to: '/admin/products', label: 'Products', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4' },
-  { to: '/admin/offers', label: 'Offers', icon: 'M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7' },
-  { to: '/admin/advertisements', label: 'Advertisements', icon: 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z' },
-  { to: '/admin/returns', label: 'Returns', icon: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15' },
-  { to: '/admin/inventory', label: 'Inventory', icon: 'M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2m4-2v4m-3 4h6m-6 4h6m-6 4h6' },
-  { to: '/admin/users', label: 'Users', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
-  { to: '/admin/payment-settings', label: 'Payment Settings', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
-  { to: '/admin/delivery-partners', label: 'Delivery Partners', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
+function isAdminPreviewMode() {
+  return import.meta.env.DEV && typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('admin_preview') === '1'
+}
+
+const groups = [
+  { label: 'Overview', links: [{ to: '/admin', label: 'Dashboard', icon: LayoutDashboard }] },
+  { label: 'Commerce', links: [
+    { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+    { to: '/admin/bill-generator', label: 'Bill Generator', icon: ReceiptText },
+    { to: '/admin/products', label: 'Products', icon: Package },
+    { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
+    { to: '/admin/categories', label: 'Categories', icon: FolderTree },
+  ] },
+  { label: 'Growth', links: [
+    { to: '/admin/offers', label: 'Offers', icon: Tags },
+    { to: '/admin/advertisements', label: 'Advertisements', icon: Megaphone },
+    { to: '/admin/announcements', label: 'Announcements', icon: Bell },
+  ] },
+  { label: 'Operations', links: [
+    { to: '/admin/returns', label: 'Returns', icon: RotateCcw },
+    { to: '/admin/delivery-partners', label: 'Delivery partners', icon: Truck },
+  ] },
+  { label: 'System', links: [
+    { to: '/admin/users', label: 'Users', icon: Users },
+    { to: '/admin/payment-settings', label: 'Payment settings', icon: CreditCard },
+  ] },
 ]
+
+const allLinks = groups.flatMap(group => group.links)
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()
-  const [mobileSidebar, setMobileSidebar] = useState(false)
-  if (!user || user.role !== 'ADM') return <Navigate to="/" replace />
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const previewMode = isAdminPreviewMode()
+  const currentUser = user || (previewMode ? { role: 'ADM', full_name: 'Admin Preview', email: 'preview@local' } : null)
+
+  useEffect(() => setDrawerOpen(false), [location.pathname])
+  useEffect(() => {
+    if (!drawerOpen) return
+    const close = event => event.key === 'Escape' && setDrawerOpen(false)
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [drawerOpen])
+
+  const current = useMemo(() => {
+    return [...allLinks].sort((a, b) => b.to.length - a.to.length)
+      .find(link => link.to === '/admin' ? location.pathname === '/admin' : location.pathname.startsWith(link.to))
+      || allLinks[0]
+  }, [location.pathname])
+
+  const results = search.trim()
+    ? allLinks.filter(link => link.label.toLowerCase().includes(search.toLowerCase()))
+    : []
+
+  if (!currentUser || currentUser.role !== 'ADM') return <Navigate to="/" replace />
+
+  const initials = (currentUser.full_name || currentUser.email || 'Admin')
+    .split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()
+
+  const sidebar = (
+    <aside className="flex h-full w-[268px] flex-col bg-[#102019] text-white">
+      <div className="flex h-[72px] items-center justify-between border-b border-white/8 px-5">
+        <NavLink to="/admin" className="flex min-w-0 items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#D5A63E] font-display text-sm font-bold text-[#102019]">RJ</span>
+          <span className="min-w-0">
+            <strong className="block truncate text-sm font-semibold tracking-tight">RJ Agri Mart</strong>
+            <span className="block text-[11px] text-emerald-200/60">Operations console</span>
+          </span>
+        </NavLink>
+        <button onClick={() => setDrawerOpen(false)} className="rounded-lg p-2 text-white/60 hover:bg-white/8 hover:text-white lg:hidden" aria-label="Close navigation"><X size={18} /></button>
+      </div>
+
+      <div className="mx-4 mt-4 flex items-center gap-2 rounded-xl border border-emerald-300/10 bg-emerald-300/6 px-3 py-2.5">
+        <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" /><span className="relative h-2 w-2 rounded-full bg-emerald-400" /></span>
+        <span className="text-xs font-medium text-emerald-100">Marketplace systems live</span>
+        <Activity size={13} className="ml-auto text-emerald-400" />
+      </div>
+
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
+        {groups.map(group => (
+          <div key={group.label} className="mb-4">
+            <p className="mb-1.5 px-3 text-[10px] font-semibold tracking-[.16em] text-white/35">{group.label}</p>
+            <div className="space-y-0.5">
+              {group.links.map(({ to, label, icon: Icon }) => (
+                <NavLink key={to} to={to} end={to === '/admin'} className={({ isActive }) =>
+                  `group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+                    isActive ? 'bg-white text-[#102019] shadow-sm' : 'text-white/66 hover:bg-white/7 hover:text-white'
+                  }`
+                }>
+                  {({ isActive }) => <><Icon size={17} strokeWidth={isActive ? 2.3 : 1.8} className={isActive ? 'text-emerald-700' : 'text-white/45 group-hover:text-emerald-300'} /><span>{label}</span>{isActive && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#D5A63E]" />}</>}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t border-white/8 p-3">
+        <div className="mb-2 flex items-center gap-3 rounded-lg px-2 py-2">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-emerald-800 text-xs font-bold text-emerald-100">{initials}</span>
+          <span className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold">{currentUser.full_name || 'Administrator'}</strong><span className="block truncate text-[10px] text-white/40">{currentUser.email}</span></span>
+        </div>
+        <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-white/55 transition hover:bg-red-500/10 hover:text-red-200"><LogOut size={16} />Sign out</button>
+      </div>
+    </aside>
+  )
 
   return (
-    <div className="h-screen overflow-hidden bg-cream flex">
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-200 overflow-y-auto ${mobileSidebar ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static lg:inset-auto`} style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(250,248,242,0.98) 100%)' }}>
-        <div className="flex items-center justify-between h-16 px-4 border-b border-beige-200/80">
-          <span className="text-lg font-bold text-primary-700">Grow Nest Admin</span>
-          <button className="lg:hidden p-1 text-gray-500 hover:text-eco-800" onClick={() => setMobileSidebar(false)}>
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <nav className="p-4 space-y-1">
-          {sidebarLinks.map(link => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.to === '/admin'}
-              onClick={() => setMobileSidebar(false)}
-              className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm font-medium transition-colors ${
-                  isActive ? 'bg-primary-50 text-primary-700 border border-primary-200' : 'text-gray-600 hover:text-eco-800 hover:bg-beige-100'
-                }`
-              }
-            >
-              <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={link.icon} />
-              </svg>
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-beige-200/80">
-          <button
-            onClick={logout}
-            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-2xl text-sm font-medium text-gray-600 hover:text-eco-800 hover:bg-beige-100 transition-colors"
-          >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-            Logout
-          </button>
-        </div>
-      </aside>
+    <div className="admin-shell min-h-screen bg-[#F6F5F0] font-sans text-slate-900">
+      <div className="fixed inset-y-0 left-0 z-40 hidden lg:block">{sidebar}</div>
+      {drawerOpen && <div className="fixed inset-0 z-50 lg:hidden"><button className="absolute inset-0 bg-[#07110d]/65 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} aria-label="Close navigation overlay" /><div className="relative h-full w-[268px] shadow-2xl">{sidebar}</div></div>}
 
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="sticky top-0 z-30 glass h-16 flex items-center px-4 lg:px-6 border-b border-beige-200/80">
-          <button className="lg:hidden p-2 mr-3 text-gray-600 hover:text-eco-800" onClick={() => setMobileSidebar(true)}>
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-          <div className="flex items-center gap-3 ml-auto">
-            <span className="text-sm text-eco-800">{user.full_name || user.email}</span>
-            <span className="bg-primary-100 text-primary-700 text-xs font-medium px-2 py-0.5 rounded-full border border-primary-200">Admin</span>
+      <div className="min-h-screen lg:pl-[268px]">
+        <header className="sticky top-0 z-30 border-b border-stone-200/90 bg-[#F6F5F0]/95 backdrop-blur-md">
+          <div className="flex h-[72px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+            <button onClick={() => setDrawerOpen(true)} className="rounded-lg border border-stone-200 bg-white p-2 text-slate-700 lg:hidden" aria-label="Open navigation"><Menu size={19} /></button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1 text-[11px] text-slate-400"><span>Admin</span><ChevronRight size={12} /><span className="truncate text-slate-600">{current.label}</span></div>
+              <h1 className="truncate font-display text-xl font-semibold leading-tight text-[#102019]">{current.label}</h1>
+            </div>
+            <div className="relative ml-auto hidden w-full max-w-sm md:block">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => {
+                if (e.key === 'Enter' && results[0]) { navigate(results[0].to); setSearch('') }
+              }} className="h-10 w-full rounded-lg border border-stone-200 bg-white pl-9 pr-12 text-sm outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10" placeholder="Find a workspace…" aria-label="Search admin navigation" />
+              <span className="absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 text-[10px] text-slate-400 xl:flex"><Command size={11} /> K</span>
+              {results.length > 0 && <div className="absolute left-0 right-0 top-12 overflow-hidden rounded-lg border border-stone-200 bg-white py-1 shadow-xl">{results.map(result => <button key={result.to} onClick={() => { navigate(result.to); setSearch('') }} className="flex w-full items-center px-3 py-2 text-left text-sm hover:bg-stone-50">{result.label}<ChevronRight size={14} className="ml-auto text-slate-400" /></button>)}</div>}
+            </div>
+            <button className="relative grid h-10 w-10 place-items-center rounded-lg border border-stone-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700" aria-label="Notifications"><Bell size={18} /><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-amber-500 ring-2 ring-white" /></button>
+            <div className="hidden items-center gap-2 border-l border-stone-200 pl-3 sm:flex"><span className="grid h-9 w-9 place-items-center rounded-lg bg-[#102019] text-xs font-bold text-white">{initials}</span><span className="hidden xl:block"><strong className="block max-w-32 truncate text-xs">{currentUser.full_name || 'Administrator'}</strong><span className="text-[10px] text-slate-500">Administrator</span></span></div>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
-          <Outlet />
-        </main>
+        <main className="px-4 py-5 sm:px-6 lg:px-8 lg:py-7"><div className="mx-auto max-w-[1500px]"><Outlet /></div></main>
       </div>
     </div>
   )

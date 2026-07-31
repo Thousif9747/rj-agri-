@@ -8,6 +8,7 @@ import uuid
 from fpdf import FPDF
 from .models import Payment, PaymentProof, PaymentStatusHistory, Receipt
 from .serializers import PaymentSerializer, PaymentProofSerializer, ReceiptSerializer
+from apps.orders.models import OrderStatusHistory
 
 
 class PaymentViewSet(viewsets.ModelViewSet):
@@ -67,8 +68,14 @@ class PaymentViewSet(viewsets.ModelViewSet):
             payment.chosen_method = chosen_method
         payment.save()
 
+        old_order_status = payment.order.current_status
         payment.order.current_status = 'PAYMENT_UPLOADED'
         payment.order.save()
+        OrderStatusHistory.objects.create(
+            order=payment.order, from_status=old_order_status,
+            to_status='PAYMENT_UPLOADED', changed_by=request.user,
+            remarks='Payment proof uploaded',
+        )
 
         PaymentStatusHistory.objects.create(
             payment=payment,
@@ -102,8 +109,14 @@ class PaymentViewSet(viewsets.ModelViewSet):
         payment.save()
 
         new_order_status = 'PAYMENT_APPROVED' if decision == 'APPROVED' else 'PAYMENT_REJECTED'
+        old_order_status = payment.order.current_status
         payment.order.current_status = new_order_status
         payment.order.save()
+        OrderStatusHistory.objects.create(
+            order=payment.order, from_status=old_order_status,
+            to_status=new_order_status, changed_by=request.user,
+            remarks='Payment reviewed',
+        )
 
         if decision == 'APPROVED':
             receipt_exists = Receipt.objects.filter(order=payment.order).exists()
@@ -138,7 +151,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 # === HEADER ===
                 pdf.set_font('DejaVu', 'B', 22)
                 pdf.set_text_color(pr, pg, pb)
-                pdf.cell(0, 10, 'GNS', align='C', ln=1)
+                pdf.cell(0, 10, 'RJ Agri Mart', align='C', ln=1)
 
                 pdf.set_font('DejaVu', 'B', 16)
                 pdf.set_text_color(dr, dg, db)
@@ -285,14 +298,14 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 pdf.set_x(tot_left)
                 pdf.set_text_color(gr, gg, gb)
                 pdf.set_font('DejaVu', '', 9)
-                pdf.cell(tot_width, 6, 'CGST (9%)', align='L')
+                pdf.cell(tot_width, 6, 'CGST (included)', align='L')
                 pdf.set_text_color(tr, tg, tb)
                 pdf.cell(0, 6, f'\u20b9 {order.cgst_amount:,.2f}', align='R', ln=1)
 
                 pdf.set_x(tot_left)
                 pdf.set_text_color(gr, gg, gb)
                 pdf.set_font('DejaVu', '', 9)
-                pdf.cell(tot_width, 6, 'SGST (9%)', align='L')
+                pdf.cell(tot_width, 6, 'SGST (included)', align='L')
                 pdf.set_text_color(tr, tg, tb)
                 pdf.cell(0, 6, f'\u20b9 {order.sgst_amount:,.2f}', align='R', ln=1)
 
@@ -434,7 +447,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
         pdf.set_font('DejaVu', 'B', 22)
         pdf.set_text_color(pr, pg, pb)
-        pdf.cell(0, 10, 'GNS', align='C', ln=1)
+        pdf.cell(0, 10, 'RJ Agri Mart', align='C', ln=1)
 
         pdf.set_font('DejaVu', 'B', 16)
         pdf.set_text_color(dr, dg, db)
@@ -572,14 +585,14 @@ class PaymentViewSet(viewsets.ModelViewSet):
         pdf.set_x(tot_left)
         pdf.set_text_color(gr, gg, gb)
         pdf.set_font('DejaVu', '', 9)
-        pdf.cell(tot_width, 6, 'CGST (9%)', align='L')
+        pdf.cell(tot_width, 6, 'CGST (included)', align='L')
         pdf.set_text_color(tr, tg, tb)
         pdf.cell(0, 6, f'\u20b9 {order.cgst_amount:,.2f}', align='R', ln=1)
 
         pdf.set_x(tot_left)
         pdf.set_text_color(gr, gg, gb)
         pdf.set_font('DejaVu', '', 9)
-        pdf.cell(tot_width, 6, 'SGST (9%)', align='L')
+        pdf.cell(tot_width, 6, 'SGST (included)', align='L')
         pdf.set_text_color(tr, tg, tb)
         pdf.cell(0, 6, f'\u20b9 {order.sgst_amount:,.2f}', align='R', ln=1)
 

@@ -58,7 +58,7 @@ export default function DeliveryDashboard() {
         </div>
       </section>
 
-      <div className="grid gap-4 grid-cols-2 sm:grid-cols-4 mb-6">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 mb-6">
         <StatCard label="Assigned Today" value={stats.assigned_today} color="text-primary-600" />
         <StatCard label="Active Now" value={stats.active} color="text-emerald-600" />
         <StatCard label="Completed Today" value={stats.completed_today} color="text-blue-600" />

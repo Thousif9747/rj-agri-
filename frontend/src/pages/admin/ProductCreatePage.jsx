@@ -8,6 +8,7 @@ import Input from '../../components/ui/Input'
 import Spinner from '../../components/ui/Spinner'
 import ImageCropperModal from '../../components/ui/ImageCropperModal'
 import { formatPrice } from '../../utils/formatters'
+import { getRecommendedDiscount, getSuggestedSellingPrice } from '../../utils/catalogPresentation'
 
 function slugify(value) {
   return value
@@ -18,12 +19,27 @@ function slugify(value) {
     .replace(/-+/g, '-')
 }
 
+function getApiError(data, fallback = 'Unable to create product') {
+  if (typeof data === 'string') return data.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || fallback
+  if (!data || typeof data !== 'object') return fallback
+  if (data.detail || data.error) return data.detail || data.error
+
+  const fieldErrors = Object.entries(data).flatMap(([field, messages]) => {
+    const values = Array.isArray(messages) ? messages : [messages]
+    return values.filter(Boolean).map(message => `${field.replaceAll('_', ' ')}: ${message}`)
+  })
+  return fieldErrors.join('; ') || fallback
+}
+
 export default function ProductCreatePage() {
   const navigate = useNavigate()
   const [categories, setCategories] = useState([])
   const [saving, setSaving] = useState(false)
+  const [slugTouched, setSlugTouched] = useState(false)
+  const [slugError, setSlugError] = useState('')
+  const [suggestedSlug, setSuggestedSlug] = useState('')
   const [form, setForm] = useState({
-    name: '', slug: '', description: '', base_price: '', category: '', unit_label: '', newImages: [],     is_active: true, is_available: true, is_featured: false,
+    name: '', slug: '', description: '', base_price: '', mrp: '', category: '', unit_label: '', newImages: [],     is_active: true, is_available: true, is_featured: false,
     variants: [],
   })
   const { showToast } = useToast()
@@ -33,6 +49,35 @@ export default function ProductCreatePage() {
   }, [])
 
   const [cropModal, setCropModal] = useState(null)
+
+  async function validateSlug(value) {
+    const candidate = slugify(value)
+    if (!candidate) {
+      setSlugError('Enter a product name or a valid slug.')
+      setSuggestedSlug('')
+      return false
+    }
+
+    const existing = await get(`/catalog/products/${encodeURIComponent(candidate)}/`)
+    if (!existing.ok) {
+      setSlugError('')
+      setSuggestedSlug('')
+      return true
+    }
+
+    const productsResponse = await get('/catalog/products/', { all: '1' })
+    const usedSlugs = new Set(
+      productsResponse.ok
+        ? extractList(productsResponse.data).map(product => product.slug)
+        : [candidate],
+    )
+    let suffix = 2
+    while (usedSlugs.has(`${candidate}-${suffix}`)) suffix += 1
+    const suggestion = `${candidate}-${suffix}`
+    setSlugError(`The slug “${candidate}” is already used by another product.`)
+    setSuggestedSlug(suggestion)
+    return false
+  }
 
   function handleCropModalSave({ objectPosition, positions }) {
     if (!cropModal) return
@@ -50,12 +95,39 @@ export default function ProductCreatePage() {
 
   async function handleSave(e) {
     e.preventDefault()
+    if (!form.name.trim()) {
+      showToast({ title: 'Name required', message: 'Enter a product name.', type: 'error' })
+      return
+    }
+    if (!form.category) {
+      showToast({ title: 'Category required', message: 'Select a category before creating the product.', type: 'error' })
+      return
+    }
+    if (!form.base_price || Number(form.base_price) < 0) {
+      showToast({ title: 'Price required', message: 'Enter a valid base price.', type: 'error' })
+      return
+    }
+    const productSlug = slugify(form.slug || form.name)
+    if (!(await validateSlug(productSlug))) {
+      showToast({
+        title: 'Choose a unique slug',
+        message: 'Use the suggested slug shown below the Slug field, then create the product again.',
+        type: 'error',
+      })
+      return
+    }
+    const oversizedImage = form.newImages.find(({ file }) => file.size > 10 * 1024 * 1024)
+    if (oversizedImage) {
+      showToast({ title: 'Image too large', message: `${oversizedImage.file.name} is larger than 10 MB.`, type: 'error' })
+      return
+    }
     setSaving(true)
     const payload = new FormData()
     payload.append('name', form.name)
-    payload.append('slug', slugify(form.slug || form.name))
+    payload.append('slug', productSlug)
     payload.append('description', form.description)
     payload.append('base_price', String(parseFloat(form.base_price || 0)))
+    if (form.mrp) payload.append('mrp', String(parseFloat(form.mrp)))
     payload.append('category', form.category)
     payload.append('unit_label', form.unit_label)
     payload.append('is_active', form.is_active ? 'true' : 'false')
@@ -77,6 +149,7 @@ export default function ProductCreatePage() {
               name: v.name,
               sku: v.sku || '',
               price: parseFloat(v.price || 0),
+              mrp: v.mrp ? parseFloat(v.mrp) : null,
               stock: parseInt(v.stock || 0, 10),
             })
             if (!varRes.ok) {
@@ -92,20 +165,21 @@ export default function ProductCreatePage() {
       showToast({ title: 'Created', message: 'Product created successfully', type: 'success' })
       navigate('/admin/products')
     } else {
-      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+      showToast({ title: 'Product not created', message: getApiError(res.data), type: 'error' })
     }
     setSaving(false)
   }
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200">
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-900 via-primary-700 to-gold-600 text-white p-6 lg:p-8 shadow-glow border border-transparent">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(255,244,210,0.14),transparent_30%)]" />
         <div className="relative flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Catalog Management</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-white/80 mb-2">Catalog Management</p>
             <h1 className="font-display text-4xl md:text-5xl">Add Product</h1>
           </div>
-          <Button variant="outline" onClick={() => navigate('/admin/products')}>Back to products</Button>
+          <Button className="bg-white text-eco-900 hover:bg-gray-100" onClick={() => navigate('/admin/products')}>Back to products</Button>
         </div>
       </section>
 
@@ -113,19 +187,72 @@ export default function ProductCreatePage() {
         <div className="lg:col-span-2 space-y-4">
           <Card>
             <div className="space-y-4">
-              <Input label="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
-              <Input label="Slug" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} required />
+              <Input
+                label="Name"
+                value={form.name}
+                onChange={e => {
+                  const name = e.target.value
+                  setForm(prev => ({
+                    ...prev,
+                    name,
+                    slug: slugTouched ? prev.slug : slugify(name),
+                  }))
+                  setSlugError('')
+                  setSuggestedSlug('')
+                }}
+                required
+              />
+              <div>
+                <Input
+                  label="Slug"
+                  value={form.slug}
+                  onChange={e => {
+                    setSlugTouched(true)
+                    setForm({ ...form, slug: slugify(e.target.value) })
+                    setSlugError('')
+                    setSuggestedSlug('')
+                  }}
+                  onBlur={e => validateSlug(e.target.value || form.name)}
+                  error={slugError}
+                  placeholder="Generated from the product name"
+                />
+                {suggestedSlug && (
+                  <button
+                    type="button"
+                    className="mt-1 text-xs font-semibold text-emerald-700 underline decoration-dotted underline-offset-2 hover:text-emerald-900"
+                    onClick={() => {
+                      setForm(prev => ({ ...prev, slug: suggestedSlug }))
+                      setSlugTouched(true)
+                      setSlugError('')
+                      setSuggestedSlug('')
+                    }}
+                  >
+                    Use available slug: {suggestedSlug}
+                  </button>
+                )}
+              </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
                 <textarea rows={6} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="w-full px-3 py-2.5 rounded-lg border border-gray-300 resize-y min-h-[120px]" placeholder="Enter product description..." />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input label="Base Price" type="number" value={form.base_price} onChange={e => setForm({ ...form, base_price: e.target.value })} />
+                <Input label="Base Price" type="number" min="0" step="0.01" value={form.base_price} onChange={e => setForm({ ...form, base_price: e.target.value })} required />
+                <Input label="Genuine MRP" type="number" min="0" step="0.01" value={form.mrp} onChange={e => setForm({ ...form, mrp: e.target.value })} placeholder="Printed/manufacturer MRP" />
                 <Input label="Unit Label" value={form.unit_label} onChange={e => setForm({ ...form, unit_label: e.target.value })} placeholder="e.g. per piece, per pack, per kg" />
               </div>
+              {Number(form.mrp) > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3">
+                  <p className="text-xs font-semibold text-emerald-900">
+                    Recommended tier: {getRecommendedDiscount(form.mrp)}% off · Suggested selling price {formatPrice(getSuggestedSellingPrice(form.mrp))}
+                  </p>
+                  <button type="button" onClick={() => setForm({ ...form, base_price: getSuggestedSellingPrice(form.mrp) })} className="rounded-full bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">
+                    Apply suggestion
+                  </button>
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-eco-800">Category</label>
-                <select className="w-full px-4 py-3 rounded-xl border" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
+                <select required className="w-full px-4 py-3 rounded-xl border" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
                   <option value="">Select category</option>
                   {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -138,7 +265,12 @@ export default function ProductCreatePage() {
               <p className="text-xs uppercase tracking-[0.25em] text-primary-600">Media</p>
               <Input type="file" multiple accept="image/*" onChange={e => {
                 const files = Array.from(e.target.files || [])
-                setForm(prev => ({ ...prev, newImages: [ ...prev.newImages, ...files.map(file => ({ file, preview: URL.createObjectURL(file), is_homepage_banner: false })) ] }))
+                const validFiles = files.filter(file => file.size <= 10 * 1024 * 1024)
+                if (validFiles.length !== files.length) {
+                  showToast({ title: 'Image too large', message: 'Each product image must be 10 MB or smaller.', type: 'error' })
+                }
+                setForm(prev => ({ ...prev, newImages: [ ...prev.newImages, ...validFiles.map(file => ({ file, preview: URL.createObjectURL(file), is_homepage_banner: false })) ] }))
+                e.target.value = ''
               }} />
               <p className="text-[10px] text-gray-400">Max 10MB per image</p>
 
@@ -200,6 +332,7 @@ export default function ProductCreatePage() {
                         <th className="pb-2 pr-2 font-medium">Name</th>
                         <th className="pb-2 pr-2 font-medium">SKU</th>
                         <th className="pb-2 pr-2 font-medium">Price (₹)</th>
+                        <th className="pb-2 pr-2 font-medium">MRP (₹)</th>
                         <th className="pb-2 pr-2 font-medium">Stock</th>
                         <th className="pb-2 font-medium">Action</th>
                       </tr>
@@ -251,6 +384,21 @@ export default function ProductCreatePage() {
                           <td className="py-1.5 pr-2">
                             <input
                               type="number"
+                              value={v.mrp || ''}
+                              onChange={e => {
+                                const variants = [...form.variants]
+                                variants[i] = { ...variants[i], mrp: e.target.value }
+                                setForm({ ...form, variants })
+                              }}
+                              className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                              min="0"
+                              step="0.01"
+                              placeholder="Genuine MRP"
+                            />
+                          </td>
+                          <td className="py-1.5 pr-2">
+                            <input
+                              type="number"
                               value={v.stock}
                               onChange={e => {
                                 const variants = [...form.variants]
@@ -281,7 +429,7 @@ export default function ProductCreatePage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setForm({ ...form, variants: [...form.variants, { name: '', sku: '', price: '', stock: '' }] })}
+                onClick={() => setForm({ ...form, variants: [...form.variants, { name: '', sku: '', price: '', mrp: '', stock: '' }] })}
               >
                 <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />

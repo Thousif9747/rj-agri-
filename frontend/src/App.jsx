@@ -3,11 +3,13 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { ToastProvider } from './context/ToastContext'
+import { LanguageProvider } from './context/LanguageContext'
 import MainLayout from './components/layout/MainLayout'
 import AdminLayout from './components/layout/AdminLayout'
 import DeliveryLayout from './components/layout/DeliveryLayout'
 import Spinner from './components/ui/Spinner'
 import Login from './pages/Login'
+import Signup from './pages/auth/Signup'
 import TermsOfService from './pages/TermsOfService'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import Home from './pages/customer/Home'
@@ -40,12 +42,22 @@ import ProductCreatePage from './pages/admin/ProductCreatePage'
 import ProductEditPage from './pages/admin/ProductEditPage'
 import ReturnManagement from './pages/admin/ReturnManagement'
 import AdvertisementsManagement from './pages/admin/AdvertisementsManagement'
+import BillGenerator from './pages/admin/BillGenerator'
+import AnnouncementsManagement from './pages/admin/AnnouncementsManagement'
+
+function isAdminPreviewMode() {
+  return import.meta.env.DEV && typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('admin_preview') === '1'
+}
 
 function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
   if (!user) {
+    if (isAdminPreviewMode()) {
+      return children
+    }
     sessionStorage.setItem('redirect_after_login', location.pathname)
     return <Navigate to="/login" replace />
   }
@@ -53,13 +65,27 @@ function ProtectedRoute({ children, adminOnly = false }) {
   return children
 }
 
-// Prevents admins / delivery partners from landing on customer pages via back-nav
+// Delivery partners stay in their operational workspace. Administrators may
+// visit the customer storefront to preview the live shopping experience.
 function CustomerRoute({ children }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
-  if (user?.role === 'ADM') return <Navigate to="/admin" replace />
+  if (!user) {
+    sessionStorage.setItem('redirect_after_login', `${location.pathname}${location.search}`)
+    return <Navigate to="/login" replace state={{ from: location }} />
+  }
   if (user?.role === 'DLV') return <Navigate to="/delivery" replace />
   return children
+}
+
+function PublicAuthRoute({ children }) {
+  const { user, loading } = useAuth()
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
+  if (!user) return children
+  if (user.role === 'ADM') return <Navigate to="/admin" replace />
+  if (user.role === 'DLV') return <Navigate to="/delivery" replace />
+  return <Navigate to="/" replace />
 }
 
 function RoleRedirect() {
@@ -81,7 +107,8 @@ function AppRoutes() {
     <>
       <ScrollToTop />
       <Routes>
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={<PublicAuthRoute><Login /></PublicAuthRoute>} />
+      <Route path="/signup" element={<PublicAuthRoute><Signup /></PublicAuthRoute>} />
       <Route element={<CustomerRoute><MainLayout /></CustomerRoute>}>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
@@ -111,6 +138,8 @@ function AppRoutes() {
         <Route path="delivery-partners" element={<DeliveryPartnerTracking />} />
         <Route path="returns" element={<ReturnManagement />} />
         <Route path="advertisements" element={<AdvertisementsManagement />} />
+        <Route path="announcements" element={<AnnouncementsManagement />} />
+        <Route path="bill-generator" element={<BillGenerator />} />
       </Route>
       <Route path="/delivery" element={<ProtectedRoute><DeliveryLayout /></ProtectedRoute>}>
         <Route index element={<DeliveryDashboard />} />
@@ -129,12 +158,14 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <CartProvider>
-        <ToastProvider>
-          <AppRoutes />
-        </ToastProvider>
-      </CartProvider>
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <CartProvider>
+          <ToastProvider>
+            <AppRoutes />
+          </ToastProvider>
+        </CartProvider>
+      </AuthProvider>
+    </LanguageProvider>
   )
 }

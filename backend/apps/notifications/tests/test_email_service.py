@@ -1,167 +1,105 @@
-from django.test import TestCase, override_settings
-from django.core import mail
+from datetime import datetime
+from decimal import Decimal
 from unittest.mock import Mock, patch
 
+from django.core import mail
+from django.test import TestCase
+
 from apps.notifications.email_service import (
-    send_order_email, _build_email_body, _build_order_items_text,
-    STATUS_EMAIL_SUBJECTS, STATUS_MESSAGES,
+    STATUS_LABELS, _build_email_body, _build_order_items_text, _money,
+    _payment_summary, send_order_email,
 )
 
 
-def _make_mock_order(email='customer@example.com'):
+def mock_order(email='customer@example.com'):
     item = Mock(
-        product_name='Test Product',
-        product_id='p1',
-        unit_price='1000.00',
-        quantity=2,
-        line_total='2000.00',
+        product_name='Neem Oil', variant_name='1 litre',
+        unit_price=Decimal('499.00'), quantity=2, line_total=Decimal('998.00'),
     )
-    user = Mock(email=email)
     order = Mock(
-        order_number='ORD-001',
-        user=user,
-        total_amount='2000.00',
-        id='order-uuid-123',
+        order_number='RJ-001', user=Mock(email=email), created_at=datetime(2026, 7, 27),
+        subtotal=Decimal('998.00'), discount_amount=Decimal('50.00'),
+        cgst_amount=Decimal('24.00'), sgst_amount=Decimal('24.00'),
+        total_amount=Decimal('948.00'), shipping_full_name='Ravi Farmer',
+        shipping_phone='+919876543210', shipping_address_line1='12 Market Road',
+        shipping_address_line2='', shipping_city='Mysuru', shipping_state='Karnataka',
+        shipping_postal_code='570001', shipping_country='India',
     )
     order.items.all.return_value = [item]
-    order.get_current_status_display.return_value = 'Pending'
+    del order.payment
     return order
 
 
-class BuildHelpersTests(TestCase):
-    def test_build_order_items_text(self):
-        order = _make_mock_order()
-        text = _build_order_items_text(order)
-        self.assertIn('Test Product', text)
-        self.assertIn('₹1,000', text)
-        self.assertIn('₹2,000', text)
+class EmailContentTests(TestCase):
+    def test_money_accepts_decimal_numeric_string_and_none(self):
+        self.assertEqual(_money(Decimal('10.5')), '₹10.50')
+        self.assertEqual(_money('1000.00'), '₹1,000.00')
+        self.assertEqual(_money(None), '₹0.00')
 
-    def test_build_email_body_contains_status_message(self):
-        for status in STATUS_MESSAGES:
-            order = _make_mock_order()
-            body = _build_email_body(order, status)
-            self.assertIn(STATUS_MESSAGES[status].strip()[:20], body)
-            self.assertIn(order.order_number, body)
-            self.assertIn('Grow Nest Team', body)
+    def test_items_include_variant_quantity_and_totals(self):
+        text = _build_order_items_text(mock_order())
+        self.assertIn('Neem Oil (1 litre)', text)
+        self.assertIn('2 × ₹499.00', text)
+        self.assertIn('₹998.00', text)
 
+    def test_body_has_rj_brand_order_tax_shipping_and_support(self):
+        body = _build_email_body(mock_order(), 'PENDING')
+        for text in ('RJ Agri Mart', 'RJ Enterprises', 'RJ-001', '27 July 2026',
+                     'CGST included', 'SGST included', 'Ravi Farmer',
+                     '12 Market Road', 'rjagrimart@gmail.com'):
+            self.assertIn(text, body)
+        self.assertNotIn('Grow Nest', body)
 
-class SendOrderEmailTests(TestCase):
-    def test_sends_email_to_correct_address(self):
-        order = _make_mock_order('alice@test.com')
-        send_order_email(order, 'PENDING')
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ['alice@test.com'])
+    def test_payment_summary_supports_free_form_payment_method(self):
+        order = mock_order()
+        order.payment = Mock(
+            chosen_method='upi',
+            get_current_status_display=Mock(return_value='Approved'),
+        )
+        self.assertEqual(_payment_summary(order), 'UPI / Approved')
+        self.assertIn('Payment: UPI / Approved', _build_email_body(order, 'PENDING'))
 
-    def test_subject_uses_correct_template(self):
-        order = _make_mock_order()
-        send_order_email(order, 'SHIPPED')
-        subject = mail.outbox[0].subject
-        self.assertIn('Order Shipped', subject)
-        self.assertIn(order.order_number, subject)
-
-    @override_settings(DEFAULT_FROM_EMAIL='shop@gns.com')
-    def test_from_address_uses_settings(self):
-        order = _make_mock_order()
-        send_order_email(order, 'PENDING')
-        self.assertEqual(mail.outbox[0].from_email, 'shop@gns.com')
-
-    def test_missing_email_logs_warning_no_crash(self):
-        order = _make_mock_order(email=None)
-        send_order_email(order, 'PENDING')
-        self.assertEqual(len(mail.outbox), 0)
-
-    def test_missing_email_attribute_no_crash(self):
-        order = _make_mock_order()
-        del order.user.email
-        send_order_email(order, 'PENDING')
-        self.assertEqual(len(mail.outbox), 0)
-
-    def test_smtp_failure_no_crash(self):
-        order = _make_mock_order()
-        with patch('apps.notifications.email_service.send_mail', side_effect=ConnectionError('SMTP down')):
-            send_order_email(order, 'PENDING')
-        self.assertEqual(len(mail.outbox), 0)
-
-    def test_all_statuses_send_successfully(self):
-        for status in STATUS_EMAIL_SUBJECTS:
-            order = _make_mock_order()
-            send_order_email(order, status)
-            self.assertEqual(len(mail.outbox), 1)
-            subject = mail.outbox[0].subject
-            expected_prefix = STATUS_EMAIL_SUBJECTS[status].split(' - ')[0]
-            self.assertIn(expected_prefix, subject)
+    def test_all_meaningful_statuses_send_text_and_html(self):
+        for status, (label, _) in STATUS_LABELS.items():
             mail.outbox.clear()
+            self.assertTrue(send_order_email(mock_order(), status))
+            self.assertEqual(len(mail.outbox), 1)
+            self.assertIn(label, mail.outbox[0].subject)
+            self.assertEqual(mail.outbox[0].to, ['customer@example.com'])
+            self.assertEqual(mail.outbox[0].alternatives[0][1], 'text/html')
 
-    def test_unknown_status_uses_fallback_subject(self):
-        order = _make_mock_order()
-        send_order_email(order, 'UNKNOWN_STATUS')
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn('Order Update', mail.outbox[0].subject)
-
-    def test_recipient_email_override_used(self):
-        order = _make_mock_order(email='original@test.com')
-        send_order_email(order, 'PENDING', recipient_email='override@test.com')
-        self.assertEqual(mail.outbox[0].to, ['override@test.com'])
-
-    def test_body_contains_items_and_totals(self):
-        order = _make_mock_order()
-        send_order_email(order, 'DELIVERED')
-        body = mail.outbox[0].body
-        self.assertIn('ORD-001', body)
-        self.assertIn('₹2,000', body)
-        self.assertIn('Test Product', body)
+    @patch('django.core.mail.message.EmailMessage.send', side_effect=ConnectionError('SMTP down'))
+    def test_smtp_failure_is_contained(self, _):
+        self.assertFalse(send_order_email(mock_order(), 'PENDING'))
 
 
-class SignalTriggerEmailTests(TestCase):
+class SignalTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         from django.contrib.auth import get_user_model
-        User = get_user_model()
-        from apps.orders.models import Order, OrderStatusHistory
-
-        cls.user = User.objects.create_user(
-            email='testuser@example.com',
-            password='testpass123',
-            role='CUS',
-        )
+        from apps.orders.models import Order
+        user = get_user_model().objects.create_user(email='buyer@example.com', password='pass12345')
         cls.order = Order.objects.create(
-            user=cls.user,
-            order_number='ORD-TEST-001',
-            total_amount='1500.00',
-            subtotal='1500.00',
-            shipping_full_name='Test User',
-            shipping_phone='9000000000',
-            shipping_address_line1='123 Test St',
-            shipping_city='Test City',
-            shipping_state='Test State',
-            shipping_postal_code='123456',
-            shipping_country='India',
+            user=user, order_number='RJ-SIGNAL', subtotal=100, total_amount=100,
+            shipping_full_name='Buyer', shipping_phone='9876543210',
         )
+        cls.user = user
 
     @patch('apps.notifications.signals.send_order_email')
     @patch('apps.notifications.signals.create_notification')
-    def test_signal_calls_email_service(self, mock_create_notif, mock_send_email):
+    def test_created_history_emails_after_commit(self, _, send_email):
         from apps.orders.models import OrderStatusHistory
-
-        history = OrderStatusHistory.objects.create(
-            order=self.order,
-            from_status='PENDING',
-            to_status='SHIPPED',
-            changed_by=self.user,
-        )
-        mock_send_email.assert_called_once_with(self.order, 'SHIPPED')
+        with self.captureOnCommitCallbacks(execute=True):
+            OrderStatusHistory.objects.create(
+                order=self.order, from_status='PENDING', to_status='SHIPPED',
+                changed_by=self.user,
+            )
+        send_email.assert_called_once_with(self.order, 'SHIPPED')
 
     @patch('apps.notifications.signals.send_order_email')
-    @patch('apps.notifications.signals.create_notification')
-    def test_signal_skips_when_not_created(self, mock_create_notif, mock_send_email):
-        from apps.orders.models import OrderStatusHistory
-
-        history = OrderStatusHistory(
-            order=self.order,
-            from_status='PENDING',
-            to_status='SHIPPED',
-            changed_by=self.user,
-        )
+    def test_non_created_signal_does_not_email(self, send_email):
         from django.db.models.signals import post_save
+        from apps.orders.models import OrderStatusHistory
+        history = OrderStatusHistory(order=self.order, to_status='PENDING')
         post_save.send(OrderStatusHistory, instance=history, created=False)
-        mock_send_email.assert_not_called()
+        send_email.assert_not_called()

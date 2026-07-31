@@ -277,7 +277,7 @@ export default function ReturnManagement() {
   // ========== LIST VIEW ==========
   return (
     <div>
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200 mb-6">
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-900 via-primary-700 to-gold-600 text-white p-6 lg:p-8 shadow-glow border border-transparent mb-6">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
         <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="max-w-2xl">

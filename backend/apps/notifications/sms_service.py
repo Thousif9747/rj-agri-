@@ -17,8 +17,10 @@ def send_sms(phone_number, message):
     api_key = settings.JOIN_API_KEY
 
     if not device_id or not api_key:
-        logger.info(f'[SMS] To: {phone_number} | Message: {message}')
-        return
+        if settings.DEBUG:
+            logger.warning('[DEV SMS] Delivery simulated for %s', phone_number)
+            return True
+        raise RuntimeError('SMS delivery is not configured.')
 
     params = {
         'deviceId': device_id,
@@ -33,7 +35,10 @@ def send_sms(phone_number, message):
         data = response.json()
         if data.get('success'):
             logger.info(f'SMS sent successfully to {phone_number}')
+            return True
         else:
-            logger.error(f'Join API error: {data}')
+            logger.error('SMS provider rejected delivery to %s', phone_number)
+            raise RuntimeError('SMS delivery failed.')
     except Exception as e:
-        logger.error(f'Failed to send SMS: {e}')
+        logger.error('SMS delivery failed for %s', phone_number)
+        raise RuntimeError('SMS delivery failed.') from e

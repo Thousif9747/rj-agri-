@@ -1,4 +1,5 @@
 import logging
+from django.db import transaction
 
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -48,10 +49,12 @@ def handle_order_status_change(sender, instance, created, **kwargs):
             order.order_number, new_status, e,
         )
 
-    try:
-        send_order_email(order, new_status)
-    except Exception as e:
-        logger.error(
-            'Email sending failed for order %s status %s: %s',
-            order.order_number, new_status, e,
-        )
+    def email_after_commit():
+        try:
+            send_order_email(order, new_status)
+        except Exception as e:
+            logger.error(
+                'Email sending failed for order %s status %s: %s',
+                order.order_number, new_status, e,
+            )
+    transaction.on_commit(email_after_commit)

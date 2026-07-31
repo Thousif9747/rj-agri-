@@ -4,6 +4,7 @@ import { useToast } from '../../context/ToastContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
+import { AdminPageHeader } from '../../components/admin/AdminSurface'
 
 export default function PaymentSettings() {
   const [loading, setLoading] = useState(true)
@@ -126,19 +127,12 @@ export default function PaymentSettings() {
 
   return (
     <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
-        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Payments</p>
-            <h1 className="font-display text-4xl md:text-5xl">Payment Settings</h1>
-            <p className="mt-3 text-gray-700 max-w-xl">Manage each payment method separately.</p>
-          </div>
-          <span className="text-xs font-medium text-primary-700 bg-primary-50/80 backdrop-blur px-3 py-1.5 rounded-full border border-primary-200 shadow-sm">
-            {methodCount} method{methodCount !== 1 ? 's' : ''}
-          </span>
-        </div>
-      </section>
+      <AdminPageHeader
+        eyebrow="Payments"
+        title="Payment settings"
+        description="Configure the payment methods customers can use at checkout."
+        meta={<span className="text-xs font-semibold text-primary-700 bg-primary-50 px-3 py-2 rounded-lg border border-primary-200">{methodCount} method{methodCount !== 1 ? 's' : ''} configured</span>}
+      />
 
       <div className="grid gap-4 xl:grid-cols-2 2xl:gap-5">
         <Card className="p-4 lg:p-5 bg-white/90">

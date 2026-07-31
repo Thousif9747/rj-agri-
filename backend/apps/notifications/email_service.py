@@ -1,132 +1,151 @@
 import logging
-from django.core.mail import send_mail
+from html import escape
+from decimal import Decimal, InvalidOperation
+
 from django.conf import settings
-from django.template.loader import render_to_string
+from django.core.mail import EmailMultiAlternatives
 
 logger = logging.getLogger(__name__)
 
+STATUS_LABELS = {
+    'PENDING': ('Order placed', 'We have received your order and will keep you updated.'),
+    'PAYMENT_UPLOADED': ('Payment received for review', 'Your payment proof is being verified.'),
+    'PAYMENT_APPROVED': ('Payment approved', 'Your payment is confirmed and we will prepare your order.'),
+    'PAYMENT_REJECTED': ('Payment needs attention', 'Please log in and upload a clear payment receipt.'),
+    'PROCESSING': ('Order processing', 'Your items are being prepared.'),
+    'SHIPPED': ('Order shipped', 'Your order is on its way.'),
+    'DELIVERED': ('Order delivered', 'Your order has been delivered. Thank you for shopping with us.'),
+    'CANCELLED': ('Order cancelled', 'Please contact us if you need help with this cancellation.'),
+}
 STATUS_EMAIL_SUBJECTS = {
-    'PENDING': 'Order Confirmed - {order_number}',
-    'PAYMENT_UPLOADED': 'Payment Uploaded - {order_number}',
-    'PAYMENT_APPROVED': 'Payment Approved - {order_number}',
-    'PAYMENT_REJECTED': 'Payment Rejected - {order_number}',
-    'PROCESSING': 'Order Processing - {order_number}',
-    'SHIPPED': 'Order Shipped - {order_number}',
-    'DELIVERED': 'Order Delivered - {order_number}',
-    'CANCELLED': 'Order Cancelled - {order_number}',
+    key: f'{label} - {{order_number}}' for key, (label, _) in STATUS_LABELS.items()
 }
+STATUS_MESSAGES = {key: message for key, (_, message) in STATUS_LABELS.items()}
 
-STATUS_MESSAGES = {
-    'PENDING': (
-        'Your order has been placed successfully!\n\n'
-        'We have received your order and it is now being reviewed. '
-        'You will receive updates as your order progresses.\n'
-    ),
-    'PAYMENT_UPLOADED': (
-        'Your payment proof has been received.\n\n'
-        'Our team is reviewing your payment. This usually takes a few hours. '
-        'We will notify you once it is approved.\n'
-    ),
-    'PAYMENT_APPROVED': (
-        'Your payment has been approved!\n\n'
-        'Thank you! Your payment is confirmed. Your order will be processed shortly.\n'
-    ),
-    'PAYMENT_REJECTED': (
-        'Your payment was not approved.\n\n'
-        'Unfortunately, your payment proof could not be verified. '
-        'Please log in to your account and upload a clear screenshot or receipt.\n'
-    ),
-    'PROCESSING': (
-        'Your order is now being processed!\n\n'
-        'Our team has started preparing your items. '
-        'We will notify you once it is shipped.\n'
-    ),
-    'SHIPPED': (
-        'Your order has been shipped!\n\n'
-        'Your items are on their way! Please track your order for the latest updates.\n'
-    ),
-    'DELIVERED': (
-        'Your order has been delivered!\n\n'
-        'We hope you love your products! If you have any feedback, '
-        'please leave a review on our platform.\n'
-    ),
-    'CANCELLED': (
-        'Your order has been cancelled.\n\n'
-        'If you have any questions regarding the cancellation, '
-        'please contact our support team.\n'
-    ),
-}
+
+def _money(value):
+    try:
+        amount = Decimal(str(value or 0))
+    except (InvalidOperation, TypeError, ValueError):
+        amount = Decimal('0')
+    return f'₹{amount:,.2f}'
+
+
+def _order_date(order):
+    created_at = getattr(order, 'created_at', None)
+    return created_at.strftime('%d %B %Y') if created_at else 'Not available'
+
+
+def _payment(order):
+    try:
+        return order.payment
+    except Exception:
+        return None
 
 
 def _build_order_items_text(order):
-    """Build a plain-text summary of order items."""
     lines = []
     for item in order.items.all():
-        product_name = item.product_name or f'Product #{item.product_id}'
-        unit_price = float(item.unit_price or 0)
-        qty = item.quantity or 0
-        line_total = float(item.line_total or 0)
-        lines.append(f'  {product_name} x {qty}  @ ₹{unit_price:,.0f}  =  ₹{line_total:,.0f}')
+        variant_name = getattr(item, 'variant_name', '') or ''
+        variant = f' ({variant_name})' if variant_name else ''
+        lines.append(
+            f'{item.product_name}{variant} — {item.quantity} × {_money(item.unit_price)} '
+            f'= {_money(item.line_total)}'
+        )
     return '\n'.join(lines)
 
 
+def _address(order):
+    locality = ', '.join(filter(None, [
+        order.shipping_city, order.shipping_state, order.shipping_postal_code,
+    ]))
+    return ', '.join(filter(None, [
+        order.shipping_address_line1, order.shipping_address_line2, locality,
+        order.shipping_country,
+    ]))
+
+
+def _payment_summary(order):
+    payment = _payment(order)
+    if not payment:
+        return 'Not available'
+    method = (payment.chosen_method or 'Not selected').replace('_', ' ').strip()
+    method = method.upper() if method.upper() in {'COD', 'UPI'} else method.title()
+    return f'{method} / {payment.get_current_status_display()}'
+
+
 def _build_email_body(order, status):
-    """Build the full plain-text email body."""
-    status_msg = STATUS_MESSAGES.get(status, 'Your order status has been updated.')
-    items_text = _build_order_items_text(order)
-    total = float(order.total_amount)
+    label, explanation = STATUS_LABELS.get(status, ('Order updated', 'Your order status has changed.'))
+    return f"""Hello {order.shipping_full_name or 'Customer'},
 
-    body = f"""Dear Customer,
+{label}
+{explanation}
 
-{status_msg}
+Order number: {order.order_number}
+Order date: {_order_date(order)}
+Current status: {label}
 
-━━━━━━━━━━━━━━━━━━━━━━━━━
-Order Summary
-━━━━━━━━━━━━━━━━━━━━━━━━━
-Order Number: {order.order_number}
-Status:       {order.get_current_status_display()}
-Total Amount: ₹{total:,.0f}
+Items
+{_build_order_items_text(order)}
 
-Items:
-{items_text}
+Subtotal: {_money(order.subtotal)}
+Discount: -{_money(order.discount_amount)}
+CGST included: {_money(order.cgst_amount)}
+SGST included: {_money(order.sgst_amount)}
+Total: {_money(order.total_amount)}
+Payment: {_payment_summary(order)}
 
-━━━━━━━━━━━━━━━━━━━━━━━━━
+Deliver to: {order.shipping_full_name}
+Phone: {order.shipping_phone}
+Address: {_address(order)}
 
-For real-time updates, log in to your account and track your order.
+Log in to RJ Agri Mart to track your order.
+Support: rjagrimart@gmail.com
 
-Thank you for choosing GNS!
-Grow Nest Team
+RJ Agri Mart
+RJ Enterprises
 """
-    return body
+
+
+def _build_html(order, status):
+    label, explanation = STATUS_LABELS.get(status, ('Order updated', 'Your order status has changed.'))
+    rows = ''.join(
+        f'<tr><td>{escape(item.product_name)}'
+        f'{" — " + escape(item.variant_name) if item.variant_name else ""}</td>'
+        f'<td>{item.quantity}</td><td>{_money(item.unit_price)}</td>'
+        f'<td>{_money(item.line_total)}</td></tr>'
+        for item in order.items.all()
+    )
+    return f"""<!doctype html><html><body style="margin:0;background:#f4f6f1;font-family:Arial,sans-serif;color:#173524">
+<div style="max-width:680px;margin:auto;background:white">
+<div style="background:#173524;color:white;padding:28px"><b style="font-size:24px">RJ Agri Mart</b><br><span>RJ Enterprises</span></div>
+<div style="padding:28px"><h1 style="color:#137a3e">{escape(label)}</h1><p>{escape(explanation)}</p>
+<p><b>Order:</b> {escape(order.order_number)}<br><b>Date:</b> {_order_date(order)}</p>
+<table style="width:100%;border-collapse:collapse" cellpadding="8"><tr style="background:#edf4ed"><th align="left">Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>{rows}</table>
+<p style="line-height:1.8"><b>Subtotal:</b> {_money(order.subtotal)}<br><b>Discount:</b> -{_money(order.discount_amount)}<br>
+<b>CGST included:</b> {_money(order.cgst_amount)}<br><b>SGST included:</b> {_money(order.sgst_amount)}<br>
+<b>Total:</b> {_money(order.total_amount)}<br><b>Payment:</b> {escape(_payment_summary(order))}</p>
+<h3>Delivery address</h3><p>{escape(order.shipping_full_name)} · {escape(order.shipping_phone)}<br>{escape(_address(order))}</p>
+<p>Log in to RJ Agri Mart to track your order.</p><p>Need help? <a href="mailto:rjagrimart@gmail.com">rjagrimart@gmail.com</a></p>
+</div></div></body></html>"""
 
 
 def send_order_email(order, status, recipient_email=None):
-    """
-    Send an order status email notification.
-
-    Args:
-        order: Order model instance
-        status: Status string (e.g. 'PENDING', 'SHIPPED')
-        recipient_email: Optional override; defaults to order.user.email
-    """
-    if not recipient_email:
-        recipient_email = getattr(order.user, 'email', None)
-    if not recipient_email:
-        logger.warning('No recipient email for order %s status %s', order.order_number, status)
-        return
-
-    subject_template = STATUS_EMAIL_SUBJECTS.get(status, 'Order Update - {order_number}')
-    subject = subject_template.format(order_number=order.order_number)
-    message = _build_email_body(order, status)
-
+    recipient = recipient_email or getattr(order.user, 'email', None)
+    if not recipient:
+        logger.warning('No recipient email for order %s', order.order_number)
+        return False
+    label = STATUS_LABELS.get(status, ('Order updated', ''))[0]
     try:
-        send_mail(
-            subject,
-            message,
+        email = EmailMultiAlternatives(
+            f'RJ Agri Mart — {label} — {order.order_number}',
+            _build_email_body(order, status),
             settings.DEFAULT_FROM_EMAIL,
-            [recipient_email],
-            fail_silently=False,
+            [recipient],
         )
-        logger.info('Order email sent to %s for order %s (status: %s)', recipient_email, order.order_number, status)
-    except Exception as e:
-        logger.error('Failed to send order email to %s for order %s: %s', recipient_email, order.order_number, e)
+        email.attach_alternative(_build_html(order, status), 'text/html')
+        email.send(fail_silently=False)
+        return True
+    except Exception:
+        logger.exception('Order email failed for order %s', order.order_number)
+        return False

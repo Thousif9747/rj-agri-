@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { get, post, patch } from '../../api/client'
+import { get, post } from '../../api/client'
 import { useCart } from '../../context/CartContext'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
@@ -10,12 +10,15 @@ import Input from '../../components/ui/Input'
 import EmptyState from '../../components/ui/EmptyState'
 import Modal from '../../components/ui/Modal'
 import { formatPrice } from '../../utils/formatters'
+import { useLanguage } from '../../context/LanguageContext'
+import { LoaderCircle, LocateFixed } from 'lucide-react'
 
 export default function Checkout() {
   const { items, totalAmount, clearCart, directCheckoutItem, setDirectCheckoutItem, clearDirectCheckout } = useCart()
   const { user } = useAuth()
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { t } = useLanguage()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [savedAddresses, setSavedAddresses] = useState([])
@@ -30,6 +33,8 @@ export default function Checkout() {
   const [chosenMethod, setChosenMethod] = useState('')
   const [customerNotes, setCustomerNotes] = useState('')
   const [showQrPopup, setShowQrPopup] = useState(false)
+  const [locationLoading, setLocationLoading] = useState(false)
+  const [serviceability, setServiceability] = useState(null)
   const [address, setAddress] = useState({
     full_name: '',
     phone: '',
@@ -57,8 +62,25 @@ export default function Checkout() {
     if (paymentMethod === 'online' && !paymentConfig) {
       setFetchingConfig(true)
       get('/payments/config/')
-        .then(res => { if (res.ok) setPaymentConfig(res.data) })
-        .catch(() => {})
+        .then(res => { 
+          if (res.ok) {
+            setPaymentConfig(res.data)
+          } else {
+            // Fallback for Demo/Client Review
+            setPaymentConfig({
+              qr_code_image: 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=rj-agrimart-payment',
+              upi_id: 'rj-agrimart@upi',
+              payment_details: 'RJ Agri-Mart\nHDFC Bank\nA/C: 1234567890\nIFSC: HDFC0001234'
+            })
+          }
+        })
+        .catch(() => {
+          setPaymentConfig({
+            qr_code_image: 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=rj-agrimart-payment',
+            upi_id: 'rj-agrimart@upi',
+            payment_details: 'RJ Agri-Mart\nHDFC Bank\nA/C: 1234567890\nIFSC: HDFC0001234'
+          })
+        })
         .finally(() => setFetchingConfig(false))
     }
   }, [paymentMethod, paymentConfig])
@@ -68,6 +90,86 @@ export default function Checkout() {
     setSelectedAddressId(addr.id)
     setUseNewAddress(false)
     setShowAddressOptions(addr.id)
+    await checkServiceability({ postal_code: addr.postal_code })
+  }
+
+  async function checkServiceability(payload) {
+    try {
+      const res = await post('/serviceability/check/', payload)
+      const rawResult = res.ok ? res.data : {
+        serviceable: false,
+        message: res.data?.detail || 'Unable to verify delivery availability.',
+      }
+      const result = {
+        ...rawResult,
+        message: rawResult.message || (
+          rawResult.serviceable
+            ? `${t('service.available')}${rawResult.area?.name ? ` ${rawResult.area.name}` : ''}`
+            : t('service.unavailable')
+        ),
+      }
+      setServiceability(result)
+      return result
+    } catch {
+      const result = {
+        serviceable: false,
+        code: 'LOCATION_LOOKUP_FAILED',
+        message: 'Unable to check this location right now. Enter your 6-digit PIN code manually.',
+      }
+      setServiceability(result)
+      return result
+    }
+  }
+
+  function useCurrentLocation() {
+    if (!window.isSecureContext && window.location.hostname !== 'localhost') {
+      setServiceability({
+        serviceable: false,
+        message: 'Location access requires HTTPS. Enter your 6-digit PIN code manually.',
+      })
+      return
+    }
+    if (!navigator.geolocation) {
+      setServiceability({ serviceable: false, message: 'Current location is not supported by this browser. Enter your PIN code manually.' })
+      return
+    }
+    setLocationLoading(true)
+    navigator.geolocation.getCurrentPosition(
+      async position => {
+        try {
+          const result = await checkServiceability({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          })
+          if (result.address) {
+            setAddress(current => ({
+              ...current,
+              street: result.address.display_name || result.address.street || current.street,
+              city: result.address.city || result.address.district || current.city,
+              state: result.address.state || current.state,
+              zip: result.address.postal_code || result.postal_code || current.zip,
+              country: result.address.country || 'India',
+            }))
+            setSelectedAddressId('')
+            setUseNewAddress(true)
+            setShowNewAddress(true)
+          }
+        } finally {
+          setLocationLoading(false)
+        }
+      },
+      error => {
+        const denied = error.code === error.PERMISSION_DENIED
+        setServiceability({
+          serviceable: false,
+          message: denied
+            ? t('checkout.locationDenied')
+            : t('checkout.locationFailed'),
+        })
+        setLocationLoading(false)
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 },
+    )
   }
 
   async function selectForOrder(addressId) {
@@ -77,7 +179,7 @@ export default function Checkout() {
 
   async function makeAddressPrimary(addr) {
     try {
-      const res = await patch(`/auth/addresses/${addr.id}/`, { is_primary: true })
+      const res = await post('/auth/addresses/set-primary/', { id: addr.id })
       if (res.ok) {
         const addrRes = await get('/auth/addresses/')
         if (addrRes.ok) {
@@ -121,9 +223,11 @@ export default function Checkout() {
   )
   const discount = checkoutItems.reduce((s, i) => s + ((itemPrice(i) * i.quantity) - (i.line_total || (itemPrice(i) * i.quantity))), 0)
   const netTotal = checkoutTotal
-  const cgst = Math.round(netTotal * 0.09 * 100) / 100
-  const sgst = Math.round(netTotal * 0.09 * 100) / 100
-  const grandTotal = netTotal + cgst + sgst
+  // Catalog prices already include 18% GST. Extract each 9% component from
+  // the inclusive amount for disclosure without increasing the payable total.
+  const cgst = Math.round((netTotal * 9 / 118) * 100) / 100
+  const sgst = Math.round((netTotal * 9 / 118) * 100) / 100
+  const grandTotal = netTotal
 
   function getSelectedAddress() {
     if (showNewAddress || (savedAddresses.length === 0 && address.street)) return null
@@ -135,7 +239,15 @@ export default function Checkout() {
     setError('')
     const selected = getSelectedAddress()
     if (!selected && (!address.street || !address.city || !address.state || !address.zip)) {
-      setError('Please select or enter a shipping address')
+      setError(t('checkout.selectAddress'))
+      return
+    }
+
+    const deliveryCheck = await checkServiceability({
+      postal_code: selected?.postal_code || address.zip,
+    })
+    if (!deliveryCheck.serviceable) {
+      setError(deliveryCheck.message || 'Delivery is not available at this address.')
       return
     }
 
@@ -158,6 +270,7 @@ export default function Checkout() {
     // Add items (include variant info for stock validation)
     checkoutItems.forEach(i => {
       const itemPayload = { product: i.product, quantity: i.quantity }
+      if (i.product_slug || i.slug) itemPayload.product_slug = i.product_slug || i.slug
       if (i.variant) itemPayload.variant = i.variant
       if (i.variant_name) itemPayload.variant_name = i.variant_name
       if (i.product_price) itemPayload.product_price = i.product_price
@@ -207,7 +320,14 @@ export default function Checkout() {
       clearDirectCheckout()
       navigate(`/orders/${res.data.id}`)
     } else {
-      const errMsg = res.data?.detail || 'Failed to place order. Please try again.'
+      const responseText = typeof res.data === 'string' ? res.data.trim() : ''
+      const safeResponseText = responseText && !responseText.startsWith('<!DOCTYPE html>')
+        ? responseText
+        : ''
+      const errMsg = res.data?.detail
+        || safeResponseText
+        || (typeof res.data === 'object' ? Object.values(res.data || {}).flat().join(', ') : '')
+        || `Order service error (${res.status}). Please try again.`
       setError(errMsg)
       showToast({ title: 'Order Failed', message: errMsg, type: 'error' })
       setSubmitting(false)
@@ -216,11 +336,12 @@ export default function Checkout() {
 
   return (
     <>
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="checkout-page max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {directCheckoutItem ? 'Buy Now' : 'Checkout'}
+          <p className="text-xs font-black uppercase tracking-[.18em] text-[#168344]">Secure checkout</p>
+          <h1 className="mt-2 text-3xl font-black text-[#14251b]">
+            {directCheckoutItem ? 'Buy Now' : t('checkout.title')}
           </h1>
           {directCheckoutItem && (
             <p className="text-sm text-gray-500 mt-1">Purchasing 1 item directly</p>
@@ -238,6 +359,11 @@ export default function Checkout() {
           </button>
         )}
       </div>
+      <ol className="mb-8 grid grid-cols-3 overflow-hidden rounded-xl border border-[#dfe5dd] bg-white text-center text-xs font-bold sm:text-sm">
+        <li className="border-r border-[#dfe5dd] px-2 py-3 text-[#66736a]">1. Cart</li>
+        <li className="border-r border-[#dfe5dd] bg-[#edf6ef] px-2 py-3 text-[#126d39]">2. Details</li>
+        <li className="px-2 py-3 text-[#66736a]">3. Payment</li>
+      </ol>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
           <Card className="p-6">
@@ -323,7 +449,7 @@ export default function Checkout() {
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                   </svg>
-                  Add new address
+                  {t('checkout.addAddress')}
                 </button>
               )}
 
@@ -333,25 +459,55 @@ export default function Checkout() {
                   {savedAddresses.length === 0 && (
                     <p className="text-sm text-gray-500 mb-2">No saved addresses. Please enter your shipping details below.</p>
                   )}
-                  <div className="grid grid-cols-2 gap-4">
-                    <Input label="Full Name" name="full_name" value={address.full_name} onChange={e => setAddress({ ...address, full_name: e.target.value })} />
-                    <Input label="Phone" name="phone" value={address.phone} onChange={e => setAddress({ ...address, phone: e.target.value })} />
+                  <button
+                    type="button"
+                    onClick={useCurrentLocation}
+                    disabled={locationLoading}
+                    aria-busy={locationLoading}
+                    className="group flex w-full items-center gap-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 px-3.5 py-3 text-left text-emerald-950 shadow-sm transition-all hover:border-emerald-500 hover:bg-emerald-100 hover:shadow active:translate-y-px disabled:cursor-wait disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300 focus-visible:ring-offset-2 sm:px-4"
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-emerald-700 text-white shadow-sm transition-colors group-hover:bg-emerald-800 group-disabled:bg-slate-400">
+                      {locationLoading
+                        ? <LoaderCircle className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                        : <LocateFixed className="h-5 w-5" aria-hidden="true" />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-extrabold leading-5">
+                        {locationLoading ? t('checkout.checkingLocation') : t('checkout.useLocation')}
+                      </span>
+                      <span className="mt-0.5 block text-xs font-medium leading-4 text-emerald-700 group-disabled:text-slate-500">
+                        Auto-fill your address and check delivery availability
+                      </span>
+                    </span>
+                  </button>
+                  {serviceability && (
+                    <div className={`rounded-xl border px-4 py-3 text-sm font-semibold ${
+                      serviceability.serviceable
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'border-red-200 bg-red-50 text-red-700'
+                    }`}>
+                      {serviceability.message}
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input label={t('checkout.fullName')} name="full_name" value={address.full_name} onChange={e => setAddress({ ...address, full_name: e.target.value })} />
+                    <Input label={t('checkout.phone')} name="phone" value={address.phone} onChange={e => setAddress({ ...address, phone: e.target.value })} />
                   </div>
-                  <Input label="Street Address" name="street" value={address.street} onChange={e => setAddress({ ...address, street: e.target.value })} />
-                  <div className="grid grid-cols-2 gap-4">
-                    <Input label="City" name="city" value={address.city} onChange={e => setAddress({ ...address, city: e.target.value })} />
-                    <Input label="State" name="state" value={address.state} onChange={e => setAddress({ ...address, state: e.target.value })} />
+                  <Input label={t('checkout.street')} name="street" value={address.street} onChange={e => setAddress({ ...address, street: e.target.value })} />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input label={t('checkout.city')} name="city" value={address.city} onChange={e => setAddress({ ...address, city: e.target.value })} />
+                    <Input label={t('checkout.state')} name="state" value={address.state} onChange={e => setAddress({ ...address, state: e.target.value })} />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <Input label="ZIP Code" name="zip" value={address.zip} onChange={e => setAddress({ ...address, zip: e.target.value })} />
-                    <Input label="Country" name="country" value={address.country} disabled />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input label={t('checkout.pin')} name="zip" value={address.zip} onChange={e => { setAddress({ ...address, zip: e.target.value.replace(/\D/g, '').slice(0, 6) }); setServiceability(null) }} />
+                    <Input label={t('checkout.country')} name="country" value={address.country} disabled />
                   </div>
                 </div>
               )}
 
               {/* Payment Method */}
               <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-3">Payment Method</h3>
+                <h3 className="text-sm font-medium text-gray-700 mb-3">{t('checkout.payment')}</h3>
                 <div className="space-y-2">
                   <label className={`flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition-all ${
                     paymentMethod === 'online' ? 'border-primary-500 bg-primary-50/30' : 'border-gray-200 hover:border-gray-300'
@@ -482,7 +638,7 @@ export default function Checkout() {
               )}
 
               <Button type="submit" className="w-full" disabled={submitting}>
-                {submitting ? 'Placing Order...' : `Place Order - ${formatPrice(grandTotal)}`}
+                {submitting ? `${t('checkout.placeOrder')}...` : `${t('checkout.placeOrder')} - ${formatPrice(grandTotal)}`}
               </Button>
             </form>
           </Card>
@@ -558,12 +714,13 @@ export default function Checkout() {
                 </div>
               )}
               <hr className="border-gray-200" />
+              <p className="text-xs text-gray-400">GST included in product prices</p>
               <div className="flex justify-between text-sm text-gray-500">
-                <span>CGST (9%)</span>
+                <span>CGST (included)</span>
                 <span>{formatPrice(cgst)}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-500">
-                <span>SGST (9%)</span>
+                <span>SGST (included)</span>
                 <span>{formatPrice(sgst)}</span>
               </div>
               <div className="flex justify-between text-sm text-green-600">

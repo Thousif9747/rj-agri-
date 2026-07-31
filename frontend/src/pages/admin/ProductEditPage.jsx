@@ -7,6 +7,8 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Spinner from '../../components/ui/Spinner'
 import ImageCropperModal from '../../components/ui/ImageCropperModal'
+import { getRecommendedDiscount, getSuggestedSellingPrice } from '../../utils/catalogPresentation'
+import { formatPrice } from '../../utils/formatters'
 
 function slugify(value) {
   return value
@@ -15,6 +17,17 @@ function slugify(value) {
     .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
+}
+
+function getApiError(data, fallback = 'Something went wrong') {
+  if (!data) return fallback
+  if (typeof data === 'string') return data || fallback
+  if (data.detail || data.error) return data.detail || data.error
+  const first = Object.entries(data).find(([, value]) => value != null)
+  if (!first) return fallback
+  const [field, value] = first
+  const message = Array.isArray(value) ? value.join(' ') : String(value)
+  return `${field.replaceAll('_', ' ')}: ${message}`
 }
 
 export default function ProductEditPage() {
@@ -41,6 +54,7 @@ export default function ProductEditPage() {
           slug: p.slug,
           description: p.description || '',
           base_price: p?.base_price,
+          mrp: p?.mrp || '',
           category: typeof p.category === 'object' ? p.category?.id || '' : p.category || '',
           unit_label: p.unit_label || '',
           existingImages: (p.images || []).map(img => ({ id: img.id, image_url: img.image_url, is_homepage_banner: !!img.is_homepage_banner, sort_order: img.sort_order ?? 0, object_position: img.object_position || '50% 50%', card_object_position: img.card_object_position || '50% 50%' })),
@@ -53,7 +67,7 @@ export default function ProductEditPage() {
         const varRes = await get(`/catalog/products/${slug}/variants/`)
         if (varRes.ok) {
           const existing = extractList(varRes.data)
-          setForm(prev => prev ? { ...prev, variants: existing.map(v => ({ id: v.id, name: v.name, sku: v.sku, price: String(v.price), stock: String(v.stock) })) } : prev)
+          setForm(prev => prev ? { ...prev, variants: existing.map(v => ({ id: v.id, name: v.name, sku: v.sku, price: String(v.price), mrp: v.mrp ? String(v.mrp) : '', stock: String(v.stock) })) } : prev)
         }
       } else {
         showToast({ title: 'Error', message: prodRes.data?.detail || prodRes.data?.error || 'Failed to load product', type: 'error' })
@@ -85,12 +99,31 @@ export default function ProductEditPage() {
   async function handleSave(e) {
     e.preventDefault()
     if (!form) return
+    const oversizedImage = form.newImages.find(({ file }) => file.size > 10 * 1024 * 1024)
+    if (oversizedImage) {
+      showToast({
+        title: 'Image too large',
+        message: `${oversizedImage.file.name} is larger than 10 MB. Please choose a smaller image.`,
+        type: 'error',
+      })
+      return
+    }
+    const uploadSize = form.newImages.reduce((total, { file }) => total + file.size, 0)
+    if (uploadSize > 45 * 1024 * 1024) {
+      showToast({
+        title: 'Upload too large',
+        message: 'The selected images exceed 45 MB in total. Upload fewer images at a time.',
+        type: 'error',
+      })
+      return
+    }
     setSaving(true)
     const payload = new FormData()
     payload.append('name', form.name)
     payload.append('slug', slugify(form.slug || form.name))
     payload.append('description', form.description)
     payload.append('base_price', String(parseFloat(form.base_price)))
+    payload.append('mrp', form.mrp ? String(parseFloat(form.mrp)) : '')
     payload.append('category', form.category)
     payload.append('unit_label', form.unit_label)
     payload.append('is_active', form.is_active ? 'true' : 'false')
@@ -110,7 +143,7 @@ export default function ProductEditPage() {
       // Process new variants
       for (const v of form.variants) {
         if (!v.id) {
-          const varRes = await post('/catalog/product-variants/', { product: productId, name: v.name, sku: v.sku, price: parseFloat(v.price || 0), stock: parseInt(v.stock || 0, 10) })
+          const varRes = await post('/catalog/product-variants/', { product: productId, name: v.name, sku: v.sku, price: parseFloat(v.price || 0), mrp: v.mrp ? parseFloat(v.mrp) : null, stock: parseInt(v.stock || 0, 10) })
           if (!varRes.ok) {
             const errData = varRes.data
             const msg = errData?.detail || errData?.error || (errData?.non_field_errors?.join('; ')) || Object.values(errData || {}).find(v => Array.isArray(v))?.join('; ') || `Failed to create variant "${v.name}"`
@@ -123,7 +156,7 @@ export default function ProductEditPage() {
       // Process modified existing variants
       for (const v of form.variants) {
         if (v.id) {
-          const varRes = await patch(`/catalog/product-variants/${v.id}/`, { name: v.name, sku: v.sku, price: parseFloat(v.price || 0), stock: parseInt(v.stock || 0, 10) })
+          const varRes = await patch(`/catalog/product-variants/${v.id}/`, { name: v.name, sku: v.sku, price: parseFloat(v.price || 0), mrp: v.mrp ? parseFloat(v.mrp) : null, stock: parseInt(v.stock || 0, 10) })
           if (!varRes.ok) {
             const errData = varRes.data
             const msg = errData?.detail || errData?.error || (errData?.non_field_errors?.join('; ')) || Object.values(errData || {}).find(v => Array.isArray(v))?.join('; ') || 'Failed to update a variant'
@@ -136,7 +169,7 @@ export default function ProductEditPage() {
       showToast({ title: 'Updated', message: 'Product updated successfully', type: 'success' })
       navigate('/admin/products')
     } else {
-      showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+      showToast({ title: 'Error', message: getApiError(res.data), type: 'error' })
     }
     setSaving(false)
   }
@@ -145,13 +178,14 @@ export default function ProductEditPage() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200">
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-900 via-primary-700 to-gold-600 text-white p-6 lg:p-8 shadow-glow border border-transparent">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(255,244,210,0.14),transparent_30%)]" />
         <div className="relative flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Catalog Management</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-white/80 mb-2">Catalog Management</p>
             <h1 className="font-display text-4xl md:text-5xl">Edit Product</h1>
           </div>
-          <Button variant="outline" onClick={() => navigate('/admin/products')}>Back to products</Button>
+          <Button className="bg-white text-eco-900 hover:bg-gray-100" onClick={() => navigate('/admin/products')}>Back to products</Button>
         </div>
       </section>
 
@@ -167,8 +201,19 @@ export default function ProductEditPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input label="Base Price" type="number" value={form.base_price} onChange={e => setForm({ ...form, base_price: e.target.value })} />
+                <Input label="Genuine MRP" type="number" min="0" step="0.01" value={form.mrp} onChange={e => setForm({ ...form, mrp: e.target.value })} placeholder="Printed/manufacturer MRP" />
                 <Input label="Unit Label" value={form.unit_label} onChange={e => setForm({ ...form, unit_label: e.target.value })} placeholder="e.g. per piece, per pack, per kg" />
               </div>
+              {Number(form.mrp) > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3">
+                  <p className="text-xs font-semibold text-emerald-900">
+                    Recommended tier: {getRecommendedDiscount(form.mrp)}% off · Suggested selling price {formatPrice(getSuggestedSellingPrice(form.mrp))}
+                  </p>
+                  <button type="button" onClick={() => setForm({ ...form, base_price: getSuggestedSellingPrice(form.mrp) })} className="rounded-full bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">
+                    Apply suggestion
+                  </button>
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-eco-800">Category</label>
                 <select className="w-full px-4 py-3 rounded-xl border" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
@@ -184,7 +229,16 @@ export default function ProductEditPage() {
               <p className="text-xs uppercase tracking-[0.25em] text-primary-600">Media</p>
               <Input type="file" multiple accept="image/*" onChange={e => {
                 const files = Array.from(e.target.files || [])
-                setForm(prev => ({ ...prev, newImages: [ ...prev.newImages, ...files.map(file => ({ file, preview: URL.createObjectURL(file), is_homepage_banner: false })) ] }))
+                const validFiles = files.filter(file => file.size <= 10 * 1024 * 1024)
+                if (validFiles.length !== files.length) {
+                  showToast({
+                    title: 'Image too large',
+                    message: 'Each product image must be 10 MB or smaller.',
+                    type: 'error',
+                  })
+                }
+                setForm(prev => ({ ...prev, newImages: [ ...prev.newImages, ...validFiles.map(file => ({ file, preview: URL.createObjectURL(file), is_homepage_banner: false })) ] }))
+                e.target.value = ''
               }} />
               <p className="text-[10px] text-gray-400">Max 10MB per image</p>
 
@@ -205,7 +259,7 @@ export default function ProductEditPage() {
                                 setForm(prev => ({ ...prev, existingImages: prev.existingImages.filter(img => img.id !== image.id) }))
                                 showToast({ title: 'Deleted', message: 'Image deleted successfully', type: 'success' })
                               } else {
-                                showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Something went wrong', type: 'error' })
+                                showToast({ title: 'Error', message: getApiError(res.data), type: 'error' })
                               }
                             }}
                             className="absolute right-2 top-2 flex items-center justify-center w-6 h-6 rounded-full bg-red-500/80 text-white shadow-sm hover:bg-red-600 transition-colors"
@@ -260,7 +314,10 @@ export default function ProductEditPage() {
 
               {form.newImages.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-eco-700">New uploads</p>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-eco-700">New uploads</p>
+                    <p className="mt-1 text-xs text-slate-500">New uploads appear first and replace the product image shown to customers.</p>
+                  </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-xl border border-beige-200 bg-beige-50 p-3">
                     {form.newImages.map((image, index) => (
                       <div key={`${image.preview}-${index}`} className="space-y-2">
@@ -337,6 +394,7 @@ export default function ProductEditPage() {
                         <th className="pb-2 pr-2 font-medium">Name</th>
                         <th className="pb-2 pr-2 font-medium">SKU</th>
                         <th className="pb-2 pr-2 font-medium">Price (₹)</th>
+                        <th className="pb-2 pr-2 font-medium">MRP (₹)</th>
                         <th className="pb-2 pr-2 font-medium">Stock</th>
                         <th className="pb-2 font-medium">Action</th>
                       </tr>
@@ -388,6 +446,21 @@ export default function ProductEditPage() {
                           <td className="py-1.5 pr-2">
                             <input
                               type="number"
+                              value={v.mrp || ''}
+                              onChange={e => {
+                                const variants = [...form.variants]
+                                variants[i] = { ...variants[i], mrp: e.target.value }
+                                setForm({ ...form, variants })
+                              }}
+                              className="w-full px-2 py-1 text-sm rounded border border-gray-300"
+                              min="0"
+                              step="0.01"
+                              placeholder="Genuine MRP"
+                            />
+                          </td>
+                          <td className="py-1.5 pr-2">
+                            <input
+                              type="number"
                               value={v.stock}
                               onChange={e => {
                                 const variants = [...form.variants]
@@ -423,7 +496,7 @@ export default function ProductEditPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setForm({ ...form, variants: [...form.variants, { name: '', sku: '', price: '', stock: '' }] })}
+                onClick={() => setForm({ ...form, variants: [...form.variants, { name: '', sku: '', price: '', mrp: '', stock: '' }] })}
               >
                 <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />

@@ -7,6 +7,7 @@ import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import Badge from '../../components/ui/Badge'
 import Modal from '../../components/ui/Modal'
+import { AdminPageHeader } from '../../components/admin/AdminSurface'
 import { formatDate } from '../../utils/formatters'
 
 const ROLE_TABS = [
@@ -28,6 +29,13 @@ export default function UsersManagement() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [roleFilter, setRoleFilter] = useState('')
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
+  const [hasNext, setHasNext] = useState(false)
+  const [hasPrevious, setHasPrevious] = useState(false)
+  const [counts, setCounts] = useState({ total: 0, ADM: 0, CUS: 0, DLV: 0 })
+  const [search, setSearch] = useState('')
+  const [committedSearch, setCommittedSearch] = useState('')
   const [selected, setSelected] = useState(null)
   const [showAddModal, setShowAddModal] = useState(false)
   const [addForm, setAddForm] = useState({ email: '', password: '', confirmPassword: '', full_name: '', phone: '' })
@@ -39,7 +47,11 @@ export default function UsersManagement() {
 
   useEffect(() => {
     fetchUsers()
-  }, [roleFilter])
+  }, [roleFilter, page, committedSearch])
+
+  useEffect(() => {
+    get('/auth/users/summary/').then(res => { if (res.ok) setCounts(res.data) })
+  }, [])
 
   useEffect(() => {
     if (showAddModal || !selected) return
@@ -65,15 +77,24 @@ export default function UsersManagement() {
 
   async function fetchUsers() {
     setLoading(true)
-    const url = roleFilter ? `/auth/users/?role=${roleFilter}` : '/auth/users/'
+    const params = new URLSearchParams({ page: String(page) })
+    if (roleFilter) params.set('role', roleFilter)
+    if (committedSearch) params.set('search', committedSearch)
+    const url = `/auth/users/?${params}`
     const res = await get(url)
-    if (res.ok) setUsers(extractList(res.data))
+    if (res.ok) {
+      setUsers(extractList(res.data))
+      setTotal(res.data?.count ?? extractList(res.data).length)
+      setHasNext(Boolean(res.data?.next))
+      setHasPrevious(Boolean(res.data?.previous))
+    }
     else showToast({ title: 'Error', message: res.data?.detail || res.data?.error || 'Failed to load users', type: 'error' })
     setLoading(false)
   }
 
   function filterByRole(role) {
     setRoleFilter(role)
+    setPage(1)
   }
 
   function getUserName(user) {
@@ -116,45 +137,35 @@ export default function UsersManagement() {
     setAddSaving(false)
   }
 
-  const counts = {
-    total: users.length,
-    ADM: users.filter(u => u.role === 'ADM').length,
-    CUS: users.filter(u => u.role === 'CUS').length,
-    DLV: users.filter(u => u.role === 'DLV').length,
-  }
-
   if (loading) return <Spinner />
 
   return (
     <div>
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200 mb-6">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
-        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">User Management</p>
-            <h1 className="font-display text-4xl md:text-5xl">Users</h1>
-            <p className="mt-3 text-gray-700 max-w-xl">View and manage users, roles, and delivery partners.</p>
-          </div>
-          <Button onClick={() => setShowAddModal(true)}>
-            + Add Delivery Partner
-          </Button>
-        </div>
-      </section>
+      <AdminPageHeader
+        eyebrow="User management"
+        title="Users"
+        description="View and manage customers, administrators, roles, and delivery partners."
+        actions={<Button onClick={() => setShowAddModal(true)}>+ Add Delivery Partner</Button>}
+      />
 
       <div className="grid gap-4 grid-cols-2 md:grid-cols-4 mb-6">
-        <StatCard label="Total Users" value={counts.total} color="text-eco-900" />
-        <StatCard label="Admins" value={counts.ADM} color="text-purple-600" />
-        <StatCard label="Customers" value={counts.CUS} color="text-primary-600" />
-        <StatCard label="Delivery Partners" value={counts.DLV} color="text-emerald-600" />
+        <StatCard label="Total Users" value={counts.total} color="text-[#173524]" accent="border-l-[#D5A63E]" />
+        <StatCard label="Admins" value={counts.ADM} color="text-purple-800" accent="border-l-purple-500" />
+        <StatCard label="Customers" value={counts.CUS} color="text-green-800" accent="border-l-green-600" />
+        <StatCard label="Delivery Partners" value={counts.DLV} color="text-emerald-800" accent="border-l-emerald-600" />
       </div>
 
       <Card className="overflow-hidden bg-white/90 border-beige-200 shadow-card">
-        <div className="flex items-center gap-2 px-4 pt-4 pb-2 border-b border-beige-100">
+        <form onSubmit={e => { e.preventDefault(); setPage(1); setCommittedSearch(search.trim()) }} className="flex flex-col gap-2 px-4 pt-4 sm:flex-row">
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search users" className="min-h-10 flex-1 rounded-lg border border-beige-200 px-3 text-sm" />
+          <Button type="submit" size="sm">Search</Button>
+        </form>
+        <div className="flex items-center gap-2 overflow-x-auto px-4 pt-4 pb-2 border-b border-beige-100" aria-label="Filter users by role">
           {ROLE_TABS.map(tab => (
             <button
               key={tab.key}
               onClick={() => filterByRole(tab.key)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              className={`min-h-11 shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 roleFilter === tab.key
                   ? 'bg-primary-100 text-primary-700'
                   : 'text-gray-500 hover:bg-beige-50'
@@ -214,6 +225,7 @@ export default function UsersManagement() {
             <EmptyState emoji="👥" title="No users found" />
           </div>
         )}
+        {(hasPrevious || hasNext) && <div className="flex flex-col gap-3 border-t border-beige-100 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"><span>Page {page} · {total} matching users</span><div className="grid grid-cols-2 gap-2 sm:flex"><Button size="sm" variant="outline" disabled={!hasPrevious} onClick={() => setPage(p => p - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={!hasNext} onClick={() => setPage(p => p + 1)}>Next</Button></div></div>}
       </Card>
 
       <Modal isOpen={!!selected} onClose={() => setSelected(null)} title={`User: ${selected ? getUserName(selected) : ''}`}>
@@ -332,9 +344,9 @@ export default function UsersManagement() {
   )
 }
 
-function StatCard({ label, value, color }) {
+function StatCard({ label, value, color, accent }) {
   return (
-    <div className="rounded-2xl border border-eco-900/8 bg-white/70 backdrop-blur-md p-5 shadow-[0_4px_20px_rgba(26,61,31,0.05)]">
+    <div className={`rounded-2xl border border-eco-900/8 border-l-4 ${accent} bg-white/90 p-5 shadow-[0_4px_20px_rgba(26,61,31,0.05)]`}>
       <p className="text-xs uppercase tracking-[0.2em] text-gray-500">{label}</p>
       <p className={`mt-2 text-3xl font-bold ${color}`}>{value}</p>
     </div>

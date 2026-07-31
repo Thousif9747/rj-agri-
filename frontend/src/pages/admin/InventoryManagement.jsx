@@ -14,7 +14,7 @@ const LOW_STOCK_THRESHOLD = 50
 const CRITICAL_STOCK_THRESHOLD = 10
 
 function productImage(product) {
-  return product.image_url || product.image || `https://placehold.co/120x120/f5e6d3/1a3d1f?text=${product.name?.charAt(0) || 'G'}`
+  return product.image_url || product.image || '/placeholder.png'
 }
 
 function getStockStatus(stock) {
@@ -364,7 +364,7 @@ export default function InventoryManagement() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200">
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-900 via-primary-700 to-gold-600 text-white p-6 lg:p-8 shadow-glow border border-transparent">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
         <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="max-w-2xl">

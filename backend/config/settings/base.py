@@ -9,6 +9,22 @@ SECRET_KEY = config('DJANGO_SECRET_KEY', default='insecure-dev-key-change-in-pro
 DEBUG = config('DJANGO_DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = config('DJANGO_ALLOWED_HOSTS', default='localhost,127.0.0.1').split(',')
 
+EMAIL_HOST = config('EMAIL_HOST', default='')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
+DEFAULT_FROM_EMAIL = config(
+    'DEFAULT_FROM_EMAIL',
+    default='RJ Agri Mart <rjagrimart@gmail.com>',
+)
+EMAIL_BACKEND = config(
+    'EMAIL_BACKEND',
+    default='django.core.mail.backends.smtp.EmailBackend'
+    if EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
+    else 'django.core.mail.backends.console.EmailBackend',
+)
+
 LOCAL_APPS = [
     'apps.accounts',
     'apps.catalog',
@@ -17,6 +33,8 @@ LOCAL_APPS = [
     'apps.payments',
     'apps.refunds',
     'apps.notifications',
+    'apps.serviceability',
+    'apps.announcements',
 ]
 
 THIRD_PARTY_APPS = [
@@ -71,9 +89,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': config('DB_NAME', default='gns_db'),
-        'USER': config('DB_USER', default='gns_user'),
-        'PASSWORD': config('DB_PASSWORD', default='gns_pass'),
+        'NAME': config('DB_NAME', default='rj_agri_mart_db'),
+        'USER': config('DB_USER', default='rj_agri_mart_user'),
+        'PASSWORD': config('DB_PASSWORD', default=''),
         'HOST': config('DB_HOST', default='postgres'),
         'PORT': config('DB_PORT', default='5432'),
     }
@@ -106,8 +124,11 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = config('MEDIA_ROOT', default=BASE_DIR / 'media')
 
+# Product forms can contain several high-resolution images. Keep individual
+# uploads in memory only up to 10 MB, but allow the complete multipart request
+# to be larger so Django does not return an HTML RequestDataTooBig page.
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
-DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
 
 # Firebase Cloud Messaging
 FIREBASE_CREDENTIALS = BASE_DIR / 'credentials' / 'firebase-service-account.json'
@@ -115,12 +136,14 @@ FIREBASE_CREDENTIALS = BASE_DIR / 'credentials' / 'firebase-service-account.json
 # SMS (Join by joaoapps)
 JOIN_DEVICE_ID = config('JOIN_DEVICE_ID', default='')
 JOIN_API_KEY = config('JOIN_API_KEY', default='')
+TEST_OTP_ENABLED = config('TEST_OTP_ENABLED', default=False, cast=bool)
 
 # Android Play Store (Digital Asset Links)
-ANDROID_PACKAGE_NAME = config('ANDROID_PACKAGE_NAME', default='com.gns.app')
+ANDROID_PACKAGE_NAME = config('ANDROID_PACKAGE_NAME', default='com.rjagrimart.app')
 ANDROID_SHA256_FINGERPRINT = config('ANDROID_SHA256_FINGERPRINT', default='')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_FILE_STORAGE = 'integrations.storage.MediaStorage'
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -151,6 +174,7 @@ REST_FRAMEWORK = {
         'set_password': '10/hour',
         'refresh': '10/hour',
         'logout': '10/hour',
+        'serviceability': '120/hour',
     },
     'EXCEPTION_HANDLER': 'rest_framework.views.exception_handler',
 }
@@ -166,7 +190,7 @@ SIMPLE_JWT = {
 }
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'GNS Platform API',
-    'DESCRIPTION': 'Workflow-driven transaction management platform',
+    'TITLE': 'RJ Agri Mart API',
+    'DESCRIPTION': 'Premium Agricultural E-commerce Platform API',
     'VERSION': '1.0.0',
 }

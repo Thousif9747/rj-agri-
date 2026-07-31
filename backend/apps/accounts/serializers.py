@@ -8,6 +8,27 @@ USER_PROFILE_FIELDS = {field.name for field in UserProfile._meta.get_fields()}
 USER_PROFILE_HAS_AVATAR = 'avatar' in USER_PROFILE_FIELDS
 
 
+def normalize_indian_phone(value):
+    if not isinstance(value, str):
+        return None
+    raw = value.strip()
+    if not raw or any(not (char.isdigit() or char in ' +()-') for char in raw):
+        return None
+    digits = ''.join(char for char in raw if char.isdigit())
+    if len(digits) == 11 and digits.startswith('0'):
+        digits = digits[1:]
+    elif len(digits) == 12 and digits.startswith('91'):
+        digits = digits[2:]
+    if len(digits) != 10 or digits[0] not in '6789':
+        return None
+    return f'+91{digits}'
+
+
+def indian_phone_candidates(normalized_phone):
+    national = normalized_phone[3:]
+    return (normalized_phone, national, f'0{national}', f'91{national}')
+
+
 def validate_address(value):
     if not isinstance(value, dict):
         raise serializers.ValidationError('Address must be an object.')
@@ -63,7 +84,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
     confirm_password = serializers.CharField(write_only=True, min_length=8)
     full_name = serializers.CharField(max_length=255)
-    phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=30, required=True, allow_blank=False)
     accepted_terms = serializers.BooleanField(write_only=True)
 
     class Meta:
@@ -73,7 +94,15 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError('A user with this email already exists.')
-        return value
+        return value.strip().lower()
+
+    def validate_phone(self, value):
+        normalized = normalize_indian_phone(value)
+        if not normalized:
+            raise serializers.ValidationError('Enter a valid 10-digit Indian mobile number.')
+        if User.objects.filter(phone__in=indian_phone_candidates(normalized)).exists():
+            raise serializers.ValidationError('An account with this mobile number already exists.')
+        return normalized
 
     def validate_accepted_terms(self, value):
         if not value:
@@ -106,10 +135,12 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
-        email = attrs.get('email')
+        email = (attrs.get('email') or '').strip().lower()
         phone = attrs.get('phone')
         password = attrs.get('password')
 
+        if email and phone:
+            raise serializers.ValidationError('Provide either email or phone, not both.')
         if not (email or phone):
             raise serializers.ValidationError('Email or phone is required.')
         if not password:
@@ -117,24 +148,22 @@ class LoginSerializer(serializers.Serializer):
 
         user = None
         if email:
-            try:
-                user_obj = User.objects.get(email=email)
-                if not user_obj.is_active:
-                    raise serializers.ValidationError('Account is inactive.')
-            except User.DoesNotExist:
-                pass
-            user = authenticate(request=self.context.get('request'), email=email, password=password)
-            if not user:
+            matches = list(User.objects.filter(email__iexact=email)[:2])
+            if len(matches) != 1 or not matches[0].check_password(password):
                 raise serializers.ValidationError('Invalid email or password.')
+            user = matches[0]
+            if not user.is_active:
+                raise serializers.ValidationError('Account is inactive.')
         elif phone:
-            user = User.objects.filter(phone=phone).first()
-            if user:
-                if not user.is_active:
-                    raise serializers.ValidationError('Account is inactive.')
-                if not user.check_password(password):
-                    user = None
-            if not user:
+            normalized_phone = normalize_indian_phone(phone)
+            if not normalized_phone:
+                raise serializers.ValidationError({'phone': 'Enter a valid 10-digit Indian mobile number.'})
+            matches = list(User.objects.filter(phone__in=indian_phone_candidates(normalized_phone))[:2])
+            if len(matches) != 1 or not matches[0].check_password(password):
                 raise serializers.ValidationError('Invalid phone or password.')
+            user = matches[0]
+            if not user.is_active:
+                raise serializers.ValidationError('Account is inactive.')
 
         refresh = RefreshToken.for_user(user)
         attrs['refresh'] = str(refresh)
@@ -204,6 +233,9 @@ class DeviceTokenSerializer(serializers.ModelSerializer):
     class Meta:
         model = DeviceToken
         fields = ['token', 'device_type']
+        # Registration is an upsert. The model's automatic UniqueValidator
+        # would reject an existing token before create() can update its owner.
+        extra_kwargs = {'token': {'validators': []}}
 
     def validate_token(self, value):
         if not value or not value.strip():

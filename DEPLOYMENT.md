@@ -1,4 +1,4 @@
-# GNS Platform — Deployment Guide
+# RJ Agri Mart — Deployment Guide
 
 ## Architecture Overview
 
@@ -84,8 +84,8 @@ sudo usermod -aG docker $USER
 
 ```bash
 # Clone the repository
-git clone <your-repo-url> /opt/gns
-cd /opt/gns
+git clone <your-repo-url> /opt/rj-agri-mart
+cd /opt/rj-agri-mart
 
 # Create production .env file
 cat > .env << 'EOF'
@@ -93,8 +93,8 @@ DJANGO_SECRET_KEY=<generated-secret-key>
 DJANGO_DEBUG=False
 DJANGO_ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
 
-DB_NAME=gns_db
-DB_USER=gns_user
+DB_NAME=rj_agri_mart_db
+DB_USER=rj_agri_mart_user
 DB_PASSWORD=<strong-random-password>
 DB_HOST=postgres
 DB_PORT=5432
@@ -109,10 +109,10 @@ EMAIL_PORT=587
 EMAIL_HOST_USER=<your-email>
 EMAIL_HOST_PASSWORD=<your-smtp-key>
 EMAIL_USE_TLS=True
-DEFAULT_FROM_EMAIL=GNS <noreply@yourdomain.com>
+DEFAULT_FROM_EMAIL=RJ Agri Mart <rjagrimart@gmail.com>
 
 # Android (optional, for Digital Asset Links)
-ANDROID_PACKAGE_NAME=com.gns.app
+ANDROID_PACKAGE_NAME=com.rjagrimart.app
 ANDROID_SHA256_FINGERPRINT=<your-keystore-sha256>
 
 # CORS
@@ -139,7 +139,7 @@ sudo chown -R $USER: docker nginx/ssl/
 
 # Set up auto-renewal
 sudo crontab -e
-# Add: 0 3 * * * certbot renew --quiet && docker compose -f /opt/gns/docker-compose.yml -f /opt/gns/docker-compose.prod.yml restart nginx
+# Add: 0 3 * * * certbot renew --quiet && docker compose -f /opt/rj-agri-mart/docker-compose.yml -f /opt/rj-agri-mart/docker-compose.prod.yml restart nginx
 ```
 
 ### 2.4 Update Nginx for HTTPS
@@ -169,7 +169,7 @@ server {
 ### 2.5 Deploy
 
 ```bash
-cd /opt/gns
+cd /opt/rj-agri-mart
 
 # Pull latest images (if using a registry) and start
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
@@ -266,19 +266,19 @@ docker compose exec backend python manage.py createsuperuser
 
 ```bash
 # Create backup script
-cat > /opt/gns/scripts/backup-db.sh << 'SCRIPT'
+cat > /opt/rj-agri-mart/scripts/backup-db.sh << 'SCRIPT'
 #!/bin/bash
-BACKUP_DIR=/opt/gns/backups
+BACKUP_DIR=/opt/rj-agri-mart/backups
 mkdir -p $BACKUP_DIR
-docker compose exec -T postgres pg_dump -U gns_user gns_db | gzip > $BACKUP_DIR/gns-$(date +%Y%m%d-%H%M%S).sql.gz
+docker compose exec -T postgres pg_dump -U rj_agri_mart_user rj_agri_mart_db | gzip > $BACKUP_DIR/rj-agri-mart-$(date +%Y%m%d-%H%M%S).sql.gz
 # Keep only the last 7 days
-find $BACKUP_DIR -name "gns-*.sql.gz" -mtime +7 -delete
+find $BACKUP_DIR -name "rj-agri-mart-*.sql.gz" -mtime +7 -delete
 SCRIPT
 
-chmod +x /opt/gns/scripts/backup-db.sh
+chmod +x /opt/rj-agri-mart/scripts/backup-db.sh
 
 # Add to crontab (runs daily at 2 AM)
-0 2 * * * /opt/gns/scripts/backup-db.sh
+0 2 * * * /opt/rj-agri-mart/scripts/backup-db.sh
 ```
 
 ### 4.3 Monitoring
@@ -311,8 +311,8 @@ For production-grade monitoring, consider:
 | `DJANGO_SECRET_KEY` | Yes | — | Django secret key (generate securely) |
 | `DJANGO_DEBUG` | No | `False` | Must be `False` in production |
 | `DJANGO_ALLOWED_HOSTS` | Yes | — | Comma-separated allowed hosts |
-| `DB_NAME` | Yes | `gns_db` | PostgreSQL database name |
-| `DB_USER` | Yes | `gns_user` | PostgreSQL user |
+| `DB_NAME` | Yes | `rj_agri_mart_db` | PostgreSQL database name |
+| `DB_USER` | Yes | `rj_agri_mart_user` | PostgreSQL user |
 | `DB_PASSWORD` | Yes | — | PostgreSQL password |
 | `DB_HOST` | Yes | `postgres` | PostgreSQL hostname |
 | `DB_PORT` | No | `5432` | PostgreSQL port |
@@ -324,7 +324,7 @@ For production-grade monitoring, consider:
 | `EMAIL_HOST_USER` | No* | — | SMTP username |
 | `EMAIL_HOST_PASSWORD` | No* | — | SMTP password |
 | `EMAIL_USE_TLS` | No | `True` | SMTP TLS flag |
-| `DEFAULT_FROM_EMAIL` | No | `GNS <noreply@gns.com>` | Sender email address |
+| `DEFAULT_FROM_EMAIL` | No | `RJ Agri Mart <rjagrimart@gmail.com>` | Sender email address |
 
 \* Required for OTP email functionality.
 
@@ -333,7 +333,7 @@ For production-grade monitoring, consider:
 ## 6. Updating
 
 ```bash
-cd /opt/gns
+cd /opt/rj-agri-mart
 
 # Pull latest code
 git pull origin main

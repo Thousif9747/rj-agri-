@@ -1,23 +1,31 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from './AuthContext'
 import { get, post, del, patch, extractList } from '../api/client'
+import { resolveProductImage } from '../components/product/ProductImage'
 
 const CartContext = createContext(null)
 
 export function CartProvider({ children }) {
   const { user } = useAuth()
-  const [items, setItems] = useState([])
+  const [items, setItems] = useState(() => {
+    const local = localStorage.getItem('cart_items')
+    return local ? JSON.parse(local) : []
+  })
   const [loading, setLoading] = useState(false)
+  const quantityRequestRef = useRef({})
+
+  useEffect(() => {
+    localStorage.setItem('cart_items', JSON.stringify(items))
+  }, [items])
 
   const fetchCart = useCallback(async () => {
-    if (!user) { setItems([]); return }
+    if (!user) return
     setLoading(true)
     const res = await get('/commerce/cart-items/')
     if (res.ok) {
       const serverItems = extractList(res.data)
-      // Preserve local product_price (variant price) if server doesn't return it
-      setItems(prev => serverItems.map(s => {
-        const local = prev.find(i => i.product === s.product && (i.variant || null) === (s.variant || null))
+      setItems(serverItems.map(s => {
+        const local = items.find(i => i.product === s.product && (i.variant || null) === (s.variant || null))
         return {
           ...s,
           product_price: s.product_price || local?.product_price || s.base_price || 0,
@@ -57,7 +65,7 @@ export function CartProvider({ children }) {
           product_name: product.name || product.product_name,
           product_slug: product.slug || product.product_slug,
           product_price: unitPrice,
-          product_image: product.image_url || product.product_image || '',
+          product_image: resolveProductImage(product),
           quantity,
           line_total: unitPrice * quantity,
         }]
@@ -92,7 +100,7 @@ export function CartProvider({ children }) {
           product_name: product.name || product.product_name,
           product_slug: product.slug || product.product_slug,
           product_price: unitPrice,
-          product_image: product.image_url || product.product_image || '',
+          product_image: resolveProductImage(product),
           quantity,
           line_total: unitPrice * quantity,
         }]
@@ -111,31 +119,56 @@ export function CartProvider({ children }) {
     fetchCart()
   }
 
-  async function updateQuantity(productId, quantity, variantId) {
+  async function updateQuantity(identifier, quantity, variantId) {
     if (!user) {
-      if (quantity < 1) return removeItem(productId)
+      if (quantity < 1) return removeItem(identifier)
       setItems(prev => prev.map(i => {
-        const matchKey = variantId ? `${i.product}-${i.variant}` : i.product
-        const targetKey = variantId ? `${productId}-${variantId}` : productId
-        return matchKey === targetKey
+        const matches = i.id === identifier || (
+          variantId
+            ? i.product === identifier && i.variant === variantId
+            : i.product === identifier
+        )
+        return matches
           ? { ...i, quantity, line_total: (i.product_price || i?.base_price) * quantity }
           : i
       }))
       return
     }
-    if (quantity < 1) return removeItem(productId)
+    if (quantity < 1) return removeItem(identifier)
     // If the identifier matches a cart-item ID, PATCH the cart-item to the absolute quantity.
-    const byId = items.find(i => i.id === productId)
+    const byId = items.find(i => i.id === identifier)
     if (byId) {
-      await patch(`/commerce/cart-items/${productId}/`, { quantity })
-      fetchCart()
+      const requestNumber = (quantityRequestRef.current[identifier] || 0) + 1
+      quantityRequestRef.current[identifier] = requestNumber
+      setItems(prev => prev.map(i => (
+        i.id === identifier
+          ? { ...i, quantity, line_total: (i.product_price || i?.base_price || 0) * quantity }
+          : i
+      )))
+      const res = await patch(`/commerce/cart-items/${identifier}/`, { quantity })
+      if (quantityRequestRef.current[identifier] !== requestNumber) return
+      if (!res.ok) {
+        await fetchCart()
+        return
+      }
+      setItems(prev => prev.map(i => (
+        i.id === identifier
+          ? {
+              ...i,
+              ...res.data,
+              product_price: res.data?.product_price || i.product_price,
+              product_name: res.data?.product_name || i.product_name,
+              product_slug: res.data?.product_slug || i.product_slug,
+            }
+          : i
+      )))
       return
     }
     // Backend treats POST /commerce/cart-items/ as a delta update by product ID.
-    const current = items.find(i => i.product === productId || i.id === productId)
+    const current = items.find(i => i.product === identifier || i.id === identifier)
     const delta = current ? quantity - (current.quantity || 0) : quantity
     if (delta === 0) return
-    const payload = { product: productId, quantity: delta }
+    const payload = { product: identifier, quantity: delta }
     if (variantId) payload.variant = variantId
     await post('/commerce/cart-items/', payload)
     fetchCart()

@@ -4,11 +4,11 @@ import { Link } from 'react-router-dom'
 const sections = [
   {
     title: '1. Acceptance of Terms',
-    content: 'By accessing or using the Grow Nest Paper Products website, mobile application, or any services offered by Grow Nest ("Company", "we", "us", "our"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, please do not use our platform or services.',
+    content: 'By accessing or using the RJ Agri Mart website, mobile application, or any services offered by RJ Enterprises ("Company", "we", "us", "our"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, please do not use our platform or services.',
   },
   {
     title: '2. Business Description',
-    content: 'Grow Nest Paper Products is a manufacturer and wholesale supplier of biodegradable paper plates, paper glasses, bulk combo packs, and related eco-friendly disposable products. We operate as a B2B and B2C e-commerce platform serving businesses, retailers, event planners, and individual customers across India.',
+    content: 'RJ Agri Mart, operated by RJ Enterprises, is an e-commerce platform for agricultural products and related supplies. We serve farmers, retailers, businesses, resellers, and individual customers across India.',
   },
   {
     title: '3. Account Registration',
@@ -52,7 +52,7 @@ const sections = [
   },
   {
     title: '13. Intellectual Property',
-    content: 'All content on the Grow Nest platform — including text, graphics, logos, product images, videos, and software — is the property of Grow Nest Paper Products or its licensors and is protected by Indian copyright and trademark laws. You may not reproduce, distribute, modify, or create derivative works without our prior written consent.',
+    content: 'All content on the RJ Agri Mart platform — including text, graphics, logos, product images, videos, and software — is the property of RJ Enterprises or its licensors and is protected by Indian copyright and trademark laws. You may not reproduce, distribute, modify, or create derivative works without our prior written consent.',
   },
   {
     title: '14. User Reviews & Content',
@@ -64,7 +64,7 @@ const sections = [
   },
   {
     title: '16. Limitation of Liability',
-    content: 'To the maximum extent permitted by law, Grow Nest Paper Products shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from your use of the platform or purchase of products. Our total liability for any claim shall not exceed the amount paid by you for the product giving rise to the claim.',
+    content: 'To the maximum extent permitted by law, RJ Enterprises shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from your use of the platform or purchase of products. Our total liability for any claim shall not exceed the amount paid by you for the product giving rise to the claim.',
   },
   {
     title: '17. Disclaimer of Warranties',
@@ -72,7 +72,7 @@ const sections = [
   },
   {
     title: '18. Indemnification',
-    content: 'You agree to indemnify and hold harmless Grow Nest Paper Products, its directors, employees, and affiliates from any claims, losses, damages, liabilities, and expenses arising out of your use of the platform, violation of these Terms, or infringement of any third-party rights.',
+    content: 'You agree to indemnify and hold harmless RJ Enterprises, its directors, employees, and affiliates from any claims, losses, damages, liabilities, and expenses arising out of your use of the platform, violation of these Terms, or infringement of any third-party rights.',
   },
   {
     title: '19. Privacy',
@@ -92,7 +92,7 @@ const sections = [
   },
   {
     title: '23. Contact Information',
-    content: 'For questions regarding these Terms, please contact us at: Grow Nest Paper Products, GNS Factory Road, Jadigenahalli, Karnataka 562114, India. Email: support@grownest.in',
+    content: 'For questions regarding these Terms, please contact us at rjagrimart@gmail.com.',
   },
 ]
 
@@ -114,7 +114,7 @@ export default function TermsOfService() {
 
           <h1 className="text-3xl sm:text-4xl font-bold text-eco-900 mb-2">Terms of Service</h1>
           <p className="text-gray-500 text-sm mb-2">Last updated: July 1, 2026</p>
-          <p className="text-gray-500 text-sm mb-10">Grow Nest Paper Products — India&apos;s #1 Eco Paper Brand</p>
+          <p className="text-gray-500 text-sm mb-10">RJ Agri Mart — Agricultural products from RJ Enterprises</p>
 
           <div className="space-y-8">
             {sections.map((section, i) => (

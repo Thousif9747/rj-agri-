@@ -11,7 +11,7 @@ def health_check(request):
 
 @csrf_exempt
 def assetlinks(request):
-    package_name = getattr(settings, 'ANDROID_PACKAGE_NAME', 'com.gns.app')
+    package_name = getattr(settings, 'ANDROID_PACKAGE_NAME', 'com.rjagrimart.app')
     sha256 = getattr(settings, 'ANDROID_SHA256_FINGERPRINT', '')
     return JsonResponse([{
         'relation': ['delegate_permission/common.handle_all_urls'],
@@ -32,6 +32,8 @@ urlpatterns = [
     path('api/payments/', include('apps.payments.urls')),
     path('api/refunds/', include('apps.refunds.urls')),
     path('api/notifications/', include('apps.notifications.urls')),
+    path('api/serviceability/', include('apps.serviceability.urls')),
+    path('api/announcements/', include('apps.announcements.urls')),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('.well-known/assetlinks.json', assetlinks, name='assetlinks'),

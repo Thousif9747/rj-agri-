@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../../context/AuthContext'
+import { useLanguage } from '../../context/LanguageContext'
 import { get, post, patch, del, extractList } from '../../api/client'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -14,9 +15,9 @@ const emptyAddress = {
 }
 
 /* ── Section wrapper ── */
-function Section({ title, action, children, className = '' }) {
+function Section({ title, action, children, className = '', ...props }) {
   return (
-    <div className={`rounded-2xl border border-eco-100/70 bg-white overflow-hidden ${className}`}>
+    <section {...props} className={`rounded-[1.4rem] border border-eco-100 bg-white overflow-hidden shadow-[0_12px_40px_rgba(15,81,50,0.06)] ${className}`}>
       {(title || action) && (
         <div className="flex items-center justify-between px-6 py-4 border-b border-eco-50 bg-gradient-to-r from-eco-50/40 to-white">
           {title && <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-eco-600">{title}</h3>}
@@ -24,7 +25,7 @@ function Section({ title, action, children, className = '' }) {
         </div>
       )}
       <div className="p-6">{children}</div>
-    </div>
+    </section>
   )
 }
 
@@ -40,6 +41,7 @@ function InfoRow({ label, value }) {
 
 export default function Profile() {
   const { user, fetchProfile, updatePhone, sendOtpToPhone } = useAuth()
+  const { t } = useLanguage()
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({
     full_name: '', phone: '', gender: '', date_of_birth: '', gst_number: '',
@@ -133,14 +135,20 @@ export default function Profile() {
   const genderMap = { M: 'Male', F: 'Female', O: 'Other' }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-eco-50/50 via-[#f4faf4] to-white">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
+    <div className="min-h-screen bg-[#f7f5ee] bg-[radial-gradient(circle_at_top_right,rgba(212,169,48,0.10),transparent_30%),radial-gradient(circle_at_top_left,rgba(20,104,60,0.09),transparent_28%)]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5">
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
 
           {/* ── Page header ── */}
-          <div className="mb-6">
-            <span className="chip mb-2">Account</span>
-            <h1 className="font-display text-3xl text-eco-900 mt-1">My Profile</h1>
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-[0.24em] text-gold-700">{t('profile.customerAccount')}</span>
+              <h1 className="font-display text-3xl sm:text-4xl text-eco-900 mt-1">{t('profile.title')}</h1>
+              <p className="mt-1 text-sm text-gray-500">{t('profile.subtitle')}</p>
+            </div>
+            <Link to="/orders" className="text-sm font-bold text-eco-700 hover:text-eco-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-eco-500 rounded-lg px-1 py-1">
+              {t('profile.viewOrders')} →
+            </Link>
           </div>
 
           {/* ── Alert ── */}
@@ -161,25 +169,28 @@ export default function Profile() {
           </AnimatePresence>
 
           {/* ── User hero card ── */}
-          <div className="rounded-2xl overflow-hidden border border-eco-100/70 bg-white shadow-sm">
+          <div className="rounded-[1.75rem] overflow-hidden border border-eco-800/10 bg-white shadow-[0_24px_70px_rgba(15,68,40,0.14)]">
             {/* Gradient header strip */}
-            <div className="h-20 bg-gradient-to-r from-eco-600 via-eco-500 to-eco-700 relative overflow-hidden">
-              <div className="absolute inset-0 opacity-[0.08] bg-[linear-gradient(45deg,rgba(255,255,255,0.2)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.2)_75%)] bg-[size:20px_20px]" />
-              <div className="absolute right-4 top-4 w-20 h-20 rounded-full bg-white/10 blur-xl" />
+            <div className="h-28 bg-[#0b4b2d] relative overflow-hidden">
+              <div className="absolute inset-0 opacity-[0.12] bg-[repeating-linear-gradient(125deg,transparent_0,transparent_22px,rgba(255,255,255,.22)_23px,transparent_24px)]" />
+              <div className="absolute right-6 top-5 text-right text-white/70">
+                <p className="text-[10px] font-black uppercase tracking-[0.28em]">RJ Agri Mart</p>
+                <p className="text-xs mt-1">{t('profile.passport')}</p>
+              </div>
             </div>
 
-            <div className="px-6 pb-6">
+            <div className="px-5 sm:px-8 pb-7">
               {/* Avatar — overlaps the gradient strip */}
-              <div className="flex items-end justify-between -mt-10 mb-4">
+              <div className="flex items-end justify-between -mt-12 mb-4 gap-3">
                 <div className="relative">
                   {user.avatar_url ? (
                     <img
                       src={user.avatar_url} alt=""
-                      className="w-20 h-20 rounded-2xl object-cover border-4 border-white shadow-md"
+                      className="w-24 h-24 rounded-[1.4rem] object-cover border-4 border-white shadow-lg"
                     />
                   ) : (
-                    <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-eco-400 to-eco-700 border-4 border-white shadow-md flex items-center justify-center">
-                      <span className="text-2xl font-bold text-white">{initials}</span>
+                    <div className="w-24 h-24 rounded-[1.4rem] bg-[#d4a930] border-4 border-white shadow-lg flex items-center justify-center">
+                      <span className="text-2xl font-black text-eco-950">{initials}</span>
                     </div>
                   )}
                   {editing && (
@@ -204,13 +215,13 @@ export default function Profile() {
                 {!editing ? (
                   <button
                     onClick={startEdit}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-eco-200 text-sm font-semibold text-eco-700 hover:border-eco-400 hover:bg-eco-50 transition-all"
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-eco-800 text-sm font-bold text-white hover:bg-eco-700 transition-all shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
                       <path strokeLinecap="round" strokeLinejoin="round" d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
                     </svg>
-                    Edit Profile
+                    {t('profile.edit')}
                   </button>
                 ) : (
                   <div className="flex gap-2">
@@ -219,7 +230,7 @@ export default function Profile() {
                       onClick={() => setEditing(false)}
                       className="px-3 py-2 rounded-xl border border-eco-100 text-sm font-medium text-gray-500 hover:bg-eco-50 transition-all"
                     >
-                      Cancel
+                      {t('profile.cancel')}
                     </button>
                     <button
                       onClick={handleSave}
@@ -234,7 +245,7 @@ export default function Profile() {
                           </svg>
                           Saving…
                         </>
-                      ) : '✓ Save'}
+                      ) : `✓ ${t('profile.save')}`}
                     </button>
                   </div>
                 )}
@@ -246,13 +257,19 @@ export default function Profile() {
                 <p className="text-sm text-gray-500 mt-0.5">{user.email}</p>
                 {user.role === 'ADM' && <Badge variant="primary" className="mt-2">Admin</Badge>}
               </div>
+              <nav aria-label="Profile shortcuts" className="mt-6 grid grid-cols-3 border-t border-eco-100 pt-5 gap-2 sm:gap-4">
+                <a href="#personal-information" className="rounded-xl bg-eco-50 px-3 py-3 text-center text-xs sm:text-sm font-bold text-eco-800 hover:bg-eco-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-eco-500">{t('profile.details')}</a>
+                <a href="#saved-addresses" className="rounded-xl bg-[#fff8e2] px-3 py-3 text-center text-xs sm:text-sm font-bold text-[#725500] hover:bg-[#fff0bd] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500">{t('profile.addresses')}</a>
+                <a href="#my-wishlist" className="rounded-xl bg-eco-50 px-3 py-3 text-center text-xs sm:text-sm font-bold text-eco-800 hover:bg-eco-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-eco-500">{t('profile.wishlist')}</a>
+              </nav>
             </div>
           </div>
 
           {/* ── Personal info (view / edit) ── */}
           <Section
-            title="Personal Information"
-            className="mt-5"
+            title={t('profile.personalInfo')}
+            className="mt-5 scroll-mt-64"
+            id="personal-information"
           >
             {editing ? (
               <form onSubmit={handleSave} className="space-y-4">
@@ -261,7 +278,7 @@ export default function Profile() {
                   <Input label="Phone" type="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
                 </div>
                 <Input label="Email" value={user.email} disabled />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="block text-sm font-medium text-eco-800">Gender</label>
                     <select
@@ -312,15 +329,17 @@ export default function Profile() {
 
           {/* ── Addresses ── */}
           <Section
-            title="Saved Addresses"
+            title={t('profile.savedAddresses')}
+            id="saved-addresses"
+            className="scroll-mt-64"
             action={
-              <Button size="xs" onClick={openAddAddress} leftIcon={<span>+</span>}>Add Address</Button>
+              <Button size="xs" onClick={openAddAddress} leftIcon={<span>+</span>}>{t('profile.addAddress')}</Button>
             }
           >
             {addresses.length === 0 ? (
               <div className="text-center py-8">
                 <div className="w-14 h-14 mx-auto rounded-2xl bg-eco-50 flex items-center justify-center text-2xl mb-3">📍</div>
-                <p className="text-sm text-gray-500 mb-2">No addresses saved yet</p>
+                <p className="text-sm text-gray-500 mb-2">{t('profile.noAddresses')}</p>
                 <button onClick={openAddAddress} className="text-sm font-semibold text-eco-600 hover:text-eco-700 hover:underline">
                   + Add your first address
                 </button>
@@ -375,7 +394,7 @@ export default function Profile() {
           </Section>
 
           {/* ── Wishlist ── */}
-          <Section title="My Wishlist">
+          <Section title={t('profile.myWishlist')} id="my-wishlist" className="scroll-mt-64">
             {wishlistLoading ? (
               <div className="py-8 flex justify-center">
                 <div className="w-8 h-8 rounded-full border-4 border-eco-200 border-t-eco-500 animate-spin" />
@@ -383,9 +402,9 @@ export default function Profile() {
             ) : wishlistItems.length === 0 ? (
               <div className="text-center py-8">
                 <div className="w-14 h-14 mx-auto rounded-2xl bg-red-50 flex items-center justify-center text-2xl mb-3">🤍</div>
-                <p className="text-sm text-gray-500 mb-2">No items in your wishlist</p>
+                <p className="text-sm text-gray-500 mb-2">{t('profile.noWishlist')}</p>
                 <Link to="/products" className="text-sm font-semibold text-eco-600 hover:text-eco-700 hover:underline">
-                  Browse Products →
+                  {t('profile.browse')} →
                 </Link>
               </div>
             ) : (
@@ -434,11 +453,11 @@ export default function Profile() {
       <Modal isOpen={addressModal} onClose={() => setAddressModal(false)} title={editingAddress ? 'Edit Address' : 'Add New Address'}>
         <form onSubmit={handleSaveAddress} className="space-y-4">
           <Input label="Street Address" value={addressForm.address} onChange={e => setAddressForm({ ...addressForm, address: e.target.value })} required />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input label="City" value={addressForm.city} onChange={e => setAddressForm({ ...addressForm, city: e.target.value })} required />
             <Input label="State" value={addressForm.state} onChange={e => setAddressForm({ ...addressForm, state: e.target.value })} required />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input label="Postal Code" value={addressForm.postal_code} onChange={e => setAddressForm({ ...addressForm, postal_code: e.target.value })} required />
             <Input label="Country" value={addressForm.country} onChange={e => setAddressForm({ ...addressForm, country: e.target.value })} />
           </div>

@@ -86,14 +86,14 @@ export default function MobileBottomNav() {
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-eco-100/80 shadow-[0_-4px_30px_rgba(0,0,0,0.06)]"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <div className="flex items-center justify-around h-16">
+        <div className="flex items-center justify-around min-h-16">
           {BOTTOM_TABS.map(tab => {
             const active = isActive(tab.to)
             return (
               <NavLink
                 key={tab.to}
                 to={tab.to}
-                className="flex flex-col items-center justify-center gap-0.5 w-16 h-full relative"
+                className="flex min-h-16 flex-col items-center justify-center gap-0.5 w-16 relative"
               >
                 <span className={`transition-colors duration-200 ${active ? 'text-primary-600' : 'text-gray-400'}`}>
                   {tab.icon(active)}
@@ -115,7 +115,9 @@ export default function MobileBottomNav() {
           {/* More button */}
           <button
             onClick={() => setMoreOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 w-16 h-full relative"
+            aria-expanded={moreOpen}
+            aria-label="Open more navigation"
+            className="flex min-h-16 flex-col items-center justify-center gap-0.5 w-16 relative"
           >
             <span className={`transition-colors duration-200 ${moreOpen ? 'text-primary-600' : 'text-gray-400'}`}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -151,7 +153,10 @@ export default function MobileBottomNav() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              className="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-modal md:hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-label="More navigation"
+              className="fixed bottom-0 left-0 right-0 z-50 max-h-[85dvh] overflow-y-auto overscroll-contain bg-white rounded-t-3xl shadow-modal md:hidden"
               style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
             >
               {/* Handle */}

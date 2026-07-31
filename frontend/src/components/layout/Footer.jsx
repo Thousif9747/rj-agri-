@@ -1,158 +1,114 @@
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { SITE_NAME } from '../../utils/constants'
-
-const socialLinks = [
-  {
-    name: 'Instagram',
-    href: 'https://instagram.com',
-    icon: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-      </svg>
-    ),
-  },
-  {
-    name: 'Facebook',
-    href: 'https://facebook.com',
-    icon: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-      </svg>
-    ),
-  },
-  {
-    name: 'YouTube',
-    href: 'https://youtube.com',
-    icon: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-      </svg>
-    ),
-  },
-  {
-    name: 'WhatsApp',
-    href: 'https://wa.me/919738085880',
-    icon: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-      </svg>
-    ),
-  },
-]
-
-const footerLinks = {
-  Shop: [
-    { label: 'All Products', to: '/products' },
-    { label: 'Offers & Deals', to: '/offers' },
-    { label: 'New Arrivals', to: '/products?ordering=-created_at' },
-    { label: 'Categories', to: '/products' },
-  ],
-  Support: [
-    { label: 'Contact Us', to: '/contact' },
-    { label: 'My Orders', to: '/orders' },
-    { label: 'Returns', to: '/orders' },
-    { label: 'Track Order', to: '/orders' },
-  ],
-  Company: [
-    { label: 'About Grow Nest', to: '/about' },
-    { label: 'Our Location', to: '/#contact' },
-    { label: 'Bulk Orders', to: '/products' },
-  ],
-}
+import { Instagram, MessageCircle } from 'lucide-react'
 
 export default function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-gradient-to-br from-eco-900 via-eco-800 to-eco-900 text-white mt-auto">
-      {/* Subtle grid pattern */}
-      <div className="absolute inset-0 opacity-[0.05] bg-[linear-gradient(rgba(255,255,255,0.15)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.15)_1px,transparent_1px)] bg-[size:48px_48px]" />
-
-      {/* Glow orbs */}
-      <div className="absolute -top-20 left-1/4 w-72 h-72 rounded-full bg-eco-600/20 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-60 h-60 rounded-full bg-gold-500/10 blur-3xl pointer-events-none" />
-
-      {/* Top accent */}
-      <div className="h-0.5 w-full bg-gradient-to-r from-eco-600 via-gold-400 to-eco-500" />
-
-      <div className="relative w-full mx-auto px-4 sm:px-6 lg:px-10 pt-14 pb-8">
-
-        {/* Main grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-10 mb-12">
-
-          {/* Brand column */}
-          <div className="col-span-2 md:col-span-4 lg:col-span-2">
-            <Link to="/" className="inline-block mb-4">
-              <span className="text-3xl font-display font-bold gradient-text-gold">{SITE_NAME}</span>
+    <footer className="bg-[#0b1f15] text-white pt-12 md:pt-20 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-8 px-4 md:px-10">
+      <div className="max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+          
+          {/* Column 1: About */}
+          <div className="space-y-6">
+            <Link
+              to="/"
+              aria-label="RJ Agri Mart home"
+              className="group inline-flex max-w-full items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-offset-4 focus-visible:ring-offset-[#0b1f15]"
+            >
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-white shadow-lg shadow-black/20 sm:h-[4.5rem] sm:w-[4.5rem]">
+                <img
+                  src="/icons/ChatGPT%20Image%20Jul%2019,%202026,%2008_29_50%20AM.png"
+                  alt="RJ Agri Mart logo"
+                  className="h-full w-full scale-[1.35] object-contain transition-transform duration-200 group-hover:scale-[1.42]"
+                />
+              </span>
+              <span className="min-w-0">
+                <span className="block whitespace-normal text-xl font-black leading-tight tracking-tight text-white sm:text-2xl">
+                  RJ Agri Mart
+                </span>
+                <span className="mt-1 block text-[10px] font-extrabold uppercase tracking-[0.18em] text-yellow-400 sm:text-[11px]">
+                  From our farms to your home
+                </span>
+              </span>
             </Link>
-            <p className="text-sm text-eco-100/70 leading-relaxed max-w-xs mb-5">
-              India's trusted eco-friendly paper products manufacturer. Premium quality plates and glasses for businesses, events, and everyday use.
+            <p className="text-slate-400 text-sm leading-relaxed font-medium">
+              RJ Agri Mart is India's premier digital marketplace for all agricultural needs. We empower farmers with high-quality seeds, protection, and expert advice.
             </p>
+            <p className="text-slate-400 text-sm leading-relaxed font-medium">
+              Join millions of happy farmers today and grow your harvest with the most trusted brands in the industry.
+            </p>
+          </div>
 
-            {/* Contact info */}
-            <div className="space-y-2.5 mb-6">
-              {[
-                { icon: '📍', text: 'GNS Factory Road, Jadigenahalli, Karnataka 562114' },
-                { icon: '📞', text: '+91 97380 85880' },
-                { icon: '✉️', text: 'gnspaperproducts50@gmail.com' },
-              ].map(item => (
-                <div key={item.text} className="flex items-start gap-2.5 text-sm text-eco-100/65">
-                  <span className="text-base flex-shrink-0 mt-0.5">{item.icon}</span>
-                  <span>{item.text}</span>
-                </div>
+          {/* Column 2: Quick Links */}
+          <div className="space-y-6">
+            <h4 className="font-black text-sm uppercase tracking-widest text-yellow-400">Quick Links</h4>
+            <ul className="space-y-3">
+              {['About Us', 'Contact Us', 'Media Presence', 'Privacy Policy', 'Returns & Refunds', 'Terms of Service', 'Grievance Redressal', 'Careers'].map(link => (
+                <li key={link}>
+                  <Link to="#" className="text-sm text-slate-300 hover:text-white hover:underline transition-all">
+                    {link}
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
+          </div>
 
-            {/* Social icons */}
-            <div className="flex items-center gap-3">
-              {socialLinks.map(s => (
-                <motion.a
-                  key={s.name}
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={s.name}
-                  whileHover={{ scale: 1.15, y: -2 }}
-                  whileTap={{ scale: 0.9 }}
-                  className="w-9 h-9 flex items-center justify-center rounded-xl bg-white/10 text-eco-100/70 hover:bg-eco-500/50 hover:text-white transition-all border border-white/10 hover:border-eco-400/50"
-                >
-                  {s.icon}
-                </motion.a>
+          {/* Column 3: Categories */}
+          <div className="space-y-6">
+            <h4 className="font-black text-sm uppercase tracking-widest text-yellow-400">Categories</h4>
+            <ul className="space-y-3 text-sm text-slate-300 font-medium">
+              {['Brands', 'Seeds', 'Crop Protection', 'Crop Nutrition', 'Farm Machinery', 'Animal Husbandry', 'Organic Farming'].map(cat => (
+                <li key={cat} className="hover:text-white cursor-pointer transition-colors">{cat}</li>
               ))}
+            </ul>
+          </div>
+
+          {/* Column 4: Social */}
+          <div className="space-y-5">
+            <h4 className="font-black text-sm uppercase tracking-widest text-yellow-400">Connect With Us</h4>
+            <p className="max-w-xs text-sm font-medium leading-relaxed text-slate-400">
+              Follow farm updates, new arrivals, and speak directly with our team.
+            </p>
+            
+            <div className="space-y-3">
+              <a
+                href="https://www.instagram.com/rjbro2026?igsh=OXBhano3YzlkNjR2&utm_source=qr"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Follow RJ Agri Mart on Instagram (opens in a new tab)"
+                className="group flex min-h-11 w-full max-w-xs items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-3 transition duration-200 hover:-translate-y-0.5 hover:border-pink-400/40 hover:bg-pink-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1f15]"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 text-white shadow-lg shadow-pink-950/30">
+                  <Instagram aria-hidden="true" className="h-5 w-5" strokeWidth={2.25} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 transition-colors group-hover:text-pink-200">Instagram</span>
+                  <span className="block truncate text-sm font-black text-white">@rjbro2026</span>
+                </span>
+              </a>
+
+              <a
+                href="https://api.whatsapp.com/message/P3P4T6IU2IHXA1?autoload=1&app_absent=0"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Connect with RJ Agri Mart on WhatsApp (opens in a new tab)"
+                className="group flex min-h-11 w-full max-w-xs items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-3 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400/40 hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1f15]"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#25D366] text-[#0b1f15] shadow-lg shadow-emerald-950/30">
+                  <MessageCircle aria-hidden="true" className="h-5 w-5" strokeWidth={2.4} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 transition-colors group-hover:text-emerald-200">WhatsApp</span>
+                  <span className="block truncate text-sm font-black text-white">Chat with our team</span>
+                </span>
+              </a>
             </div>
           </div>
 
-          {/* Nav columns */}
-          {Object.entries(footerLinks).map(([heading, links]) => (
-            <div key={heading}>
-              <h4 className="text-sm font-semibold text-white mb-4 uppercase tracking-widest">{heading}</h4>
-              <ul className="space-y-2.5">
-                {links.map(link => (
-                  <li key={link.label}>
-                    <Link
-                      to={link.to}
-                      className="text-sm text-eco-100/60 hover:text-white transition-colors hover:translate-x-0.5 inline-block"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
         </div>
 
-        {/* Bottom bar */}
-        <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-eco-100/45 text-center">
-            &copy; {new Date().getFullYear()} {SITE_NAME}. All rights reserved. Made with 💚 for a greener planet.
-          </p>
-          <div className="flex items-center gap-4 text-xs text-eco-100/45">
-            <span className="hover:text-eco-300 cursor-pointer transition-colors">Privacy Policy</span>
-            <span className="w-1 h-1 rounded-full bg-eco-100/30" />
-            <span className="hover:text-eco-300 cursor-pointer transition-colors">Terms of Service</span>
-            <span className="w-1 h-1 rounded-full bg-eco-100/30" />
-            <span className="hover:text-eco-300 cursor-pointer transition-colors">Sitemap</span>
-          </div>
+        <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+          <p>© {new Date().getFullYear()} RJ Agri Mart. All rights reserved.</p>
+          <p>CIN: U01100KA2024PTC123456 | GSTIN: 29AAAAA0000A1Z5</p>
         </div>
       </div>
     </footer>

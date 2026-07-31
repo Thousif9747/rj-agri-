@@ -5,6 +5,7 @@ import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
+import { AdminPageHeader } from '../../components/admin/AdminSurface'
 
 function formatDate(dateStr) {
   if (!dateStr) return ''
@@ -33,19 +34,12 @@ export default function OffersManagement() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
-        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Promotions</p>
-            <h1 className="font-display text-4xl md:text-5xl">Offers</h1>
-            <p className="mt-3 text-gray-700 max-w-xl">Create and manage promotional offers, discounts, and coupon codes.</p>
-          </div>
-          <Button onClick={() => navigate('/admin/offers/new')} className="bg-primary-500 text-white hover:bg-primary-600 shadow-lg px-6">
-            Add Offer
-          </Button>
-        </div>
-      </section>
+      <AdminPageHeader
+        eyebrow="Promotions"
+        title="Offers"
+        description="Create and manage promotional offers, discounts, and coupon codes."
+        actions={<Button onClick={() => navigate('/admin/offers/new')}>Add Offer</Button>}
+      />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="p-5 bg-white/90 border-beige-200">

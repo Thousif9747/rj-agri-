@@ -2,12 +2,33 @@
 *.pyc
 __pycache__/
 node_modules/
+.venv/
+venv/
+.gradle/
 dist/
 staticfiles/
 staticfiles_dev/
 media/
 .DS_Store
 *.log
+*.tar.gz
+.codex-tmp/
+.npm-cache*/
+build/
+app/build/
+*.apk
+*.aab
+RJ_ANDROID_SIGNING_CREDENTIALS.txt
+*.sqlite
+*.sqlite3
+
+# Local signing and TLS private material
+*.keystore
+*.jks
+*.p12
+nginx/ssl/*.pem
+nginx/ssl/*.key
+nginx/ssl/*.crt
 
 # Django migrations
 **/migrations/

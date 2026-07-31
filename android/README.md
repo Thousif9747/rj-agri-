@@ -1,4 +1,4 @@
-# GNS Android App (Play Store)
+# RJ Agri Mart Android App (Play Store)
 
 ## Prerequisites
 - Node.js 18+
@@ -55,7 +55,7 @@ keytool -list -v -keystore android.keystore -storepass YOUR_PASSWORD | findstr "
 
 Set it in your `backend/.env`:
 ```
-ANDROID_PACKAGE_NAME=com.gns.app
+ANDROID_PACKAGE_NAME=com.rjagrimart.app
 ANDROID_SHA256_FINGERPRINT=AA:BB:CC:...your fingerprint...
 ```
 

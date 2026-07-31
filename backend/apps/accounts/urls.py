@@ -13,6 +13,7 @@ urlpatterns = [
     path('addresses/delete/', views.UserViewSet.as_view({'delete': 'delete_address'}), name='user-delete-address'),
     path('addresses/set-primary/', views.UserViewSet.as_view({'post': 'set_primary_address'}), name='user-set-primary-address'),
     path('users/', views.UserViewSet.as_view({'get': 'list', 'post': 'create'}), name='user-list'),
+    path('users/summary/', views.UserViewSet.as_view({'get': 'summary'}), name='user-summary'),
     path('users/<uuid:pk>/', views.UserViewSet.as_view({'get': 'retrieve', 'patch': 'partial_update', 'delete': 'destroy'}), name='user-detail'),
     path('users/<uuid:pk>/toggle-active/', views.UserViewSet.as_view({'post': 'toggle_active'}), name='user-toggle-active'),
     path('users/<uuid:pk>/update_profile/', views.UserViewSet.as_view({'patch': 'update_profile'}), name='user-update-profile'),

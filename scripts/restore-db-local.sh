@@ -7,26 +7,28 @@ if [ -z "$1" ]; then
 fi
 
 BACKUP_FILE="$1"
+DB_NAME="${DB_NAME:-rj_agri_mart_db}"
+DB_USER="${DB_USER:-rj_agri_mart_user}"
 
 if [ ! -f "$BACKUP_FILE" ]; then
     echo "Error: File '$BACKUP_FILE' not found."
     exit 1
 fi
 
-echo "Terminating existing connections to gns_db..."
-docker compose exec -T postgres psql -U gns_user -d postgres -c "
+echo "Terminating existing connections to $DB_NAME..."
+docker compose exec -T postgres psql -U "$DB_USER" -d postgres -c "
 SELECT pg_terminate_backend(pg_stat_activity.pid)
 FROM pg_stat_activity
-WHERE pg_stat_activity.datname = 'gns_db' AND pid <> pg_backend_pid();
+WHERE pg_stat_activity.datname = '$DB_NAME' AND pid <> pg_backend_pid();
 " 2>/dev/null || true
 
-echo "Dropping database gns_db..."
-docker compose exec -T postgres psql -U gns_user -d postgres -c "DROP DATABASE IF EXISTS gns_db;"
+echo "Dropping database $DB_NAME..."
+docker compose exec -T postgres psql -U "$DB_USER" -d postgres -c "DROP DATABASE IF EXISTS \"$DB_NAME\";"
 
-echo "Creating database gns_db..."
-docker compose exec -T postgres psql -U gns_user -d postgres -c "CREATE DATABASE gns_db OWNER gns_user;"
+echo "Creating database $DB_NAME..."
+docker compose exec -T postgres psql -U "$DB_USER" -d postgres -c "CREATE DATABASE \"$DB_NAME\" OWNER \"$DB_USER\";"
 
 echo "Restoring from $BACKUP_FILE..."
-gunzip -c "$BACKUP_FILE" | docker compose exec -T postgres psql -U gns_user -d gns_db
+gunzip -c "$BACKUP_FILE" | docker compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME"
 
 echo "Restore complete."

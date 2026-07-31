@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 const sections = [
   {
     title: '1. Introduction',
-    content: 'Grow Nest Paper Products ("Grow Nest", "we", "us", "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you visit our website, use our mobile application, or interact with our services. By using our platform, you consent to the practices described in this policy.',
+    content: 'RJ Agri Mart, operated by RJ Enterprises ("we", "us", "our"), is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you visit our website, use our mobile application, or interact with our services. By using our platform, you consent to the practices described in this policy.',
   },
   {
     title: '2. Information We Collect',
@@ -113,11 +113,11 @@ const sections = [
   },
   {
     title: '15. Grievance Officer',
-    content: 'In compliance with the Digital Personal Data Protection Act, 2023 and Indian IT Rules, 2011, we have appointed a Grievance Officer to address your concerns regarding data privacy: Name: Grievance Officer, Grow Nest Paper Products, GNS Factory Road, Jadigenahalli, Karnataka 562114, India. Email: grievance@grownest.in. We will acknowledge your complaint within 24 hours and resolve it within 30 days.',
+    content: 'In compliance with the Digital Personal Data Protection Act, 2023 and Indian IT Rules, 2011, we have appointed a Grievance Officer to address your concerns regarding data privacy. Email: rjagrimart@gmail.com. We will acknowledge your complaint within 24 hours and resolve it within 30 days.',
   },
   {
     title: '16. Contact Us',
-    content: 'If you have any questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us at: Grow Nest Paper Products, GNS Factory Road, Jadigenahalli, Karnataka 562114, India. Email: support@grownest.in. Phone: Available on our Contact page.',
+    content: 'If you have any questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us at rjagrimart@gmail.com. Phone support is available on our Contact page.',
   },
 ]
 
@@ -139,7 +139,7 @@ export default function PrivacyPolicy() {
 
           <h1 className="text-3xl sm:text-4xl font-bold text-eco-900 mb-2">Privacy Policy</h1>
           <p className="text-gray-500 text-sm mb-2">Last updated: July 1, 2026</p>
-          <p className="text-gray-500 text-sm mb-10">Grow Nest Paper Products — India&apos;s #1 Eco Paper Brand</p>
+          <p className="text-gray-500 text-sm mb-10">RJ Agri Mart — Agricultural products from RJ Enterprises</p>
 
           <div className="space-y-8">
             {sections.map((section, i) => (

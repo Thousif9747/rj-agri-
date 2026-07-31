@@ -40,6 +40,11 @@ export function formatDateTime(dateStr) {
   }).format(new Date(dateStr))
 }
 
+export function formatOrderNumber(orderNumber) {
+  if (!orderNumber) return ''
+  return String(orderNumber).replace(/^GNS-/i, 'RJ-')
+}
+
 export function getStatusColor(status) {
   const map = {
     PENDING: 'bg-yellow-100 text-yellow-800',

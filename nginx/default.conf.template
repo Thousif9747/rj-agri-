@@ -4,17 +4,17 @@ upstream backend {
 
 server {
     listen 443 ssl;
-    server_name www.gnspaperproducts.com;
+    server_name www.${DOMAIN};
 
     ssl_certificate /etc/nginx/ssl/fullchain.pem;
     ssl_certificate_key /etc/nginx/ssl/privkey.pem;
 
-    return 301 https://gnspaperproducts.com$request_uri;
+    return 301 https://${DOMAIN}$request_uri;
 }
 
 server {
     listen 443 ssl;
-    server_name gnspaperproducts.com;
+    server_name ${DOMAIN};
 
     ssl_certificate /etc/nginx/ssl/fullchain.pem;
     ssl_certificate_key /etc/nginx/ssl/privkey.pem;
@@ -27,12 +27,13 @@ server {
     location /media/ { alias /usr/share/nginx/media/; expires 30d; add_header Cache-Control "public, immutable"; }
     location /static/ { alias /usr/share/nginx/static/; expires 1y; add_header Cache-Control "public, immutable"; }
     location /api/ { proxy_pass http://backend; proxy_set_header Host $http_host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }
+    location = /.well-known/assetlinks.json { proxy_pass http://backend; proxy_set_header Host $http_host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }
     location /django-admin/ { proxy_pass http://backend; proxy_set_header Host $http_host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }
     location / { proxy_pass http://frontend; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; error_page 404 = /index.html; }
 }
 
 server {
     listen 80;
-    server_name gnspaperproducts.com www.gnspaperproducts.com 187.127.137.83;
+    server_name ${DOMAIN} www.${DOMAIN} ${VPS_IP};
     return 301 https://$host$request_uri;
 }

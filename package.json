@@ -1,4 +1,5 @@
 {
+  "name": "rj-agri-mart",
   "dependencies": {
     "firebase": "^12.14.0"
   }

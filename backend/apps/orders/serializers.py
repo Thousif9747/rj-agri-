@@ -57,6 +57,13 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = '__all__'
         read_only_fields = ['order_number', 'current_status']
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        order_number = data.get('order_number')
+        if order_number and order_number.upper().startswith('GNS-'):
+            data['order_number'] = f"RJ-{order_number[4:]}"
+        return data
+
     def get_payment(self, obj):
         try:
             return {'id': str(obj.payment.id), 'current_status': obj.payment.current_status}

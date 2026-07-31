@@ -1,16 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { get, post, extractList } from '../../api/client'
 import { useCart } from '../../context/CartContext'
 import { useToast } from '../../context/ToastContext'
-import Card from '../../components/ui/Card'
-import Badge from '../../components/ui/Badge'
 import Spinner from '../../components/ui/Spinner'
-import EmptyState from '../../components/ui/EmptyState'
 import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
-import { formatDate, formatPrice, getStatusColor } from '../../utils/formatters'
+import { formatDate, formatOrderNumber, formatPrice, getStatusColor } from '../../utils/formatters'
+
+const filters = [['', 'All'], ['PENDING', 'Pending'], ['PROCESSING', 'Processing'], ['SHIPPED', 'Shipped'], ['DELIVERED', 'Delivered'], ['CANCELLED', 'Cancelled']]
 
 export default function MyOrders() {
   const [orders, setOrders] = useState([])
@@ -23,139 +22,87 @@ export default function MyOrders() {
   const navigate = useNavigate()
 
   async function executeReorder(orderId) {
-    setConfirmOrderId(null)
-    setReorderingId(orderId)
+    setConfirmOrderId(null); setReorderingId(orderId)
     const res = await post(`/orders/${orderId}/reorder/`)
     if (res.ok) {
       await fetchCart()
       const added = res.data.added?.length || 0
       const skipped = res.data.skipped || []
-      let msg = `${added} item(s) added to cart.`
-      if (skipped.length > 0) {
-        msg += ` ${skipped.length} item(s) skipped.`
-      }
-      showToast({ title: 'Reorder successful', message: msg, type: 'success' })
+      showToast({ title: 'Reorder successful', message: `${added} item(s) added to cart.${skipped.length ? ` ${skipped.length} item(s) skipped.` : ''}`, type: 'success' })
       navigate('/cart')
-    } else {
-      showToast({ title: 'Reorder failed', message: res.data?.detail || 'Something went wrong', type: 'error' })
-    }
+    } else showToast({ title: 'Reorder failed', message: res.data?.detail || 'Something went wrong', type: 'error' })
     setReorderingId(null)
   }
 
   function handleReorder(orderId) {
-    if (totalItems > 0) {
-      setConfirmOrderId(orderId)
-    } else {
-      executeReorder(orderId)
-    }
+    if (totalItems > 0) setConfirmOrderId(orderId)
+    else executeReorder(orderId)
   }
 
   useEffect(() => {
-    const params = new URLSearchParams()
-    if (statusFilter) params.append('status', statusFilter)
-    const query = params.toString() ? `?${params.toString()}` : ''
-    get(`/orders/${query}`)
-      .then(res => {
-        if (res.ok) setOrders(extractList(res.data))
-      })
-      .finally(() => setLoading(false))
+    setLoading(true)
+    const query = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : ''
+    get(`/orders/${query}`).then(res => { if (res.ok) setOrders(extractList(res.data)) }).finally(() => setLoading(false))
   }, [statusFilter])
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
-
   return (
-    <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-8">
-      <Card className="p-6 sm:p-8 mb-8 bg-white/90 border-beige-200 shadow-card">
-        <h1 className="text-3xl font-bold text-gray-900">My Orders</h1>
-        <p className="mt-2 text-sm text-gray-500">Track your order history and jump back into any purchase details.</p>
-      </Card>
+    <main className="min-h-screen bg-[#f7f5ef]">
+      <div className="mx-auto w-full max-w-[1220px] px-4 py-8 sm:px-6 lg:py-12">
+        <header className="mb-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[.18em] text-[#168344]">Purchase history</p>
+            <h1 className="mt-2 text-3xl font-black tracking-tight text-[#14251b] sm:text-4xl">Your orders</h1>
+            <p className="mt-2 text-sm text-[#657168]">Track deliveries, review purchases, or order your essentials again.</p>
+          </div>
+          <Link to="/products" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#147b40] px-5 text-sm font-black text-white shadow-[0_8px_20px_rgba(20,123,64,.18)] hover:bg-[#0f6233]">Continue shopping</Link>
+        </header>
 
-      <Card className="p-4 mb-6 bg-white/90 border-beige-200 shadow-sm">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="text-sm font-medium text-gray-700">Status:</label>
-          <select
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          >
-            <option value="">All Orders</option>
-            <option value="PENDING">Pending</option>
-            <option value="PROCESSING">Processing</option>
-            <option value="SHIPPED">Shipped</option>
-            <option value="DELIVERED">Delivered</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
-        </div>
-      </Card>
+        <nav aria-label="Order status filters" className="mb-6 flex gap-2 overflow-x-auto border-b border-[#dfe4dc] pb-3">
+          {filters.map(([value, label]) => (
+            <button key={value || 'all'} type="button" onClick={() => setStatusFilter(value)} aria-pressed={statusFilter === value}
+              className={`min-h-10 whitespace-nowrap rounded-lg px-4 text-sm font-bold transition ${statusFilter === value ? 'bg-[#173b27] text-white' : 'bg-white text-[#536158] hover:bg-[#edf3ed]'}`}>
+              {label}
+            </button>
+          ))}
+        </nav>
 
-      {orders.length > 0 ? (
-        <div className="grid gap-4 xl:grid-cols-2 2xl:grid-cols-3">
-          {orders.map((order, i) => (
-            <motion.div
-              key={order.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-            >
-              <Link to={`/orders/${order.id}`}>
-                <Card hover className="p-4 sm:p-6 h-full">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-semibold text-gray-900">#{order.id}</span>
-                        <Badge className={getStatusColor(order.current_status)}>{order.current_status}</Badge>
-                      </div>
-                      <p className="text-xs text-gray-500">
-                        Placed on {formatDate(order.created_at)}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {order.items?.length || 0} item(s)
-                      </p>
+        {loading ? <div className="flex min-h-72 items-center justify-center"><Spinner /></div> : orders.length ? (
+          <section className="space-y-4" aria-live="polite">
+            {orders.map((order, i) => (
+              <motion.article key={order.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * .04, .2) }}
+                className="overflow-hidden rounded-2xl border border-[#e0e4dd] bg-white shadow-[0_5px_20px_rgba(20,50,30,.05)] transition hover:border-[#b9cbbb] hover:shadow-[0_10px_30px_rgba(20,50,30,.08)]">
+                <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                  <Link to={`/orders/${order.id}`} className="min-w-0 flex-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#168344]">
+                    <div className="mb-2 flex flex-wrap items-center gap-3">
+                      <span className="font-black text-[#17251d]">Order #{formatOrderNumber(order.order_number) || String(order.id).slice(0, 8)}</span>
+                      <span className={`rounded-md px-2.5 py-1 text-[11px] font-black uppercase tracking-wide ${getStatusColor(order.current_status)}`}>{order.current_status?.replace(/_/g, ' ')}</span>
                     </div>
-                    <div className="text-left sm:text-right">
-                      <p className="text-lg font-bold text-primary-600">
-                        {formatPrice(order.total_amount || order.total)}
-                      </p>
-                      {order.current_status === 'DELIVERED' && (
-                        <Button
-                          size="sm"
-                          onClick={e => { e.preventDefault(); handleReorder(order.id) }}
-                          disabled={reorderingId === order.id}
-                          className="mt-1"
-                        >
-                          {reorderingId === order.id ? 'Reordering...' : 'Reorder'}
-                        </Button>
-                      )}
-                      <div className="mt-1">
-                        <span className="text-xs text-primary-600 hover:text-primary-700 font-medium">
-                          View Details &rarr;
-                        </span>
-                      </div>
+                    <p className="text-sm text-[#68736c]">Placed {formatDate(order.created_at)} <span className="mx-2 text-[#c3cac3]">•</span> {order.items?.length || 0} item(s)</p>
+                  </Link>
+                  <div className="flex items-center justify-between gap-4 border-t border-[#edf0eb] pt-4 sm:border-0 sm:pt-0">
+                    <div className="sm:text-right"><p className="text-[11px] font-bold uppercase tracking-wide text-[#7a847d]">Order total</p><p className="mt-1 text-xl font-black tabular-nums text-[#173b27]">{formatPrice(order.total_amount || order.total)}</p></div>
+                    <div className="flex gap-2">
+                      {order.current_status === 'DELIVERED' && <Button size="sm" onClick={() => handleReorder(order.id)} disabled={reorderingId === order.id}>{reorderingId === order.id ? 'Adding…' : 'Reorder'}</Button>}
+                      <Link to={`/orders/${order.id}`} className="inline-flex min-h-10 items-center rounded-lg border border-[#cfd8cf] px-4 text-sm font-black text-[#176f3c] hover:bg-[#f0f6f0]">Track</Link>
                     </div>
                   </div>
-                </Card>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
-      ) : (
-        <Card className="p-8 sm:p-12 bg-white/90 border-beige-200 shadow-card">
-          <EmptyState emoji="📋" title="No orders yet" description="Place your first order to see it here.">
-            <Link to="/products"><Button>Start Shopping</Button></Link>
-          </EmptyState>
-        </Card>
-      )}
-
-      {/* Reorder confirm modal */}
-      <Modal isOpen={!!confirmOrderId} onClose={() => setConfirmOrderId(null)} title="Replace Cart?">
-        <p className="text-sm text-gray-600 mb-4">
-          Your cart currently has <strong>{totalItems} item(s)</strong>. Reordering will replace them with the items from this order. Proceed?
-        </p>
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" size="sm" onClick={() => setConfirmOrderId(null)}>Cancel</Button>
-          <Button size="sm" onClick={() => executeReorder(confirmOrderId)}>Proceed</Button>
-        </div>
+                </div>
+              </motion.article>
+            ))}
+          </section>
+        ) : (
+          <section className="rounded-2xl border border-dashed border-[#bbc8bb] bg-white px-6 py-16 text-center">
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#edf5ed] text-2xl" aria-hidden="true">📦</div>
+            <h2 className="text-xl font-black text-[#17251d]">{statusFilter ? `No ${statusFilter.toLowerCase()} orders` : 'Your first order starts here'}</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#68736c]">{statusFilter ? 'Choose another status to find your order.' : 'Explore reliable farm inputs selected for productive growing seasons.'}</p>
+            <Link to="/products" className="mt-6 inline-flex rounded-xl bg-[#147b40] px-5 py-3 text-sm font-black text-white">Browse products</Link>
+          </section>
+        )}
+      </div>
+      <Modal isOpen={!!confirmOrderId} onClose={() => setConfirmOrderId(null)} title="Replace cart?">
+        <p className="mb-4 text-sm text-gray-600">Your cart has <strong>{totalItems} item(s)</strong>. Reordering will replace them with this order’s available items.</p>
+        <div className="flex justify-end gap-3"><Button variant="outline" size="sm" onClick={() => setConfirmOrderId(null)}>Keep cart</Button><Button size="sm" onClick={() => executeReorder(confirmOrderId)}>Replace and reorder</Button></div>
       </Modal>
-    </div>
+    </main>
   )
 }

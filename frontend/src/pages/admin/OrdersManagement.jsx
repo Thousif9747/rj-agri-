@@ -8,6 +8,7 @@ import Spinner from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import Badge from '../../components/ui/Badge'
 import Modal from '../../components/ui/Modal'
+import { AdminPageHeader } from '../../components/admin/AdminSurface'
 import { formatDate, formatPrice, getStatusColor } from '../../utils/formatters'
 
 const statuses = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
@@ -296,11 +297,11 @@ export default function OrdersManagement() {
                     </div>
                   )}
                   <div className="flex justify-between text-gray-500">
-                    <span>CGST (9%)</span>
+                    <span>CGST (included)</span>
                     <span>{formatPrice(manageOrder.cgst_amount || 0)}</span>
                   </div>
                   <div className="flex justify-between text-gray-500">
-                    <span>SGST (9%)</span>
+                    <span>SGST (included)</span>
                     <span>{formatPrice(manageOrder.sgst_amount || 0)}</span>
                   </div>
                   <div className="flex justify-between text-green-600">
@@ -649,16 +650,7 @@ export default function OrdersManagement() {
 
   return (
     <div>
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-eco-100 via-beige-50 to-cream text-eco-900 p-6 lg:p-8 shadow-modal border border-beige-200 mb-6">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(90,160,95,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(217,164,65,0.14),transparent_30%)]" />
-        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary-600 mb-2">Order Management</p>
-            <h1 className="font-display text-4xl md:text-5xl">Orders</h1>
-            <p className="mt-3 text-gray-700 max-w-xl">View, filter, and manage all customer orders from one place.</p>
-          </div>
-        </div>
-      </section>
+      <AdminPageHeader eyebrow="Order management" title="Orders" description="View, filter, and manage all customer orders from one place." />
 
       {/* Filters */}
       <Card className="p-4 mb-6 bg-white/90 border-beige-200">
@@ -815,11 +807,11 @@ export default function OrdersManagement() {
                 <hr className="border-gray-100 my-2" />
                 <div className="space-y-0.5 text-xs text-gray-500 max-w-xs ml-auto">
                   <div className="flex justify-between">
-                    <span>CGST (9%)</span>
+                    <span>CGST (included)</span>
                     <span>{formatPrice(viewOrder.cgst_amount || 0)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>SGST (9%)</span>
+                    <span>SGST (included)</span>
                     <span>{formatPrice(viewOrder.sgst_amount || 0)}</span>
                   </div>
                   <div className="flex justify-between text-green-600">

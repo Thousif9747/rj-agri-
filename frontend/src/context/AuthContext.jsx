@@ -4,6 +4,21 @@ import { requestFcmToken } from '../utils/firebase'
 
 const AuthContext = createContext(null)
 
+function apiErrorMessage(data, fallback) {
+  if (!data || typeof data === 'string') return fallback
+
+  const messages = Object.values(data)
+    .flatMap(value => Array.isArray(value) ? value : [value])
+    .filter(value => typeof value === 'string' && value.trim())
+
+  return messages.join(', ') || fallback
+}
+
+function isAdminPreviewMode() {
+  return import.meta.env.DEV && typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('admin_preview') === '1'
+}
+
 async function registerFcmToken() {
   try {
     const token = await requestFcmToken()
@@ -33,6 +48,8 @@ export function AuthProvider({ children }) {
       setUser(res.data)
       // Register FCM token when profile loads (user already logged in)
       registerFcmToken()
+    } else if (isAdminPreviewMode()) {
+      setUser({ role: 'ADM', full_name: 'Admin Preview', email: 'preview@local' })
     } else {
       localStorage.removeItem('access_token')
       localStorage.removeItem('refresh_token')
@@ -43,17 +60,26 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const t = localStorage.getItem('access_token')
     if (t) fetchProfile()
-    else setLoading(false)
+    else if (isAdminPreviewMode()) {
+      setUser({ role: 'ADM', full_name: 'Admin Preview', email: 'preview@local' })
+      setLoading(false)
+    } else setLoading(false)
   }, [fetchProfile])
 
-  async function login(email, password, phone = null) {
-    const payload = phone ? { phone, password } : { email, password }
+  async function login(identifier, password, phone = null) {
+    const payload = typeof identifier === 'object'
+      ? { ...identifier, password }
+      : phone ? { phone, password } : { email: identifier, password }
     const res = await post('/auth/login/', payload)
     if (!res.ok) {
       if (res.status === 429) {
         throw new Error('Too many login attempts. Please try again later.')
       }
-      throw new Error(res.data?.non_field_errors?.[0] || 'Login failed')
+      const data = res.data || {}
+      throw new Error(
+        data.detail || data.non_field_errors?.[0] || data.email?.[0]
+        || data.phone?.[0] || data.password?.[0] || 'Login failed'
+      )
     }
     localStorage.setItem('access_token', res.data.access)
     localStorage.setItem('refresh_token', res.data.refresh)
@@ -69,8 +95,7 @@ export function AuthProvider({ children }) {
       if (res.status === 429) {
         throw new Error('Too many registration attempts. Please try again later.')
       }
-      const m = Object.values(res.data).flat().join(', ')
-      throw new Error(m || 'Registration failed')
+      throw new Error(apiErrorMessage(res.data, 'Registration failed'))
     }
     return res.data
   }
@@ -93,8 +118,7 @@ export function AuthProvider({ children }) {
       if (res.status === 429) {
         throw new Error('Too many OTP requests. Please try again later.')
       }
-      const m = Object.values(res.data).flat().join(', ')
-      throw new Error(m || 'Failed to send OTP')
+      throw new Error(apiErrorMessage(res.data, 'Failed to send OTP'))
     }
     return res.data
   }
@@ -104,8 +128,7 @@ export function AuthProvider({ children }) {
     if (phone) data.phone = phone
     const res = await post('/auth/verify-otp/', data)
     if (!res.ok) {
-      const m = Object.values(res.data).flat().join(', ')
-      throw new Error(m || 'OTP verification failed')
+      throw new Error(apiErrorMessage(res.data, 'OTP verification failed'))
     }
     if (purpose === 'verify_email' && res.data.email_verified) {
       setUser(prev => prev ? { ...prev, email_verified: true } : prev)
@@ -123,8 +146,7 @@ export function AuthProvider({ children }) {
     if (phone) data.phone = phone
     const res = await post('/auth/set-password/', data)
     if (!res.ok) {
-      const m = Object.values(res.data).flat().join(', ')
-      throw new Error(m || 'Failed to set password')
+      throw new Error(apiErrorMessage(res.data, 'Failed to set password'))
     }
     return res.data
   }
@@ -132,8 +154,7 @@ export function AuthProvider({ children }) {
   async function completeRegistration(email, otp) {
     const res = await post('/auth/complete-registration/', { email, otp })
     if (!res.ok) {
-      const m = Object.values(res.data).flat().join(', ')
-      throw new Error(m || 'Registration failed')
+      throw new Error(apiErrorMessage(res.data, 'Registration failed'))
     }
     return res.data
   }
@@ -144,8 +165,7 @@ export function AuthProvider({ children }) {
       if (res.status === 429) {
         throw new Error('Too many registration attempts. Please try again later.')
       }
-      const m = Object.values(res.data).flat().join(', ')
-      throw new Error(m || 'Registration failed')
+      throw new Error(apiErrorMessage(res.data, 'Registration failed'))
     }
     return res.data
   }
@@ -153,8 +173,7 @@ export function AuthProvider({ children }) {
   async function completeRegistrationViaPhone(phone, otp) {
     const res = await post('/auth/complete-registration/', { phone, otp })
     if (!res.ok) {
-      const m = Object.values(res.data).flat().join(', ')
-      throw new Error(m || 'Registration failed')
+      throw new Error(apiErrorMessage(res.data, 'Registration failed'))
     }
     return res.data
   }
@@ -165,8 +184,7 @@ export function AuthProvider({ children }) {
       if (res.status === 429) {
         throw new Error('Too many OTP requests. Please try again later.')
       }
-      const m = Object.values(res.data).flat().join(', ')
-      throw new Error(m || 'Failed to send OTP')
+      throw new Error(apiErrorMessage(res.data, 'Failed to send OTP'))
     }
     return res.data
   }
@@ -174,8 +192,7 @@ export function AuthProvider({ children }) {
   async function verifyPhoneOtp(phone, otp, purpose) {
     const res = await post('/auth/verify-otp/', { phone, otp, purpose })
     if (!res.ok) {
-      const m = Object.values(res.data).flat().join(', ')
-      throw new Error(m || 'OTP verification failed')
+      throw new Error(apiErrorMessage(res.data, 'OTP verification failed'))
     }
     if (purpose === 'verify_phone' && res.data.phone_verified) {
       setUser(prev => prev ? { ...prev, phone_verified: true } : prev)
@@ -186,8 +203,7 @@ export function AuthProvider({ children }) {
   async function updatePhone(phone, otp) {
     const res = await post('/auth/update-phone/', { phone, otp })
     if (!res.ok) {
-      const m = Object.values(res.data).flat().join(', ')
-      throw new Error(m || 'Failed to update phone')
+      throw new Error(apiErrorMessage(res.data, 'Failed to update phone'))
     }
     setUser(prev => prev ? { ...prev, phone, phone_verified: true } : prev)
     return res.data

@@ -5,8 +5,10 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Count, Sum, Q
 from django.db.models.functions import TruncMonth
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError as RestValidationError
 from rest_framework.response import Response
 from .models import Order, OrderItem, OrderStatusHistory, DeliveryAssignment
 from .serializers import OrderSerializer
@@ -16,12 +18,13 @@ from apps.commerce.utils import get_best_offer
 from apps.payments.models import Payment
 from apps.catalog.models import Product
 from apps.accounts.models import User
+from apps.serviceability.services import check_postal_code_serviceability
 
 
 def generate_order_number():
     date_part = datetime.now().strftime('%Y%m%d')
     unique_part = str(uuid.uuid4().hex[:6].upper())
-    return f'GNS-{date_part}-{unique_part}'
+    return f'RJ-{date_part}-{unique_part}'
 
 
 class OrderViewSet(viewsets.ModelViewSet):
@@ -129,12 +132,26 @@ class OrderViewSet(viewsets.ModelViewSet):
                 data = raw
 
             product_id = data.get('product')
+            product_slug = data.get('product_slug')
             quantity = int(data.get('quantity', 1))
             variant_id = data.get('variant')
-            if not product_id or quantity < 1:
+            if (not product_id and not product_slug) or quantity < 1:
                 continue
 
-            product = Product.objects.select_for_update().get(id=product_id)
+            product = None
+            if product_id:
+                try:
+                    product = Product.objects.select_for_update().filter(id=product_id).first()
+                except (DjangoValidationError, ValueError, TypeError):
+                    # Local/demo catalog entries use numeric IDs. Their slug is
+                    # stable and maps to the imported backend product.
+                    product = None
+            if product is None and product_slug:
+                product = Product.objects.select_for_update().filter(slug=product_slug).first()
+            if product is None:
+                raise RestValidationError({
+                    'detail': f'The product "{product_slug or product_id}" is not available. Please refresh your cart.'
+                })
 
             # Resolve variant pricing
             variant = None
@@ -142,7 +159,15 @@ class OrderViewSet(viewsets.ModelViewSet):
             base_price = product.base_price
             if variant_id:
                 from apps.catalog.models import ProductVariant
-                variant = ProductVariant.objects.filter(id=variant_id, product=product, is_active=True).first()
+                try:
+                    variant = ProductVariant.objects.filter(
+                        id=variant_id,
+                        product=product,
+                        is_active=True,
+                    ).first()
+                except (DjangoValidationError, ValueError, TypeError):
+                    # Display-only option IDs are not persisted variants.
+                    variant = None
                 if variant:
                     base_price = variant.price
                     variant_name = variant.name
@@ -190,7 +215,10 @@ class OrderViewSet(viewsets.ModelViewSet):
         admin_gst = admin_user.profile.gst_number if admin_user else ''
 
         cart_items = CartItem.objects.filter(user=request.user).select_related('product', 'variant')
-        if cart_items.exists():
+        request_items = request.data.getlist('items') if hasattr(request.data, 'getlist') else request.data.get('items', [])
+        has_request_items = bool(request_items)
+
+        if cart_items.exists() and not has_request_items:
             subtotal, total_discount, order_items_data = self._build_order_items_from_cart(cart_items)
         else:
             subtotal, total_discount, order_items_data = self._build_order_items_from_request(request)
@@ -201,9 +229,27 @@ class OrderViewSet(viewsets.ModelViewSet):
         if net_items_total < 0:
             net_items_total = Decimal('0')
 
-        cgst = (net_items_total * Decimal('0.09')).quantize(Decimal('0.01'))
-        sgst = (net_items_total * Decimal('0.09')).quantize(Decimal('0.01'))
-        total_amount = net_items_total + cgst + sgst
+        # Product and offer prices include 18% GST. These fields disclose the
+        # included 9% components; they must not increase the payable amount.
+        cgst = (net_items_total * Decimal('9') / Decimal('118')).quantize(Decimal('0.01'))
+        sgst = (net_items_total * Decimal('9') / Decimal('118')).quantize(Decimal('0.01'))
+        total_amount = net_items_total.quantize(Decimal('0.01'))
+
+        # Recheck the final delivery address before reserving stock or creating
+        # an order. Browser-side location checks are informative only.
+        addr = self._resolve_shipping_address(request)
+        serviceability = check_postal_code_serviceability(
+            addr.get('shipping_postal_code', '')
+        )
+        if not serviceability['serviceable']:
+            return Response(
+                {
+                    'detail': serviceability['message'],
+                    'code': serviceability['code'],
+                    'serviceability': serviceability,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         # ── Validate stock for ALL items before deducting (prevent partial deduction) ──
         for data in order_items_data:
@@ -239,8 +285,6 @@ class OrderViewSet(viewsets.ModelViewSet):
                 product.save(update_fields=['stock'])
 
         order_number = generate_order_number()
-        addr = self._resolve_shipping_address(request)
-
         profile = getattr(request.user, 'profile', None)
         order = Order.objects.create(
             user=request.user,
@@ -409,6 +453,8 @@ class OrderViewSet(viewsets.ModelViewSet):
             if new_status not in allowed_cod_transitions:
                 return Response({'detail': 'Invalid status transition for COD order'}, status=status.HTTP_400_BAD_REQUEST)
 
+        if new_status == old_status:
+            return Response(self.get_serializer(order).data)
         order.current_status = new_status
 
         if new_status == 'PROCESSING' and old_status != 'PROCESSING':
@@ -489,14 +535,6 @@ class OrderViewSet(viewsets.ModelViewSet):
                 changed_by=request.user,
                 remarks=f'Assigned to {person.email}',
             )
-
-        OrderStatusHistory.objects.create(
-            order=order,
-            from_status=old_status,
-            to_status=order.current_status,
-            changed_by=request.user,
-            remarks=f'Delivery assigned to {person.email}',
-        )
 
         order.refresh_from_db()
         serializer = self.get_serializer(order)

@@ -11,7 +11,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import Button from '../../components/ui/Button'
 import ReturnRequestModal from '../../components/ui/ReturnRequestModal'
 import Modal from '../../components/ui/Modal'
-import { formatDateTime, formatPrice, getStatusColor } from '../../utils/formatters'
+import { formatDateTime, formatOrderNumber, formatPrice, getStatusColor } from '../../utils/formatters'
 
 const statusSteps = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED']
 const statusIndex = s => statusSteps.indexOf(s)
@@ -158,31 +158,36 @@ export default function OrderTracking() {
   }
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
-  if (notFound) return <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-20"><Card className="p-8 sm:p-12 bg-white/90 border-beige-200 shadow-card"><EmptyState emoji="404" title="Order not found"><Link to="/orders"><Button variant="outline">Back to Orders</Button></Link></EmptyState></Card></div>
+  if (notFound) return <div className="min-h-screen bg-[#f7f5ef] px-4 py-20"><Card className="mx-auto max-w-xl p-8 text-center sm:p-12"><EmptyState emoji="404" title="Order not found"><Link to="/orders"><Button variant="outline">Back to Orders</Button></Link></EmptyState></Card></div>
 
   const currentStep = statusIndex(order.current_status)
 
   return (
-    <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-8">
-      <Link to="/orders" className="text-sm text-primary-600 hover:text-primary-700 mb-4 inline-block">&larr; Back to Orders</Link>
+    <main className="order-tracking-page min-h-screen bg-[#f7f5ef]">
+    <div className="mx-auto w-full max-w-[1160px] px-4 py-8 sm:px-6 lg:py-12">
+      <Link to="/orders" className="mb-5 inline-flex min-h-10 items-center text-sm font-bold text-[#16733e] hover:text-[#0d592f]">&larr; All orders</Link>
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      <header className="mb-7 flex flex-col gap-5 rounded-2xl bg-[#153b27] p-6 text-white shadow-[0_16px_38px_rgba(16,54,31,.16)] sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Order #{order.order_number || order.id}</h1>
-          <p className="text-sm text-gray-500 mt-1">Placed on {formatDateTime(order.created_at)}</p>
+          <p className="text-xs font-black uppercase tracking-[.18em] text-[#e8c35c]">Order tracking</p>
+          <h1 className="mt-2 text-2xl font-black sm:text-3xl">Order #{formatOrderNumber(order.order_number) || order.id}</h1>
+          <p className="mt-2 text-sm text-white/70">Placed on {formatDateTime(order.created_at)}</p>
         </div>
-        <Badge className={`text-sm px-3 py-1 ${getStatusColor(order.current_status)}`}>{order.current_status}</Badge>
+        <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+        <div className="mr-2"><p className="text-[10px] font-bold uppercase tracking-wide text-white/55">Order total</p><p className="mt-1 text-xl font-black tabular-nums">{formatPrice(order.total_amount || 0)}</p></div>
+        <Badge className={`px-3 py-1.5 text-xs ${getStatusColor(order.current_status)}`}>{order.current_status?.replace(/_/g, ' ')}</Badge>
         {order.current_status === 'DELIVERED' && (
           <Button size="sm" onClick={handleReorder} disabled={reordering}>
             {reordering ? 'Reordering...' : 'Reorder'}
           </Button>
         )}
-      </div>
+        </div>
+      </header>
 
       {/* Order Progress */}
-      <Card className="p-6 mb-8">
-        <h2 className="text-lg font-semibold mb-6">Order Status</h2>
+      <Card className="order-surface mb-6 p-5 sm:p-7">
+        <div className="mb-7 flex items-center justify-between"><div><p className="text-xs font-black uppercase tracking-[.14em] text-[#168344]">Fulfilment</p><h2 className="mt-1 text-xl font-black text-[#16271c]">Delivery progress</h2></div><span className="text-xs font-bold text-[#6c776f]">{Math.max(0, currentStep) + 1} of {statusSteps.length}</span></div>
         <div className="relative">
           <div className="hidden sm:block absolute top-1/2 left-0 right-0 h-0.5 bg-gray-200 -translate-y-1/2" />
           <div
@@ -267,10 +272,10 @@ export default function OrderTracking() {
       </Card>
 
       {/* Receipt Card */}
-      <Card className="p-6 mb-8">
+      <Card className="order-surface mb-6 p-5 sm:p-7">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-semibold text-gray-900">Order Receipt</h2>
-          <span className="text-xs text-gray-400">Receipt #{order.order_number || order.id}</span>
+          <div><p className="text-xs font-black uppercase tracking-[.14em] text-[#168344]">Purchase details</p><h2 className="mt-1 text-xl font-black text-[#16271c]">Order summary</h2></div>
+          <span className="text-xs text-gray-400">Receipt #{formatOrderNumber(order.order_number) || order.id}</span>
         </div>
 
         {/* Shipping Address + Payment Method */}
@@ -393,11 +398,11 @@ export default function OrderTracking() {
             </div>
           )}
           <div className="flex justify-between text-gray-500">
-            <span>CGST (9%)</span>
+            <span>CGST (included)</span>
             <span>{formatPrice(order.cgst_amount || 0)}</span>
           </div>
           <div className="flex justify-between text-gray-500">
-            <span>SGST (9%)</span>
+            <span>SGST (included)</span>
             <span>{formatPrice(order.sgst_amount || 0)}</span>
           </div>
           <div className="flex justify-between text-green-600">
@@ -413,7 +418,7 @@ export default function OrderTracking() {
 
       {/* Return Section — only for delivered orders with no prior refund */}
       {order.current_status === 'DELIVERED' && !refundsLoading && orderRefunds.length === 0 && (
-        <Card className="p-6 mb-8 border-l-4 border-l-primary-500">
+        <Card className="order-surface mb-6 border-l-4 border-l-primary-500 p-5 sm:p-6">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-semibold text-gray-900">Need to Return Something?</h2>
@@ -433,7 +438,7 @@ export default function OrderTracking() {
 
       {/* Already requested — explain why button is hidden */}
       {order.current_status === 'DELIVERED' && !refundsLoading && orderRefunds.length > 0 && (
-        <Card className="p-4 mb-8 border-l-4 border-l-gray-300 bg-gray-50/50">
+        <Card className="order-surface mb-6 border-l-4 border-l-gray-300 bg-gray-50/50 p-4">
           <p className="text-sm text-gray-500">
             A return request has already been submitted for this order. Check the status above.
           </p>
@@ -442,7 +447,7 @@ export default function OrderTracking() {
 
       {/* Refund Tracking — show after a return has been requested */}
       {!refundsLoading && orderRefunds.length > 0 && (
-        <Card className="p-6 mb-8 border-l-4 border-l-amber-500">
+        <Card className="order-surface mb-6 border-l-4 border-l-amber-500 p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Return / Refund Status</h2>
           <div className="space-y-5">
             {orderRefunds.map(refund => (
@@ -537,8 +542,9 @@ export default function OrderTracking() {
 
       {/* Payment Section */}
       {payment && !paymentLoading && (
-        <Card className="p-6">
-          <h2 className="text-lg font-semibold mb-4">Payment</h2>
+        <Card className="order-surface p-5 sm:p-7">
+          <p className="text-xs font-black uppercase tracking-[.14em] text-[#168344]">Transaction</p>
+          <h2 className="mb-4 mt-1 text-xl font-black text-[#16271c]">Payment</h2>
 
           <div className="flex items-center gap-2 mb-4">
             <span className="text-sm text-gray-500">Status:</span>
@@ -571,7 +577,7 @@ export default function OrderTracking() {
               )}
               {payment.current_status === 'COLLECTED' && (
                 <Button
-                  onClick={() => downloadFile(`/payments/${payment.id}/download_receipt/`, `receipt_${order.order_number}.pdf`)}
+                  onClick={() => downloadFile(`/payments/${payment.id}/download_receipt/`, `receipt_${formatOrderNumber(order.order_number)}.pdf`)}
                   className="mt-3"
                   size="sm"
                 >
@@ -682,7 +688,7 @@ export default function OrderTracking() {
                 ✅ Payment approved by admin.
               </div>
               <Button
-                onClick={() => downloadFile(`/payments/${payment.id}/download_receipt/`, `receipt_${order.order_number}.pdf`)}
+                onClick={() => downloadFile(`/payments/${payment.id}/download_receipt/`, `receipt_${formatOrderNumber(order.order_number)}.pdf`)}
                 className="mt-3"
                 size="sm"
               >
@@ -695,6 +701,6 @@ export default function OrderTracking() {
           )}
         </Card>
       )}
-    </div>
+    </div></main>
   )
 }

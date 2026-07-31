@@ -31,6 +31,7 @@ class Product(models.Model):
     slug = models.SlugField(max_length=280, unique=True)
     description = models.TextField(blank=True)
     base_price = models.DecimalField(max_digits=10, decimal_places=2)
+    mrp = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     stock = models.PositiveIntegerField(default=0)
     image = models.ImageField(upload_to='products/', blank=True, null=True)
     unit_label = models.CharField(max_length=50, blank=True)
@@ -46,27 +47,6 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
-
-
-class ProductVariant(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='variants')
-    name = models.CharField(max_length=100)
-    sku = models.CharField(max_length=100, blank=True, default='')
-    price = models.DecimalField(max_digits=10, decimal_places=2, help_text="Price for this variant. Overrides base_price.")
-    stock = models.PositiveIntegerField(default=0)
-    sort_order = models.PositiveIntegerField(default=0)
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        db_table = 'catalog_product_variant'
-        ordering = ['sort_order', 'name']
-        unique_together = ['product', 'name']
-
-    def __str__(self):
-        return f'{self.product.name} - {self.name}'
 
 
 class ProductImage(models.Model):
@@ -112,6 +92,7 @@ class ProductVariant(models.Model):
     name = models.CharField(max_length=100)
     sku = models.CharField(max_length=100, blank=True, default='')
     price = models.DecimalField(max_digits=10, decimal_places=2)
+    mrp = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     stock = models.PositiveIntegerField(default=0)
     sort_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
