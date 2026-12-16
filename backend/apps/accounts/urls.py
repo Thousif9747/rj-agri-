@@ -1,7 +1,9 @@
 from django.urls import path
 from . import views
+from .guest import GuestCheckoutSessionView
 
 urlpatterns = [
+    path('guest-checkout/', GuestCheckoutSessionView.as_view(), name='guest-checkout'),
     path('register/', views.RegisterView.as_view(), name='register'),
     path('login/', views.LoginView.as_view(), name='login'),
     path('refresh/', views.TokenRefreshView.as_view(), name='token-refresh'),

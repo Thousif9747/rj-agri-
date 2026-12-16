@@ -8,8 +8,8 @@ import MainLayout from './components/layout/MainLayout'
 import AdminLayout from './components/layout/AdminLayout'
 import DeliveryLayout from './components/layout/DeliveryLayout'
 import Spinner from './components/ui/Spinner'
+import DasaraFestival from './components/festival/DasaraFestival'
 import Login from './pages/Login'
-import Signup from './pages/auth/Signup'
 import TermsOfService from './pages/TermsOfService'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import Home from './pages/customer/Home'
@@ -22,9 +22,6 @@ import Checkout from './pages/customer/Checkout'
 import Offers from './pages/customer/Offers'
 import MyOrders from './pages/customer/MyOrders'
 import OrderTracking from './pages/customer/OrderTracking'
-import Profile from './pages/customer/Profile'
-import ForgotPassword from './pages/auth/ForgotPassword'
-import VerifyEmail from './pages/auth/VerifyEmail'
 import Dashboard from './pages/admin/Dashboard'
 import CategoriesManagement from './pages/admin/CategoriesManagement'
 import OrdersManagement from './pages/admin/OrdersManagement'
@@ -58,8 +55,8 @@ function ProtectedRoute({ children, adminOnly = false }) {
     if (isAdminPreviewMode()) {
       return children
     }
-    sessionStorage.setItem('redirect_after_login', location.pathname)
-    return <Navigate to="/login" replace />
+    sessionStorage.setItem('redirect_after_login', `${location.pathname}${location.search}`)
+    return <Navigate to={adminOnly || location.pathname.startsWith('/delivery') ? '/staff/login' : '/'} replace />
   }
   if (adminOnly && user.role !== 'ADM') return <Navigate to="/" replace />
   return children
@@ -69,12 +66,7 @@ function ProtectedRoute({ children, adminOnly = false }) {
 // visit the customer storefront to preview the live shopping experience.
 function CustomerRoute({ children }) {
   const { user, loading } = useAuth()
-  const location = useLocation()
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
-  if (!user) {
-    sessionStorage.setItem('redirect_after_login', `${location.pathname}${location.search}`)
-    return <Navigate to="/login" replace state={{ from: location }} />
-  }
   if (user?.role === 'DLV') return <Navigate to="/delivery" replace />
   return children
 }
@@ -85,12 +77,12 @@ function PublicAuthRoute({ children }) {
   if (!user) return children
   if (user.role === 'ADM') return <Navigate to="/admin" replace />
   if (user.role === 'DLV') return <Navigate to="/delivery" replace />
-  return <Navigate to="/" replace />
+  return children
 }
 
 function RoleRedirect() {
   const { user } = useAuth()
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to="/" replace />
   if (user.role === 'ADM') return <Navigate to="/admin" replace />
   if (user.role === 'DLV') return <Navigate to="/delivery" replace />
   return <Navigate to="/" replace />
@@ -106,9 +98,11 @@ function AppRoutes() {
   return (
     <>
       <ScrollToTop />
+      <DasaraFestival />
       <Routes>
-      <Route path="/login" element={<PublicAuthRoute><Login /></PublicAuthRoute>} />
-      <Route path="/signup" element={<PublicAuthRoute><Signup /></PublicAuthRoute>} />
+      <Route path="/staff/login" element={<PublicAuthRoute><Login /></PublicAuthRoute>} />
+      <Route path="/login" element={<Navigate to="/" replace />} />
+      <Route path="/signup" element={<Navigate to="/" replace />} />
       <Route element={<CustomerRoute><MainLayout /></CustomerRoute>}>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
@@ -117,10 +111,10 @@ function AppRoutes() {
         <Route path="/products/:slug" element={<ProductDetails />} />
         <Route path="/offers" element={<Offers />} />
         <Route path="/cart" element={<Cart />} />
-        <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+        <Route path="/checkout" element={<Checkout />} />
         <Route path="/orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
         <Route path="/orders/:id" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
-        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/profile" element={<Navigate to="/orders" replace />} />
       </Route>
       <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
         <Route index element={<Dashboard />} />
@@ -146,8 +140,8 @@ function AppRoutes() {
         <Route path="orders/:id" element={<DeliveryOrderDetail />} />
         <Route path="history" element={<DeliveryHistory />} />
       </Route>
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<Navigate to="/" replace />} />
+        <Route path="/verify-email" element={<Navigate to="/" replace />} />
         <Route path="/terms" element={<TermsOfService />} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="*" element={<RoleRedirect />} />

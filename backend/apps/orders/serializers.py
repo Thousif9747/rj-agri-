@@ -71,15 +71,19 @@ class OrderSerializer(serializers.ModelSerializer):
             return None
 
     def get_user_email(self, obj):
-        return obj.user.email
+        return '' if obj.user.email.endswith('@guest.rjagrimart.invalid') else obj.user.email
 
     def get_user_name(self, obj):
+        if obj.user.email.endswith('@guest.rjagrimart.invalid'):
+            return obj.shipping_full_name or obj.user.profile.full_name
         try:
             return obj.user.profile.full_name
         except Exception:
             return ''
 
     def get_user_phone(self, obj):
+        if obj.user.email.endswith('@guest.rjagrimart.invalid'):
+            return obj.shipping_phone or obj.user.phone
         try:
             return obj.user.phone
         except Exception:

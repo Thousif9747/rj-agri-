@@ -34,3 +34,7 @@ export const FEATURES = [
 ]
 
 
+
+export const CANCELLABLE_ORDER_STATUSES = ['PENDING', 'PAYMENT_UPLOADED', 'PAYMENT_APPROVED', 'PAYMENT_REJECTED', 'PROCESSING']
+
+export const canCancelOrder = status => CANCELLABLE_ORDER_STATUSES.includes(status)

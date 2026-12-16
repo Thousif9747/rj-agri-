@@ -8,6 +8,7 @@ import Spinner from '../../components/ui/Spinner'
 import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
 import { formatDate, formatOrderNumber, formatPrice, getStatusColor } from '../../utils/formatters'
+import { canCancelOrder } from '../../utils/constants'
 
 const filters = [['', 'All'], ['PENDING', 'Pending'], ['PROCESSING', 'Processing'], ['SHIPPED', 'Shipped'], ['DELIVERED', 'Delivered'], ['CANCELLED', 'Cancelled']]
 
@@ -17,6 +18,8 @@ export default function MyOrders() {
   const [statusFilter, setStatusFilter] = useState('')
   const [reorderingId, setReorderingId] = useState(null)
   const [confirmOrderId, setConfirmOrderId] = useState(null)
+  const [cancelOrderId, setCancelOrderId] = useState(null)
+  const [cancelling, setCancelling] = useState(null)
   const { fetchCart, totalItems } = useCart()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -37,6 +40,21 @@ export default function MyOrders() {
   function handleReorder(orderId) {
     if (totalItems > 0) setConfirmOrderId(orderId)
     else executeReorder(orderId)
+  }
+
+  async function executeCancel(orderId) {
+    setCancelOrderId(null)
+    setCancelling(orderId)
+    try {
+      const res = await post(`/orders/${orderId}/cancel/`)
+      if (!res.ok) throw new Error(res.data?.detail || 'Please try again.')
+      setOrders(prev => prev.flatMap(o => o.id !== orderId ? [o] : statusFilter && statusFilter !== 'CANCELLED' ? [] : [res.data]))
+      showToast({ title: 'Order cancelled', message: 'Your order has been cancelled successfully.', type: 'success' })
+    } catch (error) {
+      showToast({ title: 'Could not cancel order', message: error.message || 'Please check your connection and try again.', type: 'error' })
+    } finally {
+      setCancelling(null)
+    }
   }
 
   useEffect(() => {
@@ -82,6 +100,11 @@ export default function MyOrders() {
                   <div className="flex items-center justify-between gap-4 border-t border-[#edf0eb] pt-4 sm:border-0 sm:pt-0">
                     <div className="sm:text-right"><p className="text-[11px] font-bold uppercase tracking-wide text-[#7a847d]">Order total</p><p className="mt-1 text-xl font-black tabular-nums text-[#173b27]">{formatPrice(order.total_amount || order.total)}</p></div>
                     <div className="flex gap-2">
+                      {canCancelOrder(order.current_status) && (
+                        <Button variant="danger" size="sm" onClick={() => setCancelOrderId(order.id)} disabled={cancelling === order.id}>
+                          {cancelling === order.id ? 'Cancelling…' : 'Cancel'}
+                        </Button>
+                      )}
                       {order.current_status === 'DELIVERED' && <Button size="sm" onClick={() => handleReorder(order.id)} disabled={reorderingId === order.id}>{reorderingId === order.id ? 'Adding…' : 'Reorder'}</Button>}
                       <Link to={`/orders/${order.id}`} className="inline-flex min-h-10 items-center rounded-lg border border-[#cfd8cf] px-4 text-sm font-black text-[#176f3c] hover:bg-[#f0f6f0]">Track</Link>
                     </div>
@@ -102,6 +125,13 @@ export default function MyOrders() {
       <Modal isOpen={!!confirmOrderId} onClose={() => setConfirmOrderId(null)} title="Replace cart?">
         <p className="mb-4 text-sm text-gray-600">Your cart has <strong>{totalItems} item(s)</strong>. Reordering will replace them with this order’s available items.</p>
         <div className="flex justify-end gap-3"><Button variant="outline" size="sm" onClick={() => setConfirmOrderId(null)}>Keep cart</Button><Button size="sm" onClick={() => executeReorder(confirmOrderId)}>Replace and reorder</Button></div>
+      </Modal>
+      <Modal isOpen={!!cancelOrderId} onClose={() => setCancelOrderId(null)} title="Cancel this order?">
+        <p className="mb-4 text-sm text-gray-600">Are you sure you want to cancel this order? This action cannot be undone and any reserved stock will be released.</p>
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" size="sm" onClick={() => setCancelOrderId(null)}>Keep order</Button>
+          <Button size="sm" variant="danger" onClick={() => executeCancel(cancelOrderId)}>Yes, cancel order</Button>
+        </div>
       </Modal>
     </main>
   )

@@ -132,6 +132,8 @@ def _build_html(order, status):
 
 def send_order_email(order, status, recipient_email=None):
     recipient = recipient_email or getattr(order.user, 'email', None)
+    if recipient and recipient.endswith('@guest.rjagrimart.invalid'):
+        return False
     if not recipient:
         logger.warning('No recipient email for order %s', order.order_number)
         return False

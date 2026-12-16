@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import { get, post } from '../api/client'
 import { requestFcmToken } from '../utils/firebase'
 
@@ -40,6 +40,7 @@ async function removeFcmToken() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
+  const pendingGuestSession = useRef(null)
   const [loading, setLoading] = useState(true)
 
   const fetchProfile = useCallback(async () => {
@@ -65,6 +66,16 @@ export function AuthProvider({ children }) {
       setLoading(false)
     } else setLoading(false)
   }, [fetchProfile])
+
+  async function startGuestCheckout(details) {
+    if (pendingGuestSession.current) return pendingGuestSession.current
+    const res = await post('/auth/guest-checkout/', details)
+    if (!res.ok) throw new Error(apiErrorMessage(res.data, 'Unable to start checkout. Please try again.'))
+    localStorage.setItem('access_token', res.data.access)
+    localStorage.setItem('refresh_token', res.data.refresh)
+    pendingGuestSession.current = res.data.user
+    return res.data.user
+  }
 
   async function login(identifier, password, phone = null) {
     const payload = typeof identifier === 'object'
@@ -101,6 +112,7 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
+    pendingGuestSession.current = null
     // Remove FCM token from backend before clearing local state
     await removeFcmToken()
     const refresh = localStorage.getItem('refresh_token')
@@ -211,7 +223,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{
-      user, loading, login, register, logout, fetchProfile,
+      user, loading, login, register, logout, fetchProfile, startGuestCheckout,
       sendOtp, verifyOtp, setPassword, completeRegistration,
       registerWithPhone, completeRegistrationViaPhone,
       sendOtpToPhone, verifyPhoneOtp, updatePhone,

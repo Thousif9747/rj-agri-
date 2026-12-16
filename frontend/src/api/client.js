@@ -30,7 +30,7 @@ async function request(endpoint, options = {}) {
     sessionStorage.setItem('redirect_after_login', window.location.pathname)
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
-    window.location.href = '/login'
+    window.location.href = /^\/(admin|delivery)(?:\/|$)/.test(window.location.pathname) ? '/staff/login' : '/'
   }
 
   const text = await res.text()
@@ -101,7 +101,7 @@ export async function downloadFile(endpoint, defaultName = 'download.pdf') {
       sessionStorage.setItem('redirect_after_login', window.location.pathname)
       localStorage.removeItem('access_token')
       localStorage.removeItem('refresh_token')
-      window.location.href = '/login'
+      window.location.href = /^\/(admin|delivery)(?:\/|$)/.test(window.location.pathname) ? '/staff/login' : '/'
       return
     }
 

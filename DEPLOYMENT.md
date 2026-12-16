@@ -139,8 +139,20 @@ sudo chown -R $USER: docker nginx/ssl/
 
 # Set up auto-renewal
 sudo crontab -e
-# Add: 0 3 * * * certbot renew --quiet && docker compose -f /opt/rj-agri-mart/docker-compose.yml -f /opt/rj-agri-mart/docker-compose.prod.yml restart nginx
+# Install the deploy hook so renewed certificates are copied into Nginx's mount.
+# Adjust the checkout path below to the actual server path.
+# Keep the script in the checkout and install a wrapper in Certbot's hook directory:
+printf '#!/bin/sh\nexec /bin/bash /opt/rj-agri-mart/scripts/renew-tls.sh\n' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/rj-agri-mart >/dev/null
+sudo chmod 755 /etc/letsencrypt/renewal-hooks/deploy/rj-agri-mart
+sudo certbot renew --dry-run
 ```
+
+For `NET::ERR_CERT_DATE_INVALID`, check the device date and the live certificate's
+expiry. On the server, run `sudo certbot renew`, followed by
+`sudo bash scripts/renew-tls.sh` from the checkout. Renewing only the files in
+`/etc/letsencrypt` does not update the certificate copies mounted by this project.
+Confirm both `https://rjagrimart.com` and `https://www.rjagrimart.com` load without
+warnings before publishing the Android release. Do not bypass certificate checks.
 
 ### 2.4 Update Nginx for HTTPS
 

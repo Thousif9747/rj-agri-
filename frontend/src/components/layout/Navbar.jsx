@@ -77,7 +77,7 @@ export default function Navbar() {
       <div className="hidden md:block bg-green-700 text-white py-2 px-4 md:px-10">
         <div className="max-w-7xl mx-auto flex justify-between items-center text-[12px] font-bold tracking-tight">
           <div className="flex gap-6 items-center">
-            <Link to="/login" className="hover:text-yellow-400 transition-colors">{t('nav.sell')}</Link>
+            <Link to="/contact" className="hover:text-yellow-400 transition-colors">{t('nav.sell')}</Link>
             <div className="w-px h-3 bg-white/20" />
             <Link to="/contact" className="hover:text-yellow-400 transition-colors">{t('nav.bulk')}</Link>
           </div>

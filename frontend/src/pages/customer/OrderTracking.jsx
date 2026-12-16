@@ -12,6 +12,7 @@ import Button from '../../components/ui/Button'
 import ReturnRequestModal from '../../components/ui/ReturnRequestModal'
 import Modal from '../../components/ui/Modal'
 import { formatDateTime, formatOrderNumber, formatPrice, getStatusColor } from '../../utils/formatters'
+import { canCancelOrder } from '../../utils/constants'
 
 const statusSteps = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED']
 const statusIndex = s => statusSteps.indexOf(s)
@@ -44,6 +45,8 @@ export default function OrderTracking() {
   const [selectedMethod, setSelectedMethod] = useState('')
   const [reordering, setReordering] = useState(false)
   const [showConfirmModal, setShowConfirmModal] = useState(false)
+  const [showCancelModal, setShowCancelModal] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const { fetchCart, totalItems } = useCart()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -73,6 +76,22 @@ export default function OrderTracking() {
       setShowConfirmModal(true)
     } else {
       executeReorder()
+    }
+  }
+
+  async function executeCancel() {
+    setShowCancelModal(false)
+    setCancelling(true)
+    try {
+      const res = await post(`/orders/${id}/cancel/`)
+      if (!res.ok) throw new Error(res.data?.detail || 'Please try again.')
+      setOrder(res.data)
+      if (res.data.payment) setPayment(prev => prev ? { ...prev, ...res.data.payment } : prev)
+      showToast({ title: 'Order cancelled', message: 'Your order has been cancelled successfully.', type: 'success' })
+    } catch (error) {
+      showToast({ title: 'Could not cancel order', message: error.message || 'Please check your connection and try again.', type: 'error' })
+    } finally {
+      setCancelling(false)
     }
   }
   const [showReturnModal, setShowReturnModal] = useState(false)
@@ -177,6 +196,11 @@ export default function OrderTracking() {
         <div className="flex flex-wrap items-center gap-3 sm:justify-end">
         <div className="mr-2"><p className="text-[10px] font-bold uppercase tracking-wide text-white/55">Order total</p><p className="mt-1 text-xl font-black tabular-nums">{formatPrice(order.total_amount || 0)}</p></div>
         <Badge className={`px-3 py-1.5 text-xs ${getStatusColor(order.current_status)}`}>{order.current_status?.replace(/_/g, ' ')}</Badge>
+        {canCancelOrder(order.current_status) && (
+          <Button variant="danger" size="sm" onClick={() => setShowCancelModal(true)} disabled={cancelling}>
+            {cancelling ? 'Cancelling...' : 'Cancel Order'}
+          </Button>
+        )}
         {order.current_status === 'DELIVERED' && (
           <Button size="sm" onClick={handleReorder} disabled={reordering}>
             {reordering ? 'Reordering...' : 'Reorder'}
@@ -528,6 +552,17 @@ export default function OrderTracking() {
         onClose={() => setShowReturnModal(false)}
         order={order}
       />
+
+      {/* Cancel order confirm modal */}
+      <Modal isOpen={showCancelModal} onClose={() => setShowCancelModal(false)} title="Cancel this order?">
+        <p className="text-sm text-gray-600 mb-4">
+          Are you sure you want to cancel order <strong>#{formatOrderNumber(order.order_number) || order.id}</strong>? This action cannot be undone.
+        </p>
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" size="sm" onClick={() => setShowCancelModal(false)}>Keep order</Button>
+          <Button variant="danger" size="sm" onClick={executeCancel}>Yes, cancel order</Button>
+        </div>
+      </Modal>
 
       {/* Reorder confirm modal */}
       <Modal isOpen={showConfirmModal} onClose={() => setShowConfirmModal(false)} title="Replace Cart?">

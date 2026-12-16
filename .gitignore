@@ -14,6 +14,10 @@ media/
 *.tar.gz
 .codex-tmp/
 .npm-cache*/
+.release/
+.android-sdk/
+.gradle-user-home/
+.tmp/
 build/
 app/build/
 *.apk

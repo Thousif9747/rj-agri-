@@ -69,9 +69,10 @@ export default function Login() {
             <img src="/icons/ChatGPT%20Image%20Jul%2019,%202026,%2008_29_50%20AM.png" alt="" className="h-12 w-12 shrink-0 object-contain" />
             <span className="min-w-0 font-black text-[#173524]">RJ Agri Mart</span>
           </div>
-          <p className="text-sm font-bold text-[#168344]">CUSTOMER SIGN IN</p>
+          <Link to="/" className="mb-5 text-sm font-bold text-[#168344] hover:underline">Continue browsing without signing in</Link>
+          <p className="text-sm font-bold text-[#168344]">STAFF SIGN IN</p>
           <h2 className="mt-2 text-3xl font-black text-[#11251a] sm:text-4xl">Good to see you.</h2>
-          <p className="mt-3 text-[#647067]">Sign in to shop and manage your orders.</p>
+          <p className="mt-3 text-[#647067]">Staff access for administration and delivery management.</p>
           {error && <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{error}</div>}
           <form onSubmit={submit} noValidate className="mt-7 min-w-0 space-y-5">
             <div className="min-w-0">
@@ -93,7 +94,7 @@ export default function Login() {
             </div>
             <div className="min-w-0">
               <label htmlFor="login-password" className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm font-bold">
-                Password <Link to="/forgot-password" className="font-semibold text-[#168344]">Forgot password?</Link>
+                Password
               </label>
               <div className="relative min-w-0">
                 <LockKeyhole size={19} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#7a847d]" />
@@ -114,7 +115,6 @@ export default function Login() {
             </button>
           </form>
           <div className="my-7 h-px bg-[#e5e9e3]" />
-          <p className="text-center text-sm leading-6 text-[#647067]">New to RJ Agri Mart? <Link to="/signup" className="font-black text-[#137a3e]">Create an account</Link></p>
           <p className="mt-6 text-center text-xs leading-5 text-[#7a847d]">By continuing, you agree to our <Link to="/terms" className="underline">Terms</Link> and <Link to="/privacy" className="underline">Privacy Policy</Link>.</p>
         </div>
       </motion.section>

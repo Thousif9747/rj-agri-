@@ -15,7 +15,7 @@ import { LoaderCircle, LocateFixed } from 'lucide-react'
 
 export default function Checkout() {
   const { items, totalAmount, clearCart, directCheckoutItem, setDirectCheckoutItem, clearDirectCheckout } = useCart()
-  const { user } = useAuth()
+  const { user, startGuestCheckout, fetchProfile } = useAuth()
   const navigate = useNavigate()
   const { showToast } = useToast()
   const { t } = useLanguage()
@@ -237,7 +237,12 @@ export default function Checkout() {
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    if (submitting) return
     const selected = getSelectedAddress()
+    if (!selected && (!address.full_name.trim() || !/^(?:\+?91[ -]?)?[6-9]\d{9}$/.test(address.phone.trim()))) {
+      setError('Enter your full name and a valid 10-digit mobile number.')
+      return
+    }
     if (!selected && (!address.street || !address.city || !address.state || !address.zip)) {
       setError(t('checkout.selectAddress'))
       return
@@ -300,7 +305,15 @@ export default function Checkout() {
       formData.append('customer_notes', customerNotes)
     }
 
-    const res = await post('/orders/', formData)
+    let res
+    try {
+      if (!user) await startGuestCheckout({ full_name: address.full_name, phone: address.phone })
+      res = await post('/orders/', formData)
+    } catch (err) {
+      setError(err.message || 'Unable to place your order. Please try again.')
+      setSubmitting(false)
+      return
+    }
     if (res.ok) {
       // If online payment with proof, upload it to the dedicated endpoint
       // (the order creation API creates the payment but doesn't process the proof file)
@@ -316,8 +329,10 @@ export default function Checkout() {
           showToast({ title: 'Order Placed', message: 'Proof upload pending — upload it from the order page', type: 'info' })
         }
       }
+      localStorage.removeItem('guest_cart_items')
       clearCart()
       clearDirectCheckout()
+      if (!user) await fetchProfile()
       navigate(`/orders/${res.data.id}`)
     } else {
       const responseText = typeof res.data === 'string' ? res.data.trim() : ''
@@ -367,7 +382,8 @@ export default function Checkout() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
           <Card className="p-6">
-            <h2 className="text-lg font-semibold mb-4">Shipping Address</h2>
+            <h2 className="text-lg font-semibold mb-2">Your details and delivery address</h2>
+            <p className="mb-4 text-sm text-gray-500">No login or password needed. We use these details to deliver your order.</p>
             {error && (
               <div className="text-sm p-3 rounded-lg mb-4 bg-red-50 text-red-600">{error}</div>
             )}

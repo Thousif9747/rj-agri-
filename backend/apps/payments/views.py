@@ -3,12 +3,13 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.utils import timezone
+from django.db import transaction
 from django.core.files.base import ContentFile
 import uuid
 from fpdf import FPDF
 from .models import Payment, PaymentProof, PaymentStatusHistory, Receipt
 from .serializers import PaymentSerializer, PaymentProofSerializer, ReceiptSerializer
-from apps.orders.models import OrderStatusHistory
+from apps.orders.models import Order, OrderStatusHistory
 
 
 class PaymentViewSet(viewsets.ModelViewSet):
@@ -16,6 +17,11 @@ class PaymentViewSet(viewsets.ModelViewSet):
     serializer_class = PaymentSerializer
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_permissions(self):
+        if self.action == 'config' and self.request.method == 'GET':
+            return [permissions.AllowAny()]
+        return super().get_permissions()
 
     def get_queryset(self):
         if self.request.user.role == 'ADM':
@@ -30,8 +36,14 @@ class PaymentViewSet(viewsets.ModelViewSet):
         return Payment.objects.filter(order__user=self.request.user)
 
     @action(detail=True, methods=['post'])
+    @transaction.atomic
     def upload_proof(self, request, pk=None):
         payment = self.get_object()
+        if payment.order_id:
+            payment.order = Order.objects.select_for_update().get(pk=payment.order_id)
+            if payment.order.current_status == 'CANCELLED':
+                return Response({'detail': 'This order is cancelled.'}, status=status.HTTP_400_BAD_REQUEST)
+            payment.refresh_from_db()
         if payment.current_status not in ('INITIATED', 'PROOF_UPLOADED', 'REJECTED'):
             return Response({'detail': 'Cannot upload proof for this payment'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -90,11 +102,17 @@ class PaymentViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     @action(detail=True, methods=['post'])
+    @transaction.atomic
     def review(self, request, pk=None):
         if request.user.role != 'ADM':
             return Response({'detail': 'Only admins can review payments'}, status=status.HTTP_403_FORBIDDEN)
 
         payment = self.get_object()
+        if payment.order_id:
+            payment.order = Order.objects.select_for_update().get(pk=payment.order_id)
+            if payment.order.current_status == 'CANCELLED':
+                return Response({'detail': 'This order is cancelled.'}, status=status.HTTP_400_BAD_REQUEST)
+            payment.refresh_from_db()
         decision = request.data.get('decision')
         remarks = request.data.get('remarks', '')
 
@@ -715,7 +733,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 'payment_details': payment.payment_details or '',
             })
 
-        # GET — public, returns current config
+        # GET â€” public, returns current config
         payment = Payment.objects.filter(order__isnull=True).first()
 
         return Response({

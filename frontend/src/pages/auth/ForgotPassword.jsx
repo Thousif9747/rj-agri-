@@ -14,6 +14,7 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
+  const [testOtp, setTestOtp] = useState('')
   const [password, setPasswordVal] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
@@ -29,13 +30,15 @@ export default function ForgotPassword() {
     if (channel === 'phone' && !phone) { setError('Please enter your phone number'); return }
     setLoading(true)
     try {
+      let result
       if (channel === 'phone') {
-        await sendOtpToPhone(phone, 'reset_password')
-        setSuccess('OTP sent to your phone! Check your console (dev mode).')
+        result = await sendOtpToPhone(phone, 'reset_password')
+        setSuccess('OTP sent to your phone.')
       } else {
-        await sendOtp(email, 'reset_password')
-        setSuccess('OTP sent to your email! Check your console (dev mode).')
+        result = await sendOtp(email, 'reset_password')
+        setSuccess('OTP sent to your email.')
       }
+      setTestOtp(result.test_otp || '')
       setStep(2)
     } catch (err) {
       setError(err.message)
@@ -111,6 +114,11 @@ export default function ForgotPassword() {
           )}
           {success && (
             <div className="text-sm p-3 rounded-lg mb-4 bg-green-50 text-green-700">{success}</div>
+          )}
+          {testOtp && step === 2 && (
+            <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-900" role="status">
+              Test mode · OTP: <span className="ml-1 text-xl tracking-[.18em]">{testOtp}</span>
+            </div>
           )}
 
           {step === 1 && (

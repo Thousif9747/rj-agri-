@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './index.css'
+import { registerSW } from 'virtual:pwa-register'
+
+registerSW({ immediate: true })
 
 class AppErrorBoundary extends Component {
   constructor(props) {
@@ -45,7 +48,9 @@ class AppErrorBoundary extends Component {
 // Register the Firebase messaging worker when Firebase is configured.
 if ('serviceWorker' in navigator) {
   if (import.meta.env.VITE_FIREBASE_API_KEY) {
-    navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(() => {
+    navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+      scope: '/firebase-cloud-messaging-push-scope',
+    }).catch(() => {
       // Unsupported/private browser contexts can reject registration.
     })
   }

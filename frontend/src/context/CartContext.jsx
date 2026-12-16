@@ -6,17 +6,26 @@ import { resolveProductImage } from '../components/product/ProductImage'
 const CartContext = createContext(null)
 
 export function CartProvider({ children }) {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [items, setItems] = useState(() => {
-    const local = localStorage.getItem('cart_items')
-    return local ? JSON.parse(local) : []
+    const local = localStorage.getItem(localStorage.getItem('access_token') ? 'cart_items' : 'guest_cart_items')
+    try { return local ? JSON.parse(local) : [] } catch { return [] }
   })
   const [loading, setLoading] = useState(false)
   const quantityRequestRef = useRef({})
+  const cartUserRef = useRef(null)
 
   useEffect(() => {
+    if (authLoading) return
+    if (cartUserRef.current && !user) {
+      cartUserRef.current = null
+      try { setItems(JSON.parse(localStorage.getItem('guest_cart_items') || '[]')) } catch { setItems([]) }
+      return
+    }
+    cartUserRef.current = user
     localStorage.setItem('cart_items', JSON.stringify(items))
-  }, [items])
+    if (!user) localStorage.setItem('guest_cart_items', JSON.stringify(items))
+  }, [items, user, authLoading])
 
   const fetchCart = useCallback(async () => {
     if (!user) return

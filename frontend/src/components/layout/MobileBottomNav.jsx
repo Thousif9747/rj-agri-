@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useAuth } from '../../context/AuthContext'
 import { NAV_LINKS } from '../../utils/constants'
 
 const BOTTOM_TABS = [
@@ -55,7 +54,6 @@ const itemVariants = {
 
 export default function MobileBottomNav() {
   const [moreOpen, setMoreOpen] = useState(false)
-  const { user } = useAuth()
   const location = useLocation()
   const sheetRef = useRef(null)
 
@@ -197,17 +195,7 @@ export default function MobileBottomNav() {
                 })}
               </div>
 
-              {!user && (
-                <div className="px-3 pb-6">
-                  <Link
-                    to="/login"
-                    onClick={() => setMoreOpen(false)}
-                    className="flex items-center justify-center gap-2 w-full px-4 py-3 text-sm font-semibold text-white bg-gradient-to-r from-eco-500 to-eco-700 rounded-full hover:from-eco-600 hover:to-eco-800 transition-all shadow-sm active:scale-95"
-                  >
-                    Login to Your Account
-                  </Link>
-                </div>
-              )}
+
             </motion.div>
           </>
         )}

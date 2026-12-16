@@ -16,7 +16,7 @@ from apps.accounts.serializers import AdminUserSerializer
 from apps.commerce.models import CartItem
 from apps.commerce.utils import get_best_offer
 from apps.payments.models import Payment
-from apps.catalog.models import Product
+from apps.catalog.models import Product, ProductVariant
 from apps.accounts.models import User
 from apps.serviceability.services import check_postal_code_serviceability
 
@@ -411,6 +411,19 @@ class OrderViewSet(viewsets.ModelViewSet):
         except Exception:
             return False
 
+    def _release_reserved_stock(self, order):
+        # Checkout reserves stock for every order, including PENDING orders.
+        for item in order.items.order_by('product_id', 'variant_name'):
+            if item.variant_name:
+                stock_item = ProductVariant.objects.select_for_update().filter(
+                    product_id=item.product_id, name=item.variant_name,
+                ).first()
+            else:
+                stock_item = Product.objects.select_for_update().filter(pk=item.product_id).first()
+            if stock_item is not None:
+                stock_item.stock += item.quantity
+                stock_item.save(update_fields=['stock'])
+
     def _update_delivery_assignment(self, order, status, user):
         """Update the active DeliveryAssignment based on status transition."""
         active = order.delivery_assignments.filter(completed_at__isnull=True).first()
@@ -431,12 +444,18 @@ class OrderViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def update_status(self, request, pk=None):
         order = self.get_object()
+        order = Order.objects.select_for_update().get(pk=order.pk)
         new_status = request.data.get('status')
         if new_status not in dict(Order.STATUS_CHOICES):
             return Response({'detail': 'Invalid status'}, status=status.HTTP_400_BAD_REQUEST)
 
         old_status = order.current_status
         user_role = request.user.role
+
+        if user_role not in ('ADM', 'DLV'):
+            return Response({'detail': 'Only staff can update order status.'}, status=status.HTTP_403_FORBIDDEN)
+        if old_status == 'CANCELLED' and new_status != old_status:
+            return Response({'detail': 'A cancelled order cannot be reopened.'}, status=status.HTTP_400_BAD_REQUEST)
 
         if user_role == 'DLV':
             active = order.delivery_assignments.filter(assigned_to=request.user, completed_at__isnull=True)
@@ -457,24 +476,9 @@ class OrderViewSet(viewsets.ModelViewSet):
             return Response(self.get_serializer(order).data)
         order.current_status = new_status
 
-        if new_status == 'PROCESSING' and old_status != 'PROCESSING':
-            for item in order.items.all():
-                product = Product.objects.select_for_update().get(id=item.product_id)
-                if product.stock < item.quantity:
-                    return Response(
-                        {'detail': f'Insufficient stock for "{product.name}". Available: {product.stock}, required: {item.quantity}'},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                product.stock -= item.quantity
-                product.save(update_fields=['stock'])
-
-        # ── Restore stock when order is CANCELLED after stock was deducted ──
-        stock_deducted_statuses = {'PROCESSING', 'SHIPPED', 'DELIVERED'}
-        if new_status == 'CANCELLED' and old_status in stock_deducted_statuses:
-            for item in order.items.all():
-                product = Product.objects.select_for_update().get(id=item.product_id)
-                product.stock += item.quantity
-                product.save(update_fields=['stock'])
+        # Stock was already reserved at checkout; processing must not debit it again.
+        if new_status == 'CANCELLED':
+            self._release_reserved_stock(order)
 
         self._update_delivery_assignment(order, new_status, request.user)
 
@@ -486,6 +490,50 @@ class OrderViewSet(viewsets.ModelViewSet):
             to_status=new_status,
             changed_by=request.user,
             remarks=request.data.get('remarks', ''),
+        )
+
+        order.refresh_from_db()
+        serializer = self.get_serializer(order)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['post'])
+    @transaction.atomic
+    def cancel(self, request, pk=None):
+        """Allow the customer who owns the order to cancel it before shipping."""
+        order = self.get_object()
+        order = Order.objects.select_for_update().get(pk=order.pk)
+
+        if order.user != request.user:
+            return Response({'detail': 'Not your order'}, status=status.HTTP_403_FORBIDDEN)
+
+        if order.current_status == 'CANCELLED':
+            return Response({'detail': 'This order is already cancelled'}, status=status.HTTP_400_BAD_REQUEST)
+
+        cancellable = ['PENDING', 'PAYMENT_UPLOADED', 'PAYMENT_APPROVED', 'PAYMENT_REJECTED', 'PROCESSING']
+        if order.current_status not in cancellable:
+            return Response(
+                {'detail': 'This order has already been shipped and can no longer be cancelled. Please request a return instead.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        old_status = order.current_status
+
+        self._release_reserved_stock(order)
+
+        # Drop payments that are still awaiting money / review.
+        Payment.objects.filter(order=order, current_status__in=['INITIATED', 'PROOF_UPLOADED', 'UNDER_REVIEW', 'REJECTED', 'COD']).update(
+            current_status='EXPIRED',
+        )
+
+        order.current_status = 'CANCELLED'
+        order.save(update_fields=['current_status', 'updated_at'])
+
+        OrderStatusHistory.objects.create(
+            order=order,
+            from_status=old_status,
+            to_status='CANCELLED',
+            changed_by=request.user,
+            remarks=request.data.get('reason') or 'Cancelled by customer',
         )
 
         order.refresh_from_db()
