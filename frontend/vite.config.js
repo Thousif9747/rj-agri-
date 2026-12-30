@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
-      includeAssets: ['icons/logo-*.png', 'icons/festival-2026-*.png'],
+      includeAssets: ['icons/logo-*.png'],
       manifest: {
         name: 'RJ Agri Mart',
         short_name: 'RJ Agri',
@@ -19,8 +19,8 @@ export default defineConfig({
         background_color: '#fafbf8',
         display: 'standalone',
         icons: [
-          { src: 'icons/festival-2026-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/festival-2026-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          { src: 'icons/logo-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/logo-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
     }),
@@ -28,7 +28,10 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
-    proxy: { '/api': 'http://127.0.0.1:8000' },
+    proxy: {
+      '/api': 'https://rjagrimart.com',
+      '/media': 'https://rjagrimart.com',
+    },
   },
   build: { outDir: 'dist', sourcemap: false },
 })

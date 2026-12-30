@@ -19,7 +19,7 @@ function parseIdentifier(value) {
 }
 
 export default function Login() {
-  const { login } = useAuth()
+  const { login, logout } = useAuth()
   const navigate = useNavigate()
   const reduceMotion = useReducedMotion()
   const [identifier, setIdentifier] = useState('')
@@ -42,10 +42,12 @@ export default function Login() {
     setLoading(true)
     try {
       const data = await login({ [parsed.type]: parsed.value }, password)
-      const redirect = sessionStorage.getItem('redirect_after_login')
-      sessionStorage.removeItem('redirect_after_login')
-      const customerPath = redirect?.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
-      navigate(data.user?.role === 'ADM' ? '/admin' : data.user?.role === 'DLV' ? '/delivery' : customerPath, { replace: true })
+      if (data.user?.role !== 'ADM') {
+        await logout()
+        setError('Administrator access only.')
+        return
+      }
+      navigate('/admin', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -69,10 +71,10 @@ export default function Login() {
             <img src="/icons/ChatGPT%20Image%20Jul%2019,%202026,%2008_29_50%20AM.png" alt="" className="h-12 w-12 shrink-0 object-contain" />
             <span className="min-w-0 font-black text-[#173524]">RJ Agri Mart</span>
           </div>
-          <Link to="/" className="mb-5 text-sm font-bold text-[#168344] hover:underline">Continue browsing without signing in</Link>
-          <p className="text-sm font-bold text-[#168344]">STAFF SIGN IN</p>
+          <Link to="/" className="mb-5 text-sm font-bold text-[#168344] hover:underline">← Back to store</Link>
+          <p className="text-sm font-bold text-[#168344]">ADMIN SIGN IN</p>
           <h2 className="mt-2 text-3xl font-black text-[#11251a] sm:text-4xl">Good to see you.</h2>
-          <p className="mt-3 text-[#647067]">Staff access for administration and delivery management.</p>
+          <p className="mt-3 text-[#647067]">Administrator access only.</p>
           {error && <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{error}</div>}
           <form onSubmit={submit} noValidate className="mt-7 min-w-0 space-y-5">
             <div className="min-w-0">

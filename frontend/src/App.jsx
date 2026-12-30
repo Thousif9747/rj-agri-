@@ -8,7 +8,6 @@ import MainLayout from './components/layout/MainLayout'
 import AdminLayout from './components/layout/AdminLayout'
 import DeliveryLayout from './components/layout/DeliveryLayout'
 import Spinner from './components/ui/Spinner'
-import DasaraFestival from './components/festival/DasaraFestival'
 import Login from './pages/Login'
 import TermsOfService from './pages/TermsOfService'
 import PrivacyPolicy from './pages/PrivacyPolicy'
@@ -71,12 +70,10 @@ function CustomerRoute({ children }) {
   return children
 }
 
-function PublicAuthRoute({ children }) {
+function AdminLoginRoute({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
-  if (!user) return children
-  if (user.role === 'ADM') return <Navigate to="/admin" replace />
-  if (user.role === 'DLV') return <Navigate to="/delivery" replace />
+  if (user?.role === 'ADM') return <Navigate to="/admin" replace />
   return children
 }
 
@@ -98,11 +95,10 @@ function AppRoutes() {
   return (
     <>
       <ScrollToTop />
-      <DasaraFestival />
       <Routes>
-      <Route path="/staff/login" element={<PublicAuthRoute><Login /></PublicAuthRoute>} />
-      <Route path="/login" element={<Navigate to="/" replace />} />
-      <Route path="/signup" element={<Navigate to="/" replace />} />
+      <Route path="/staff/login" element={<AdminLoginRoute><Login /></AdminLoginRoute>} />
+      <Route path="/login" element={<Navigate to="/staff/login" replace />} />
+      <Route path="/signup" element={<Navigate to="/staff/login" replace />} />
       <Route element={<CustomerRoute><MainLayout /></CustomerRoute>}>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
@@ -114,7 +110,6 @@ function AppRoutes() {
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
         <Route path="/orders/:id" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
-        <Route path="/profile" element={<Navigate to="/orders" replace />} />
       </Route>
       <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
         <Route index element={<Dashboard />} />

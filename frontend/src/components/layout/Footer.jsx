@@ -109,6 +109,12 @@ export default function Footer() {
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
           <p>© {new Date().getFullYear()} RJ Agri Mart. All rights reserved.</p>
           <p>CIN: U01100KA2024PTC123456 | GSTIN: 29AAAAA0000A1Z5</p>
+          <Link
+            to="/staff/login"
+            className="text-[10px] font-medium normal-case tracking-normal text-slate-600 hover:text-slate-300 transition-colors"
+          >
+            Admin login
+          </Link>
         </div>
       </div>
     </footer>

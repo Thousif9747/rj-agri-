@@ -1,7 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
-import { useAuth } from '../../context/AuthContext'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { COMPANY_PHONE, COMPANY_PHONE_LINK, NAV_LINKS } from '../../utils/constants'
 import { get, extractList } from '../../api/client'
@@ -21,18 +19,14 @@ const CATEGORIES = [
 ]
 
 export default function Navbar() {
-  const { user, logout } = useAuth()
   const { totalItems } = useCart()
   const { language, toggleLanguage, t } = useLanguage()
   const navigate = useNavigate()
   const [scrolled, setScrolled] = useState(false)
-  const [accountOpen, setAccountOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [suggestions, setSuggestions] = useState([])
   const [liveCategories, setLiveCategories] = useState([])
-  const searchRef = useRef(null)
-  const accountRef = useRef(null)
 
   const apiBase = import.meta.env.VITE_API_BASE_URL || ''
   const backendLogoPath = '/media/logoimage/actual logo image.png'
@@ -104,7 +98,7 @@ export default function Navbar() {
           </Link>
 
           {/* Search Bar */}
-          <div className="order-3 md:order-none basis-full md:basis-auto flex-1 max-w-none md:max-w-2xl relative group" ref={searchRef}>
+          <div className="order-3 md:order-none basis-full md:basis-auto flex-1 max-w-none md:max-w-2xl relative group">
             <form onSubmit={handleSearchSubmit} className="relative flex items-center">
               <input
                 type="text"
@@ -137,62 +131,6 @@ export default function Navbar() {
               <span className="text-xl">📍</span>
               <span className="text-[10px] font-bold uppercase mt-0.5">{t('nav.track')}</span>
             </Link>
-            <Link to="/profile" className="hidden lg:flex flex-col items-center hover:text-green-600 transition-colors">
-              <span className="text-xl">🤍</span>
-              <span className="text-[10px] font-bold uppercase mt-0.5">{t('nav.wishlist')}</span>
-            </Link>
-            <div className="relative flex items-center" ref={accountRef}>
-              <Link
-                to="/profile"
-                aria-label="Open my profile"
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
-              >
-                <div className="w-10 h-10 rounded-full bg-green-50 overflow-hidden flex items-center justify-center border-2 border-green-100 shadow-sm">
-                  {user?.avatar_url ? (
-                    <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-sm font-black text-green-800">
-                      {(user?.full_name || user?.email || 'RJ').split(' ').map(part => part[0]).slice(0, 2).join('').toUpperCase()}
-                    </span>
-                  )}
-                </div>
-              </Link>
-              <button 
-                onClick={() => setAccountOpen(!accountOpen)}
-                aria-expanded={accountOpen}
-                aria-controls="customer-account-menu"
-                aria-haspopup="menu"
-                aria-label="Account menu"
-                className="flex min-h-11 min-w-9 items-center justify-center gap-2 px-1 sm:px-2 group transition-colors rounded-lg hover:bg-green-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
-              >
-                <div className="hidden xl:flex flex-col items-start leading-none">
-                  <p className="text-sm font-black text-slate-800 tracking-tight">{user?.full_name || t('nav.account')}</p>
-                </div>
-                <svg aria-hidden="true" className={`w-4 h-4 text-slate-500 transition-transform ${accountOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" /></svg>
-              </button>
-              
-              <AnimatePresence>
-                {accountOpen && (
-                  <motion.div id="customer-account-menu" role="menu" initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.98 }} className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-1rem)] origin-top-right bg-white shadow-[0_20px_55px_rgba(15,68,40,0.18)] border border-green-100 rounded-2xl p-2 overflow-hidden z-[100]">
-                    <div className="p-2 space-y-0.5">
-                      <Link role="menuitem" to="/profile" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-green-50 hover:text-green-700 rounded-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600">
-                        <span aria-hidden="true">●</span> {t('nav.profile')}
-                      </Link>
-                      <Link role="menuitem" to="/orders" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-green-50 hover:text-green-700 rounded-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600">
-                        <span aria-hidden="true">□</span> {t('nav.orders')}
-                      </Link>
-                      <Link role="menuitem" to="/profile#saved-addresses" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-green-50 hover:text-green-700 rounded-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600">
-                        <span aria-hidden="true">⌖</span> {t('nav.addresses')}
-                      </Link>
-                      <div className="h-px bg-green-100 my-1.5 mx-2" />
-                      <button role="menuitem" onClick={() => { setAccountOpen(false); logout() }} className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 rounded-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
-                        <span aria-hidden="true">↪</span> {t('nav.logout')}
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
             <button 
               onClick={() => setCartOpen(true)}
               aria-label={`Cart with ${totalItems} items`}
