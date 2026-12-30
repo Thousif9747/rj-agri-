@@ -6,7 +6,9 @@ import { ChevronLeft, ChevronRight, Megaphone } from 'lucide-react'
 
 // New Components
 import HeroCarousel from '../../components/HeroCarousel'
-import CategoryQuickLinks from '../../components/CategoryQuickLinks'
+import QuickActionCard from '../../components/QuickActionCard'
+import CategoryGrid from '../../components/CategoryGrid'
+import PromotionalBentoGrid from '../../components/PromotionalBentoGrid'
 import ExclusiveOffersGrid from '../../components/ExclusiveOffersGrid'
 import RankedProductCarousel from '../../components/RankedProductCarousel'
 import ShopByCategory from '../../components/ShopByCategory'
@@ -14,57 +16,6 @@ import ProductGridSection from '../../components/ProductGridSection'
 import BrandStrip from '../../components/BrandStrip'
 import TrustBadges from '../../components/TrustBadges'
 import StatsBanner from '../../components/StatsBanner'
-
-// Sample Data for Client Demo
-const HERO_SLIDES = [
-  {
-    image: 'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&q=80&w=1920',
-    headline: 'PREMIUM SEEDS\nFOR BOUNTIFUL HARVEST',
-    subtext: 'Get up to 40% OFF on top-rated vegetable and fruit seeds.',
-    link: '/products?category=seeds',
-    tag: 'Trending'
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1592982537447-6f2a6a0c3c1b?auto=format&fit=crop&q=80&w=1920',
-    headline: 'COMPLETE CROP\nPROTECTION SOLUTIONS',
-    subtext: 'Safeguard your farm with India\'s most trusted pesticide brands.',
-    link: '/products?category=protection',
-    tag: 'Essential'
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?auto=format&fit=crop&q=80&w=1920',
-    headline: 'MODERN FARM\nMACHINERY & TOOLS',
-    subtext: 'High-performance sprayers and equipment for efficient farming.',
-    link: '/products?category=machinery',
-    tag: 'New Launch'
-  }
-]
-
-const QUICK_LINKS = [
-  { label: 'Mulching', icon: '🎞️', bgColor: 'bg-stone-50', slug: 'mulching' },
-  { label: 'Weed Mat', icon: '🟫', bgColor: 'bg-amber-50', slug: 'weed-mat' },
-  { label: 'Drip Irrigation', icon: '💧', bgColor: 'bg-blue-50', slug: 'drip-irrigation' },
-  { label: 'Shade Net', icon: '🕸️', bgColor: 'bg-emerald-50', slug: 'shade-net' },
-  { label: 'Equipment', icon: '🚜', bgColor: 'bg-orange-50', slug: 'equipment' },
-  { label: 'Bamboo/Sticks', icon: '🎍', bgColor: 'bg-stone-100', slug: 'bamboo-sticks' },
-  { label: 'Threads', icon: '🧵', bgColor: 'bg-indigo-50', slug: 'threads' },
-  { label: 'Crop Cover', icon: '⚪', bgColor: 'bg-slate-50', slug: 'crop-cover' }
-]
-
-const PESTS = [
-  { name: 'Leaf Spot', icon: '🍂' },
-  { name: 'Mites', icon: '🕷️' },
-  { name: 'Sucking Pests', icon: '🦟' },
-  { name: 'Fruit Borer', icon: '🐛' },
-  { name: 'Powdery Mildew', icon: '⚪' },
-  { name: 'Root Rot', icon: '🪵' }
-]
-
-const BRANDS = [
-  { name: 'Syngenta' }, { name: 'Bayer' }, { name: 'BASF' }, 
-  { name: 'Corteva' }, { name: 'FMC' }, { name: 'Sumitomo' },
-  { name: 'UPL' }, { name: 'Dhanuka' }
-]
 
 const STATS = [
   { number: '400+', label: 'Trusted Brands' },
@@ -185,11 +136,21 @@ export default function Home() {
         </div>
       </section>}
 
-      {/* 3. Category Quick-Links Grid */}
-      <CategoryQuickLinks categories={quickLinks} />
+      {/* 3. Quick Action shortcuts */}
+      <QuickActionCard />
+
+      {/* 4. Category grid (dynamic from admin) */}
+      <CategoryGrid
+        categories={categories}
+        title="Shop by Category"
+        viewAllPath="/categories"
+      />
 
       {/* Live homepage offer artwork configured by administrators */}
       <ExclusiveOffersGrid banners={homepageOffers} />
+
+      {/* 5. Bento promotions */}
+      <PromotionalBentoGrid />
 
       {/* 4. Top Picks Horizontal Carousel */}
       <RankedProductCarousel 
