@@ -3,8 +3,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { get, extractList } from '../../api/client'
 import ProductCard from '../../components/ProductCard'
+import ProductFilterSheet from '../../components/ProductFilterSheet'
 import Spinner from '../../components/ui/Spinner'
 import { useLanguage } from '../../context/LanguageContext'
+import { SlidersHorizontal, ChevronDown, ShoppingCart, ArrowLeft } from 'lucide-react'
 
 // Independent Filter Accordion Component
 function FilterSection({ title, children, defaultOpen = true }) {
@@ -46,10 +48,11 @@ export default function ProductListing() {
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false)
   const observer = useRef()
 
   const activeCategory = searchParams.get('category') || ''
-  const search = searchParams.get('search') || ''
+  const search = searchParams.get('search') || searchParams.get('q') || ''
   const sort = searchParams.get('sort') || 'best_selling'
   const minPrice = searchParams.get('min_price') || '0'
   const maxPrice = searchParams.get('max_price') || '20000'
@@ -210,31 +213,72 @@ export default function ProductListing() {
 
         {/* Main Content */}
         <div className="flex-1 min-w-0">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-            <div>
-              <h1 className="text-xl md:text-2xl font-black text-slate-800 capitalize">
-                {activeCategory.replace('-', ' ') || t('products.all')}
-                <span className="text-sm font-bold text-slate-400 ml-2">({products.length})</span>
+          {/* Mobile header */}
+          <div className="flex md:hidden items-center gap-2 mb-3">
+            <Link to="/" className="p-2 rounded-full hover:bg-[#EAF5E3]" aria-label="Back">
+              <ArrowLeft width={22} height={22} />
+            </Link>
+            <h1 className="text-lg font-extrabold text-[#17251C] flex-1 text-center capitalize">
+              {activeCategory.replace(/-/g, ' ') || (search ? 'Search Results' : 'Product Listing')}
+            </h1>
+            <Link to="/cart" className="p-2 relative" aria-label="Cart">
+              <ShoppingCart width={20} height={20} />
+            </Link>
+          </div>
+
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+            <div className="hidden md:block">
+              <h1 className="text-xl md:text-2xl font-black text-[#17251C] capitalize">
+                {activeCategory.replace(/-/g, ' ') || t('products.all')}
+                <span className="text-sm font-bold text-[#647067] ml-2">({products.length})</span>
               </h1>
             </div>
-            
-            <div className="flex items-center gap-3">
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('products.sortBy')}:</span>
-              <select 
-                value={sort}
-                onChange={(e) => updateSort(e.target.value)}
-                className="bg-white border border-slate-200 rounded-lg px-4 py-2 text-xs font-bold text-slate-700 outline-none focus:border-green-600 shadow-sm cursor-pointer"
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(true)}
+                className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E5E7EB] bg-white text-xs font-bold text-[#17251C] shadow-sm"
               >
-                <option value="best_selling">{t('products.bestSelling')}</option>
-                <option value="price_low">{t('products.priceLow')}</option>
-                <option value="price_high">{t('products.priceHigh')}</option>
-                <option value="newest">{t('products.newest')}</option>
-                <option value="rating">{t('products.topRated')}</option>
-              </select>
+                <SlidersHorizontal width={15} className="text-[#087F08]" /> Filters
+              </button>
+              <div className="relative">
+                <select
+                  value={sort}
+                  onChange={(e) => updateSort(e.target.value)}
+                  className="appearance-none bg-white border border-[#E5E7EB] rounded-full pl-3.5 pr-8 py-2 text-xs font-bold text-[#17251C] outline-none focus:border-[#087F08] shadow-sm cursor-pointer"
+                >
+                  <option value="best_selling">Sort: Popular</option>
+                  <option value="price_low">Price: Low to High</option>
+                  <option value="price_high">Price: High to Low</option>
+                  <option value="newest">Newest</option>
+                  <option value="rating">Top Rated</option>
+                </select>
+                <ChevronDown width={14} height={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#647067] pointer-events-none" />
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 min-[391px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+          {/* Category chips */}
+          <div className="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
+            <button
+              onClick={() => updateFilter('category', '')}
+              className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold ${!activeCategory ? 'bg-[#087F08] text-white' : 'bg-white text-[#17251C] border border-[#E5E7EB]'}`}
+            >
+              All
+            </button>
+            {categories.filter(c => c.is_active !== false).slice(0, 12).map(cat => (
+              <button
+                key={cat.id}
+                onClick={() => updateFilter('category', cat.slug)}
+                className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold ${activeCategory === cat.slug ? 'bg-[#087F08] text-white' : 'bg-white text-[#17251C] border border-[#E5E7EB]'}`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
             {products.map((product, index) => (
                 <div key={product.id || index} ref={index === products.length - 1 ? lastProductElementRef : null}>
                   <ProductCard product={product} />
@@ -255,6 +299,22 @@ export default function ProductListing() {
           )}
         </div>
       </div>
+      <ProductFilterSheet
+        open={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        categories={categories}
+        selectedCategory={activeCategory}
+        onApply={({ category, min_price, max_price }) => {
+          const next = new URLSearchParams(searchParams)
+          if (category) next.set('category', category)
+          else next.delete('category')
+          if (min_price > 0) next.set('min_price', String(min_price))
+          else next.delete('min_price')
+          if (max_price < 20000) next.set('max_price', String(max_price))
+          else next.delete('max_price')
+          setSearchParams(next)
+        }}
+      />
     </div>
   )
 }

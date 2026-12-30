@@ -1,228 +1,147 @@
 import { Link } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
 import { useState, useEffect } from 'react'
 import { useCart } from '../../context/CartContext'
-import Card from '../../components/ui/Card'
-import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
 import Spinner from '../../components/ui/Spinner'
-import { formatPrice } from '../../utils/formatters'
 import ProductImage from '../../components/product/ProductImage'
+import { formatPrice } from '../../utils/formatters'
+import { Trash2, Tag, ArrowRight, ShoppingCart } from 'lucide-react'
+
+function QuantityControl({ item, onUpdate }) {
+  const [value, setValue] = useState(item.quantity || 1)
+
+  useEffect(() => setValue(item.quantity || 1), [item.quantity])
+
+  const commit = (v) => {
+    const n = parseInt(v, 10)
+    if (isNaN(n) || n < 1) {
+      onUpdate(0)
+      return
+    }
+    if (n !== (item.quantity || 0)) onUpdate(n)
+  }
+
+  return (
+    <div className="flex items-center rounded-[var(--radius-button)] border border-[#E5E7EB] bg-white overflow-hidden">
+      <button
+        onClick={() => { const next = Math.max(1, (Number(value) || 1) - 1); setValue(next); commit(next) }}
+        className="w-9 h-9 flex items-center justify-center text-[#17251C] font-bold hover:bg-[#EAF5E3]"
+        aria-label="Decrease quantity"
+      >
+        −
+      </button>
+      <input
+        type="number"
+        min="1"
+        value={value}
+        onChange={e => setValue(e.target.value)}
+        onBlur={e => commit(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+        className="w-10 text-center text-sm font-bold border-x border-[#E5E7EB] py-1.5 outline-none"
+        aria-label="Quantity"
+      />
+      <button
+        onClick={() => { const next = (Number(value) || 1) + 1; setValue(next); commit(next) }}
+        className="w-9 h-9 flex items-center justify-center text-[#087F08] font-bold hover:bg-[#EAF5E3]"
+        aria-label="Increase quantity"
+      >
+        +
+      </button>
+    </div>
+  )
+}
 
 export default function Cart() {
   const { items, loading, updateQuantity, removeItem, totalAmount } = useCart()
 
-  function QuantityControl({ item }) {
-    const [value, setValue] = useState(item.quantity || 1)
-
-    useEffect(() => {
-      setValue(item.quantity || 1)
-    }, [item.quantity])
-
-    const commit = (v) => {
-      const n = parseInt(v, 10)
-      if (isNaN(n) || n < 1) {
-        // if invalid or less than 1, remove the item
-        updateQuantity(item.id, 0)
-        return
-      }
-      if (n !== (item.quantity || 0)) updateQuantity(item.id, n)
-    }
-
-    return (
-      <div className="flex items-center border border-gray-300 rounded-lg">
-        <button
-          onClick={() => {
-            const next = Math.max(1, (Number(value) || 1) - 1)
-            setValue(next)
-            commit(next)
-          }}
-          className="px-2.5 py-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-50 text-sm transition-colors"
-        >
-          -
-        </button>
-        <input
-          type="number"
-          min="1"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onBlur={(e) => commit(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-          className="w-12 text-center text-sm font-medium border-x border-gray-300 py-1.5 focus:outline-none focus:ring-0"
-        />
-        <button
-          onClick={() => {
-            const next = (Number(value) || 1) + 1
-            setValue(next)
-            commit(next)
-          }}
-          className="px-2.5 py-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-50 text-sm transition-colors"
-        >
-          +
-        </button>
-      </div>
-    )
-  }
-
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>
 
-  if (items.length === 0) {
+  const validItems = items.filter(Boolean)
+  const discount = validItems.reduce((sum, item) => {
+    const base = parseFloat(item.product_price || item.base_price || 0) * (item.quantity || 1)
+    const line = parseFloat(item.line_total || base)
+    return sum + Math.max(0, base - line)
+  }, 0)
+
+  if (validItems.length === 0) {
     return (
-      <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-20">
+      <div className="w-full mx-auto px-4 py-20">
         <EmptyState emoji="🛒" title="Your cart is empty" description="Looks like you haven't added anything yet. Start shopping!">
-          <Link to="/products"><Button>Browse Products</Button></Link>
+          <Link to="/products"><button className="btn-green">Browse Products</button></Link>
         </EmptyState>
       </div>
     )
   }
 
-  const grandTotal = totalAmount
-
   return (
-    <div className="w-full mx-auto px-4 sm:px-6 lg:px-10 py-8">
-      <h1 className="text-2xl font-bold text-gray-900 mb-8">Shopping Cart's</h1>
+    <div className="max-w-5xl mx-auto px-4 py-4 pb-28 md:pb-10">
+      <h1 className="text-xl font-extrabold text-[#17251C] mb-4 flex items-center gap-2">
+        <ShoppingCart size={22} className="text-[#087F08]" /> Your Cart ({validItems.length})
+      </h1>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-4">
-          <AnimatePresence mode="popLayout">
-            {items.filter(Boolean).map(item => (
-              <motion.div
-                key={item.id || item.product}
-                layout
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20, height: 0, marginBottom: 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <Card className="flex gap-4 p-4">
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gray-100 rounded-lg overflow-hidden shrink-0">
-                    <ProductImage product={item} src={item.product_image} alt={item.product_name} className="h-full w-full" imageClassName="p-2" />
-                  </div>
-                    <div className="flex-1 min-w-0">
-                      <Link to={`/products/${item.product_slug || ''}`}>
-                        <h3 className="font-medium text-gray-900 text-sm truncate hover:text-primary-600">
-                          {item.product_name}
-                        </h3>
-                      </Link>
-                      {item.variant_name && (
-                        <p className="text-xs text-gray-500 mt-0.5">{item.variant_name}</p>
-                      )}
-                      <div className="flex items-center gap-2 mt-1">
-                        {item?.offer_info ? (
-                          <>
-                            <p className="text-sm font-semibold text-primary-600">
-                              {formatPrice(item.line_total / item.quantity)}
-                            </p>
-                            <p className="text-xs text-gray-400 line-through">
-                              {formatPrice(item.product_price || item?.base_price)}
-                            </p>
-                            {item?.offer_info.badge_label && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-700">
-                                {item?.offer_info.badge_label}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <p className="text-sm font-semibold text-primary-600">
-                            {formatPrice(item.product_price || item?.base_price)}
-                          </p>
-                        )}
-                      </div>
-                      {item?.offer_info && (
-                        <p className="text-xs text-green-600 font-medium mt-0.5">
-                          You save {formatPrice((item.product_price || item?.base_price) * item.quantity - item.line_total)}
-                        </p>
-                      )}
-                      <div className="flex items-center justify-between mt-3">
-                      <QuantityControl item={item} />
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm font-semibold text-gray-900">
-                          {formatPrice(item.line_total || ((item.product_price || item?.base_price) * item.quantity))}
-                        </span>
-                        <button
-                          onClick={() => removeItem(item.id)}
-                          className="p-1 text-gray-400 hover:text-red-500 transition-colors"
-                        >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-
-        <div className="lg:col-span-1">
-            <Card className="p-6 sticky top-24">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
-            <div className="space-y-3 text-sm">
-              {items.filter(Boolean).map(item => (
-                <div key={item.id || item.product} className="flex justify-between text-xs text-gray-600 border-b border-beige-100 pb-1.5">
-                  <span className="truncate">{item.product_name} &times; {item.quantity}</span>
-                  <span className="font-medium ml-2">{formatPrice(item.line_total || ((item.product_price || item?.base_price) * item.quantity))}</span>
-                </div>
-              ))}
-              <hr className="border-gray-200" />
-              <div className="flex justify-between">
-                <span className="text-gray-600">Subtotal</span>
-                <span className="font-medium">{formatPrice(totalAmount)}</span>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Items */}
+        <div className="lg:col-span-2 space-y-3">
+          {validItems.map(item => (
+            <div key={item.id || item.product} className="flex gap-3 p-3 rounded-[var(--radius-md)] bg-white border border-[#E5E7EB] shadow-card">
+              <div className="w-20 h-20 rounded-[var(--radius-sm)] bg-[#F8FAF7] overflow-hidden shrink-0">
+                <ProductImage product={item} src={item.product_image} alt={item.product_name} className="h-full w-full" imageClassName="p-1.5" />
               </div>
-              <hr className="border-gray-200" />
-              <div className="flex justify-between text-base">
-                <span className="font-semibold">Total</span>
-                <span className="font-bold text-primary-600">{formatPrice(grandTotal)}</span>
+              <div className="flex-1 min-w-0 flex flex-col">
+                <Link to={`/products/${item.product_slug || ''}`} className="text-sm font-bold text-[#17251C] line-clamp-2 hover:text-[#087F08]">
+                  {item.product_name}
+                </Link>
+                {item.variant_name && <p className="text-xs text-[#647067] mt-0.5">{item.variant_name}</p>}
+                <div className="mt-auto pt-2 flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-sm font-extrabold text-[#17251C]">
+                    {formatPrice(item.line_total || ((item.product_price || item.base_price) * item.quantity))}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <QuantityControl item={item} onUpdate={(qty) => qty === 0 ? removeItem(item.id) : updateQuantity(item.id, qty)} />
+                    <button onClick={() => removeItem(item.id)} className="p-2 text-[#647067] hover:text-[#DC2626] transition-colors" aria-label={`Remove ${item.product_name}`}>
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
-            <Link to="/checkout" className="block mt-6">
-              <Button className="w-full">Proceed to Checkout</Button>
+          ))}
+
+          <button className="flex items-center gap-2 px-4 py-3 w-full rounded-[var(--radius-md)] bg-white border border-[#E5E7EB] text-sm font-bold text-[#087F08] hover:border-[#087F08] transition-colors">
+            <Tag size={17} /> Apply Coupon <ArrowRight size={15} className="ml-auto text-[#647067]" />
+          </button>
+        </div>
+
+        {/* Price summary */}
+        <div>
+          <div className="rounded-[var(--radius-md)] bg-white border border-[#E5E7EB] p-5 shadow-card lg:sticky lg:top-4">
+            <h2 className="text-base font-extrabold text-[#17251C] mb-4">Price Summary</h2>
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between"><span className="text-[#647067]">Subtotal</span><span className="font-bold">{formatPrice(totalAmount + discount)}</span></div>
+              {discount > 0 && <div className="flex justify-between text-[#16A34A]"><span>Discount</span><span className="font-bold">−{formatPrice(discount)}</span></div>}
+              <div className="flex justify-between text-[#16A34A]"><span>Delivery</span><span className="font-bold">FREE</span></div>
+              <div className="border-t border-[#E5E7EB] pt-3 flex justify-between text-base font-extrabold text-[#17251C]">
+                <span>Total</span><span>{formatPrice(totalAmount)}</span>
+              </div>
+            </div>
+            <Link to="/checkout" className="block mt-5">
+              <button className="btn-orange w-full">
+                Proceed to Checkout <ArrowRight size={17} className="ml-2" />
+              </button>
             </Link>
-            <Link to="/products" className="block mt-3 text-center text-sm text-primary-600 hover:text-primary-700">
+            <Link to="/products" className="block mt-3 text-center text-xs font-bold text-[#087F08] hover:underline">
               Continue Shopping
             </Link>
-          </Card>
+          </div>
         </div>
       </div>
 
-      <section className="mt-12 mb-6">
-        <div className="text-center mb-8">
-          <p className="text-xs uppercase tracking-[0.28em] text-primary-600 mb-2">Keep exploring</p>
-          <h2 className="font-display text-3xl text-eco-800">You might also like</h2>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { name: 'Premium Paper Plates', desc: 'Sturdy & eco-friendly', slug: 'products' },
-            { name: 'Disposable Glasses', desc: 'Leak-proof design', slug: 'products' },
-            { name: 'Party Combo Pack', desc: 'Plates + Glasses bundle', slug: 'products' },
-            { name: 'Eco Lunch Boxes', desc: 'Compostable containers', slug: 'products' },
-          ].map((item, i) => (
-            <motion.div
-              key={item.name}
-              initial={{ opacity: 0, y: 15 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.05 }}
-            >
-              <Link to={`/${item.slug}`}>
-                <Card hover className="overflow-hidden !bg-white/90 border-white/70 group">
-                  <div className="h-28 bg-gradient-to-br from-[#edf9ed] to-[#cfead0] flex items-center justify-center">
-                    <span className="text-3xl opacity-40">
-                      {['🍽', '🥤', '📦', '🌿'][i]}
-                    </span>
-                  </div>
-                  <div className="p-3">
-                    <h3 className="text-sm font-semibold text-eco-900">{item.name}</h3>
-                    <p className="text-xs text-eco-700 mt-0.5">{item.desc}</p>
-                  </div>
-                </Card>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
-      </section>
+      {/* Mobile sticky CTA */}
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 p-3 bg-white border-t border-[#E5E7EB] shadow-lg md:hidden">
+        <Link to="/checkout">
+          <button className="btn-orange w-full !min-h-12">Proceed to Checkout <ArrowRight size={17} className="ml-2" /></button>
+        </Link>
+      </div>
     </div>
   )
 }

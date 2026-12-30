@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Headphones,
-  LockKeyhole, Minus, Plus, ShoppingBag,
+  LockKeyhole, Minus, Plus, ShoppingBag, Sun, Clock, Thermometer, ShieldCheck,
 } from 'lucide-react'
 import { useCart } from '../../context/CartContext'
 import { useToast } from '../../context/ToastContext'
@@ -89,7 +89,7 @@ export default function AgriProductDetail({ product }) {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-32 font-sans text-slate-900 sm:pb-12">
+    <main className="min-h-screen bg-[#FAF8F2] pb-32 font-sans text-[#17251C] sm:pb-12">
       <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-5 lg:px-8">
         <nav aria-label="Breadcrumb" className="mb-3 flex min-h-11 items-center gap-2 overflow-hidden text-[11px] font-bold uppercase tracking-wider text-slate-500 sm:mb-5">
           <Link to="/products" className="flex shrink-0 items-center gap-2 py-3 transition-colors hover:text-green-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400">
@@ -231,12 +231,27 @@ export default function AgriProductDetail({ product }) {
               </div>
             </fieldset>}
 
-            <div className="grid gap-3 border-t border-slate-200 pt-5 sm:grid-cols-2">
-              <button disabled={!available} onClick={add} className="flex min-h-[52px] items-center justify-center gap-2 border-2 border-green-700 bg-white px-4 font-black uppercase text-green-800 transition hover:bg-green-50 disabled:opacity-50">
-                <ShoppingBag size={18} aria-hidden="true" /> Add to cart
+            {/* Key Benefits */}
+            <div className="grid grid-cols-4 gap-2 border-t border-[#E5E7EB] py-4">
+              {[
+                { icon: Sun, label: 'UV Protected' },
+                { icon: Clock, label: 'Long Life' },
+                { icon: Thermometer, label: 'Heat Control' },
+                { icon: ShieldCheck, label: 'Crop Safe' },
+              ].map(({ icon: Icon, label }) => (
+                <div key={label} className="flex flex-col items-center gap-1 text-center p-2 rounded-[var(--radius-sm)] bg-[#F0FDF4]">
+                  <Icon size={18} className="text-[#087F08]" />
+                  <span className="text-[10px] font-bold text-[#17251C] leading-tight">{label}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid gap-3 border-t border-[#E5E7EB] pt-5 sm:grid-cols-2">
+              <button disabled={!available} onClick={add} className="btn-green">
+                <ShoppingBag size={18} aria-hidden="true" className="mr-2" /> Add to Cart
               </button>
-              <button disabled={!available} onClick={buy} className="flex min-h-[52px] items-center justify-center gap-2 bg-[#155b32] px-4 font-black uppercase text-white transition hover:bg-green-700 disabled:opacity-50">
-                Buy now <ChevronRight size={19} aria-hidden="true" />
+              <button disabled={!available} onClick={buy} className="btn-orange">
+                Buy Now <ChevronRight size={19} aria-hidden="true" className="ml-1" />
               </button>
             </div>
 
@@ -282,9 +297,12 @@ export default function AgriProductDetail({ product }) {
         </section>}
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 grid grid-cols-2 gap-2 border-t border-slate-200 bg-white p-2 shadow-[0_-8px_24px_rgba(15,23,42,.12)] sm:hidden">
-        <button disabled={!available} onClick={add} className="min-h-12 border-2 border-green-700 bg-white text-xs font-black uppercase text-green-800 disabled:opacity-50">Add to cart</button>
-        <button disabled={!available} onClick={buy} className="min-h-12 bg-[#155b32] text-xs font-black uppercase text-white disabled:opacity-50">Buy now</button>
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 grid grid-cols-[48px_1fr_1fr] gap-2 border-t border-[#E5E7EB] bg-white p-2 shadow-[0_-8px_24px_rgba(0,0,0,.08)] md:hidden">
+        <Link to="/cart" className="min-h-12 flex items-center justify-center rounded-[var(--radius-button)] bg-[#EAF5E3] text-[#087F08]" aria-label="Cart">
+          <ShoppingBag size={20} />
+        </Link>
+        <button disabled={!available} onClick={add} className="btn-green !min-h-12 !text-xs disabled:opacity-50">Add to Cart</button>
+        <button disabled={!available} onClick={buy} className="btn-orange !min-h-12 !text-xs disabled:opacity-50">Buy Now</button>
       </div>
     </main>
   )

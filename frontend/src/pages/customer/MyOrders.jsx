@@ -64,21 +64,20 @@ export default function MyOrders() {
   }, [statusFilter])
 
   return (
-    <main className="min-h-screen bg-[#f7f5ef]">
-      <div className="mx-auto w-full max-w-[1220px] px-4 py-8 sm:px-6 lg:py-12">
-        <header className="mb-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+    <main className="min-h-screen bg-[#FAF8F2]">
+      <div className="mx-auto w-full max-w-[1220px] px-4 py-6 sm:px-6">
+        <header className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs font-black uppercase tracking-[.18em] text-[#168344]">Purchase history</p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight text-[#14251b] sm:text-4xl">Your orders</h1>
-            <p className="mt-2 text-sm text-[#657168]">Track deliveries, review purchases, or order your essentials again.</p>
+            <h1 className="text-xl font-black tracking-tight text-[#17251C]">My Orders</h1>
+            <p className="mt-1 text-sm text-[#647067]">Track deliveries, review purchases, or order your essentials again.</p>
           </div>
-          <Link to="/products" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#147b40] px-5 text-sm font-black text-white shadow-[0_8px_20px_rgba(20,123,64,.18)] hover:bg-[#0f6233]">Continue shopping</Link>
+          <Link to="/products" className="btn-green !min-h-11 !text-sm">Continue Shopping</Link>
         </header>
 
-        <nav aria-label="Order status filters" className="mb-6 flex gap-2 overflow-x-auto border-b border-[#dfe4dc] pb-3">
+        <nav aria-label="Order status filters" className="mb-5 flex gap-2 overflow-x-auto pb-2 no-scrollbar">
           {filters.map(([value, label]) => (
             <button key={value || 'all'} type="button" onClick={() => setStatusFilter(value)} aria-pressed={statusFilter === value}
-              className={`min-h-10 whitespace-nowrap rounded-lg px-4 text-sm font-bold transition ${statusFilter === value ? 'bg-[#173b27] text-white' : 'bg-white text-[#536158] hover:bg-[#edf3ed]'}`}>
+              className={`min-h-10 whitespace-nowrap rounded-full px-4 text-xs font-bold transition ${statusFilter === value ? 'bg-[#087F08] text-white' : 'bg-white text-[#647067] border border-[#E5E7EB] hover:border-[#087F08]'}`}>
               {label}
             </button>
           ))}

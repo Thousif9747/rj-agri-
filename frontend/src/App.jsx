@@ -1,17 +1,22 @@
-import { useEffect } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { ToastProvider } from './context/ToastContext'
 import { LanguageProvider } from './context/LanguageContext'
 import MainLayout from './components/layout/MainLayout'
-import AdminLayout from './components/layout/AdminLayout'
-import DeliveryLayout from './components/layout/DeliveryLayout'
 import Spinner from './components/ui/Spinner'
+
+const AdminLayout = lazy(() => import('./components/layout/AdminLayout'))
+const DeliveryLayout = lazy(() => import('./components/layout/DeliveryLayout'))
 import Login from './pages/Login'
 import TermsOfService from './pages/TermsOfService'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import Home from './pages/customer/Home'
+import Categories from './pages/customer/Categories'
+import Account from './pages/customer/Account'
+import BulkEnquiry from './pages/customer/BulkEnquiry'
+import Support from './pages/customer/Support'
 import About from './pages/customer/About'
 import Contact from './pages/customer/Contact'
 import ProductListing from './pages/customer/ProductListing'
@@ -21,25 +26,26 @@ import Checkout from './pages/customer/Checkout'
 import Offers from './pages/customer/Offers'
 import MyOrders from './pages/customer/MyOrders'
 import OrderTracking from './pages/customer/OrderTracking'
-import Dashboard from './pages/admin/Dashboard'
-import CategoriesManagement from './pages/admin/CategoriesManagement'
-import OrdersManagement from './pages/admin/OrdersManagement'
-import ProductsManagement from './pages/admin/ProductsManagement'
-import InventoryManagement from './pages/admin/InventoryManagement'
-import UsersManagement from './pages/admin/UsersManagement'
-import OffersManagement from './pages/admin/OffersManagement'
-import OfferFormPage from './pages/admin/OfferFormPage'
-import PaymentSettings from './pages/admin/PaymentSettings'
-import DeliveryDashboard from './pages/delivery/DeliveryDashboard'
-import DeliveryOrderDetail from './pages/delivery/DeliveryOrderDetail'
-import DeliveryHistory from './pages/delivery/DeliveryHistory'
-import DeliveryPartnerTracking from './pages/admin/DeliveryPartnerTracking'
-import ProductCreatePage from './pages/admin/ProductCreatePage'
-import ProductEditPage from './pages/admin/ProductEditPage'
-import ReturnManagement from './pages/admin/ReturnManagement'
-import AdvertisementsManagement from './pages/admin/AdvertisementsManagement'
-import BillGenerator from './pages/admin/BillGenerator'
-import AnnouncementsManagement from './pages/admin/AnnouncementsManagement'
+import OrderPlaced from './pages/customer/OrderPlaced'
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
+const CategoriesManagement = lazy(() => import('./pages/admin/CategoriesManagement'))
+const OrdersManagement = lazy(() => import('./pages/admin/OrdersManagement'))
+const ProductsManagement = lazy(() => import('./pages/admin/ProductsManagement'))
+const InventoryManagement = lazy(() => import('./pages/admin/InventoryManagement'))
+const UsersManagement = lazy(() => import('./pages/admin/UsersManagement'))
+const OffersManagement = lazy(() => import('./pages/admin/OffersManagement'))
+const OfferFormPage = lazy(() => import('./pages/admin/OfferFormPage'))
+const PaymentSettings = lazy(() => import('./pages/admin/PaymentSettings'))
+const DeliveryDashboard = lazy(() => import('./pages/delivery/DeliveryDashboard'))
+const DeliveryOrderDetail = lazy(() => import('./pages/delivery/DeliveryOrderDetail'))
+const DeliveryHistory = lazy(() => import('./pages/delivery/DeliveryHistory'))
+const DeliveryPartnerTracking = lazy(() => import('./pages/admin/DeliveryPartnerTracking'))
+const ProductCreatePage = lazy(() => import('./pages/admin/ProductCreatePage'))
+const ProductEditPage = lazy(() => import('./pages/admin/ProductEditPage'))
+const ReturnManagement = lazy(() => import('./pages/admin/ReturnManagement'))
+const AdvertisementsManagement = lazy(() => import('./pages/admin/AdvertisementsManagement'))
+const BillGenerator = lazy(() => import('./pages/admin/BillGenerator'))
+const AnnouncementsManagement = lazy(() => import('./pages/admin/AnnouncementsManagement'))
 
 function isAdminPreviewMode() {
   return import.meta.env.DEV && typeof window !== 'undefined'
@@ -95,6 +101,7 @@ function AppRoutes() {
   return (
     <>
       <ScrollToTop />
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Spinner /></div>}>
       <Routes>
       <Route path="/staff/login" element={<AdminLoginRoute><Login /></AdminLoginRoute>} />
       <Route path="/login" element={<Navigate to="/staff/login" replace />} />
@@ -103,16 +110,19 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/categories" element={<ProductListing />} />
+        <Route path="/categories" element={<Categories />} />
         <Route path="/search" element={<ProductListing />} />
-        <Route path="/account" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
+        <Route path="/account" element={<Account />} />
+        <Route path="/bulk-enquiry" element={<BulkEnquiry />} />
+        <Route path="/support" element={<Support />} />
         <Route path="/products" element={<ProductListing />} />
         <Route path="/products/:slug" element={<ProductDetails />} />
         <Route path="/offers" element={<Offers />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
-        <Route path="/orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
-        <Route path="/orders/:id" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
+        <Route path="/orders" element={<MyOrders />} />
+        <Route path="/orders/:id" element={<OrderTracking />} />
+        <Route path="/order-placed/:id" element={<OrderPlaced />} />
       </Route>
       <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
         <Route index element={<Dashboard />} />
@@ -144,6 +154,7 @@ function AppRoutes() {
         <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="*" element={<RoleRedirect />} />
       </Routes>
+      </Suspense>
     </>
   )
 }
