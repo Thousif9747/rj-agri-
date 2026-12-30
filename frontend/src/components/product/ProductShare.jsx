@@ -90,22 +90,19 @@ export default function ProductShare({ name, price, variantName, slug, showToast
 
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
   const smsHref = `sms:${isIOS ? '&' : '?'}body=${encodeURIComponent(shareDetails.message)}`
-  const itemClass = 'flex min-h-11 w-full items-center gap-3 border-b border-slate-100 px-4 text-left text-sm font-bold text-slate-700 transition last:border-b-0 hover:bg-green-50 hover:text-green-800 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-yellow-400'
+  const itemClass = 'flex min-h-10 w-full items-center gap-2.5 border-b border-[#E5E7EB] px-3.5 text-left text-xs font-bold text-[#17251C] transition last:border-b-0 hover:bg-[#EAF5E3] hover:text-[#087F08] focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#087F08]'
 
   return (
-    <div ref={rootRef} className="relative mt-4 inline-block max-w-full">
+    <div ref={rootRef} className="relative inline-block max-w-full">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen(value => !value)}
-        className="group flex min-h-11 items-center gap-2.5 border border-green-800/15 bg-gradient-to-r from-green-800 to-green-700 py-1.5 pl-1.5 pr-4 text-xs font-black uppercase tracking-[.1em] text-white shadow-[0_7px_18px_rgba(21,128,61,.22)] transition duration-200 hover:-translate-y-0.5 hover:from-green-700 hover:to-green-600 hover:shadow-[0_10px_24px_rgba(21,128,61,.3)] active:translate-y-0 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 motion-reduce:transform-none motion-reduce:transition-none"
+        className="group inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#087F08]/15 bg-[#EAF5E3] px-3 text-[11px] font-extrabold uppercase tracking-wide text-[#064B20] transition hover:bg-[#087F08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F08]"
       >
-        <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
-          <Share2 size={17} strokeWidth={2.5} className="transition-transform duration-200 group-hover:rotate-[-8deg] group-hover:scale-110 motion-reduce:transform-none" aria-hidden="true" />
-          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-green-700 bg-yellow-400 shadow-[0_0_0_2px_rgba(250,204,21,.16)]" aria-hidden="true" />
-        </span>
-        Share product
+        <Share2 size={14} strokeWidth={2.2} aria-hidden="true" />
+        Share
       </button>
 
       {open && (
@@ -113,12 +110,12 @@ export default function ProductShare({ name, price, variantName, slug, showToast
           id={menuId}
           role="group"
           aria-label="Share product options"
-          className="absolute left-0 top-[calc(100%+.65rem)] z-40 w-[min(18rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] border border-green-900/10 bg-white shadow-[0_18px_44px_rgba(15,38,20,.2)]"
+          className="absolute left-0 top-[calc(100%+.5rem)] z-40 w-[min(14rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[var(--radius-md)] border border-[#E5E7EB] bg-white shadow-[0_12px_32px_rgba(6,75,32,.14)]"
         >
-          <p className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-[10px] font-black uppercase tracking-[.16em] text-slate-500">Send this product</p>
+          <p className="border-b border-[#E5E7EB] bg-[#F8FAF7] px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-[#647067]">Send this product</p>
           {typeof navigator.share === 'function' && (
             <button type="button" onClick={nativeShare} className={itemClass}>
-              <Share2 size={18} className="text-green-700" aria-hidden="true" /> Share via device
+              <Share2 size={16} className="text-[#087F08]" aria-hidden="true" /> Share via device
             </button>
           )}
           <a
@@ -128,13 +125,13 @@ export default function ProductShare({ name, price, variantName, slug, showToast
             onClick={() => setOpen(false)}
             className={itemClass}
           >
-            <MessageCircle size={18} className="text-green-700" aria-hidden="true" /> WhatsApp
+            <MessageCircle size={16} className="text-[#16A34A]" aria-hidden="true" /> WhatsApp
           </a>
           <a href={smsHref} onClick={() => setOpen(false)} className={itemClass}>
-            <Send size={18} className="text-green-700" aria-hidden="true" /> SMS
+            <Send size={16} className="text-[#087F08]" aria-hidden="true" /> SMS
           </a>
           <button type="button" onClick={copyLink} className={itemClass}>
-            <Copy size={18} className="text-green-700" aria-hidden="true" />
+            <Copy size={16} className="text-[#087F08]" aria-hidden="true" />
             Copy link
           </button>
         </div>

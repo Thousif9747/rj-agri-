@@ -179,22 +179,18 @@ export default function AgriProductDetail({ product }) {
               {saving > 0 && <p className="mt-3 text-sm font-semibold text-green-700">You save {money(saving)} on this pack</p>}
             </section>
 
-            {variants.length > 0 && <fieldset className="min-w-0 border-t border-slate-200 py-5">
-              <legend className="sr-only">Choose pack</legend>
-              <div className="mb-3 flex min-w-0 items-end justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-extrabold uppercase tracking-[.14em] text-slate-800">Choose pack</p>
-                  <p className="mt-1 text-xs text-slate-500">Compare sizes and select one</p>
-                </div>
-                {variant?.name && <span className="max-w-[45%] truncate text-right text-xs font-bold text-green-700">{variant.name}</span>}
+            {variants.length > 0 && <fieldset className="min-w-0 border-t border-[#E5E7EB] py-4">
+              <legend className="sr-only">Select pack</legend>
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#17251C]">Select Pack</p>
+                {variant?.name && <span className="max-w-[50%] truncate text-[11px] font-bold text-[#087F08]">{variant.name}</span>}
               </div>
-              <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
                 {variants.map(v => {
                   const isSelected = variant?.id === v.id
                   const isUnavailable = v.is_available === false || (v.stock != null && Number(v.stock) <= 0)
                   const variantPrice = v.price != null && v.price !== '' ? Number(v.price) : null
                   const variantMrp = v.mrp != null && v.mrp !== '' ? Number(v.mrp) : null
-                  const variantSaving = variantPrice != null && variantMrp > variantPrice ? variantMrp - variantPrice : 0
                   const variantName = v.name || v.label || v.sku
 
                   return <button
@@ -203,28 +199,28 @@ export default function AgriProductDetail({ product }) {
                     onClick={() => setVariant(v)}
                     disabled={isUnavailable}
                     aria-pressed={isSelected}
-                    className={`group relative min-h-[88px] min-w-0 overflow-hidden border p-3 text-left transition duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 disabled:cursor-not-allowed ${
+                    className={`min-w-0 rounded-[var(--radius-button)] border p-2.5 text-left transition duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F08] disabled:cursor-not-allowed ${
                       isSelected
-                        ? 'border-green-700 bg-green-50 shadow-[0_3px_0_#15803d]'
+                        ? 'border-[#087F08] bg-[#EAF5E3]'
                         : isUnavailable
-                          ? 'border-slate-200 bg-slate-100 text-slate-400 opacity-70'
-                          : 'border-slate-300 bg-white hover:-translate-y-0.5 hover:border-green-600 hover:shadow-md'
+                          ? 'border-[#E5E7EB] bg-[#F8FAF7] text-[#647067] opacity-70'
+                          : 'border-[#E5E7EB] bg-white hover:border-[#087F08]/60'
                     }`}
                   >
-                    <span className={`absolute inset-y-0 left-0 w-1 transition-colors ${isSelected ? 'bg-yellow-400' : 'bg-transparent group-hover:bg-green-100'}`} aria-hidden="true" />
-                    <span className="flex min-w-0 items-start justify-between gap-2">
-                      <span className={`min-w-0 break-words text-sm font-black leading-tight ${isSelected ? 'text-green-900' : isUnavailable ? 'text-slate-500' : 'text-slate-900'}`}>
+                    <span className="flex min-w-0 items-start justify-between gap-1.5">
+                      <span className={`min-w-0 truncate text-xs font-bold ${isSelected ? 'text-[#064B20]' : isUnavailable ? 'text-[#647067]' : 'text-[#17251C]'}`}>
                         {variantName}
                       </span>
-                      {isSelected && <span className="flex h-5 w-5 shrink-0 items-center justify-center bg-green-700 text-yellow-300" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>}
+                      {isSelected && <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#087F08] text-white" aria-hidden="true"><Check size={11} strokeWidth={3} /></span>}
                     </span>
-                    {variantPrice != null && <span className={`mt-2 block text-base font-black leading-none ${isSelected ? 'text-green-800' : isUnavailable ? 'text-slate-500' : 'text-slate-900'}`}>{money(variantPrice)}</span>}
-                    <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-bold uppercase tracking-wide">
-                      {variantMrp > variantPrice && <span className="text-slate-400 line-through">{money(variantMrp)}</span>}
-                      {variantSaving > 0 && <span className="text-green-700">Save {money(variantSaving)}</span>}
+                    <span className={`mt-1 block text-sm font-extrabold leading-none ${isSelected ? 'text-[#064B20]' : isUnavailable ? 'text-[#647067]' : 'text-[#17251C]'}`}>
+                      {variantPrice != null ? money(variantPrice) : ''}
+                    </span>
+                    <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[10px] font-semibold">
+                      {variantMrp > variantPrice && <span className="text-[#647067] line-through">{money(variantMrp)}</span>}
                       {isUnavailable
-                        ? <span className="text-red-700">Out of stock</span>
-                        : v.stock != null && <span className="text-slate-500">{v.stock} left</span>}
+                        ? <span className="text-[#DC2626]">Out of stock</span>
+                        : v.stock != null && <span className="text-[#647067]">{v.stock} left</span>}
                     </span>
                   </button>
                 })}
