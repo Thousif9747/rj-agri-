@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useMemo } from 'react'
+import { getCategoryArt } from '../utils/categoryArt'
 
 export default function CategoryGrid({ categories = [], title = 'Categories', viewAllPath = '/categories' }) {
   const displayCategories = useMemo(
@@ -30,8 +31,10 @@ export default function CategoryGrid({ categories = [], title = 'Categories', vi
             <div
               className="w-12 h-12 rounded-[var(--radius-sm)] bg-[#EAF5E3] flex items-center justify-center overflow-hidden"
             >
-              {cat.image ? (
-                <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" loading="lazy" />
+              {getCategoryArt(cat) ? (
+                <img src={getCategoryArt(cat)} alt={cat.name} className="w-full h-full object-contain" loading="lazy" />
+              ) : cat.image_url || cat.image ? (
+                <img src={cat.image_url || cat.image} alt={cat.name} className="w-full h-full object-cover" loading="lazy" />
               ) : (
                 <span className="text-[#087F08] font-black text-xs">{cat.name.charAt(0)}</span>
               )}

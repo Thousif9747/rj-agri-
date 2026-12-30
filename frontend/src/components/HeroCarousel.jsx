@@ -52,6 +52,7 @@ export default function HeroCarousel({ slides = [] }) {
             src={slide.image}
             alt={slide.headline || 'Hero banner'}
             className="w-full h-full object-cover"
+            style={{ objectPosition: slide.objectPosition || 'center' }}
             loading="lazy"
           />
         ) : (

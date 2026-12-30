@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { get, extractList } from '../../api/client'
 import { Search, ChevronRight, ArrowLeft } from 'lucide-react'
 import { isHiddenStorefrontCategory } from '../../utils/catalogPresentation'
+import { getCategoryArt } from '../../utils/categoryArt'
 
 const SUBTITLES = {
   'shade-net': 'All types & sizes',
@@ -71,8 +72,10 @@ export default function Categories() {
               className="flex items-center gap-3 p-2.5 rounded-[var(--radius-md)] bg-white border border-[#E5E7EB] hover:border-[#087F08] shadow-card transition-all"
             >
               <div className="w-16 h-16 rounded-[var(--radius-sm)] bg-[#EAF5E3] overflow-hidden shrink-0 flex items-center justify-center">
-                {cat.image ? (
-                  <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" loading="lazy" />
+                {getCategoryArt(cat) ? (
+                  <img src={getCategoryArt(cat)} alt={cat.name} className="w-full h-full object-contain" loading="lazy" />
+                ) : cat.image_url || cat.image ? (
+                  <img src={cat.image_url || cat.image} alt={cat.name} className="w-full h-full object-cover" loading="lazy" />
                 ) : (
                   <span className="text-[#087F08] font-black text-lg">{cat.name.charAt(0)}</span>
                 )}
