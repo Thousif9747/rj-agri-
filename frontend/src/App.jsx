@@ -103,6 +103,9 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/categories" element={<ProductListing />} />
+        <Route path="/search" element={<ProductListing />} />
+        <Route path="/account" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
         <Route path="/products" element={<ProductListing />} />
         <Route path="/products/:slug" element={<ProductDetails />} />
         <Route path="/offers" element={<Offers />} />
