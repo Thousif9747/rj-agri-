@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { get, extractList } from '../../api/client'
-import { ChevronLeft, ChevronRight, Megaphone, ArrowRight, CheckCircle2, Droplets, Sprout, Package } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Megaphone, ArrowRight, Droplets, Sprout, Package } from 'lucide-react'
 import ProductCard from '../../components/ProductCard'
 import CompactCategoryStrip from '../../components/CompactCategoryStrip'
 import HeroCarousel from '../../components/HeroCarousel'
 import { isHiddenStorefrontCategory, normalizeSlug, getCategorySlug } from '../../utils/catalogPresentation'
 import { getCategoryArt } from '../../utils/categoryArt'
 
-const HERO_IMAGE = '/images/hero-farmer.jpg'
 const IRRIGATION_IMAGE = 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&q=80&w=900'
 
 export default function Home() {
@@ -39,15 +38,7 @@ export default function Home() {
   )
 
   const heroSlides = useMemo(() => {
-    const slides = [{
-      image: HERO_IMAGE,
-      headline: 'Grow Smarter Farm Better with RJ Agri Mart',
-      subtext: 'Quality Products • Best Prices • Fast Delivery',
-      link: '/products',
-      tag: 'Agri Inputs',
-      objectPosition: 'right center',
-    }]
-    const active = advertisements
+    return advertisements
       .filter((a) => a?.is_active && a.image_url)
       .sort((a, b) => Number(a.display_order || 0) - Number(b.display_order || 0))
       .map((a) => ({
@@ -57,7 +48,6 @@ export default function Home() {
         objectPosition: a.object_position || 'center',
         isAdvertisement: true,
       }))
-    return [...slides, ...active]
   }, [advertisements])
 
   const trendingProducts = useMemo(() => {
@@ -123,25 +113,23 @@ export default function Home() {
       {/* Desktop hero: farmer banner + two promo cards */}
       <section className="hidden md:block max-w-7xl mx-auto px-4 lg:px-8 pt-4">
         <div className="grid grid-cols-3 gap-4">
-          <div className="col-span-2 relative rounded-[var(--radius-banner)] overflow-hidden min-h-[320px] bg-gradient-to-r from-[#064B20] via-[#087F08] to-[#65B32E]">
-            <img src="/images/hero-farmer.jpg" alt="Indian farmer with RJ Agri Mart" className="absolute right-0 top-0 h-full w-[58%] object-cover object-top" />
-            <div
-              className="absolute inset-0"
-              style={{ background: 'linear-gradient(90deg, #064B20 0%, #064B20 38%, rgba(6,75,32,0.82) 50%, rgba(6,75,32,0) 74%)' }}
-            />
-            <div className="relative p-7 max-w-lg flex flex-col justify-center h-full">
-              <h1 className="text-white text-4xl font-black leading-tight drop-shadow">
-                Grow Smarter<br />Farm Better<br /><span className="text-[#FF6B00]">with RJ Agri Mart</span>
-              </h1>
-              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-white text-xs font-bold">
-                <span className="flex items-center gap-1"><CheckCircle2 size={15} className="text-[#65B32E]" /> Quality Products</span>
-                <span className="flex items-center gap-1"><CheckCircle2 size={15} className="text-[#65B32E]" /> Best Prices</span>
-                <span className="flex items-center gap-1"><CheckCircle2 size={15} className="text-[#65B32E]" /> Fast Delivery</span>
-              </div>
-              <Link to="/products" className="btn-orange mt-6 w-fit !rounded-full !px-6">
-                Shop Farming Essentials <ArrowRight size={16} className="ml-2" />
+          <div className="col-span-2 relative rounded-[var(--radius-banner)] overflow-hidden min-h-[320px] bg-[#EAF5E3] flex items-center justify-center">
+            {heroSlides[0] ? (
+              <Link to={heroSlides[0].link} className="block w-full h-full" aria-label="Open advertisement">
+                <img
+                  src={heroSlides[0].image}
+                  alt={heroSlides[0].headline || 'RJ Agri Mart advertisement'}
+                  className="w-full h-full object-contain"
+                />
               </Link>
-            </div>
+            ) : (
+              <div className="p-7 text-center">
+                <h1 className="text-3xl font-black text-[#064B20]">Grow Smarter, Farm Better with RJ Agri Mart</h1>
+                <Link to="/products" className="btn-orange mt-5 !rounded-full !px-6">
+                  Shop Farming Essentials <ArrowRight size={16} className="ml-2" />
+                </Link>
+              </div>
+            )}
           </div>
           <div className="grid grid-rows-2 gap-4">
             <Link to="/products?category=shade-net" className="relative rounded-[var(--radius-banner)] overflow-hidden bg-gradient-to-br from-[#087F08] to-[#064B20] p-5 flex flex-col justify-end">
