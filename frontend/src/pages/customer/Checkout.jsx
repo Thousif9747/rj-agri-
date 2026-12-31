@@ -424,6 +424,14 @@ export default function Checkout() {
                       </div>
                     )}
                   </div>
+                  {paymentConfig.upi_id && (
+                    <a
+                      href={`upi://pay?pa=${encodeURIComponent(paymentConfig.upi_id)}&pn=${encodeURIComponent('RJ Agri Mart')}&am=${Number(grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent('RJ Agri Mart Order')}`}
+                      className="btn-green w-full !min-h-11 !text-sm"
+                    >
+                      Pay using UPI app <ArrowRight size={16} className="ml-2" />
+                    </a>
+                  )}
                   <div>
                     <label className="block text-xs font-bold text-[#17251C] mb-1">Payment method used (if already paid)</label>
                     <select value={chosenMethod} onChange={e => setChosenMethod(e.target.value)} className="w-full rounded-lg border border-[#E5E7EB] px-3 py-2.5 text-sm">

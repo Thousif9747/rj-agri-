@@ -6,6 +6,7 @@ import ProductCard from '../../components/ProductCard'
 import CompactCategoryStrip from '../../components/CompactCategoryStrip'
 import HeroCarousel from '../../components/HeroCarousel'
 import { isHiddenStorefrontCategory, normalizeSlug, getCategorySlug } from '../../utils/catalogPresentation'
+import { getCategoryArt } from '../../utils/categoryArt'
 
 const HERO_IMAGE = '/images/hero-farmer.jpg'
 const IRRIGATION_IMAGE = 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&q=80&w=900'
@@ -64,6 +65,27 @@ export default function Home() {
       .sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || Number(b.is_active) - Number(a.is_active))
       .slice(0, 8)
   }, [products])
+
+  // Group real products by category, up to 4 per category with attractive section headings
+  const categorySections = useMemo(() => {
+    const bySlug = new Map()
+    products.forEach((p) => {
+      if (p.is_active === false) return
+      const slug = normalizeSlug(getCategorySlug(p))
+      if (!slug) return
+      if (!bySlug.has(slug)) bySlug.set(slug, [])
+      bySlug.get(slug).push(p)
+    })
+    return visibleCategories
+      .map((cat) => {
+        const slug = normalizeSlug(cat.slug)
+        const items = (bySlug.get(slug) || []).slice(0, 4)
+        return items.length ? { category: cat, slug, items } : null
+      })
+      .filter(Boolean)
+      .sort((a, b) => Number(a.category.display_order || 0) - Number(b.category.display_order || 0)
+        || a.category.name.localeCompare(b.category.name))
+  }, [products, visibleCategories])
 
   if (loading) {
     return (
@@ -181,6 +203,36 @@ export default function Home() {
           {trendingProducts.map((product) => <ProductCard key={product.id} product={product} />)}
         </div>
       </section>
+
+      {/* Category-wise product sections: 4 top products from each category */}
+      {categorySections.map(({ category, slug, items }) => {
+        const art = getCategoryArt(category)
+        return (
+          <section key={category.id || slug} className="max-w-7xl mx-auto px-3 md:px-4 lg:px-8 mt-6 md:mt-8">
+            <div className="flex items-end justify-between gap-3 mb-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 md:w-12 md:h-12 rounded-[var(--radius-sm)] bg-[#EAF5E3] flex items-center justify-center overflow-hidden shrink-0 border border-[#087F08]/10">
+                  {art ? (
+                    <img src={art} alt="" className="w-full h-full object-contain" loading="lazy" />
+                  ) : (
+                    <Sprout size={22} className="text-[#087F08]" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-base md:text-xl font-black text-[#17251C] truncate">{category.name}</h2>
+                  <p className="text-[11px] md:text-xs text-[#647067]">Top picks from our {category.name} collection</p>
+                </div>
+              </div>
+              <Link to={`/products?category=${encodeURIComponent(slug)}`} className="text-xs font-bold text-[#087F08] hover:underline whitespace-nowrap">
+                View All →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+              {items.map((product) => <ProductCard key={product.id} product={product} />)}
+            </div>
+          </section>
+        )
+      })}
 
     </div>
   )
