@@ -649,7 +649,9 @@ export default function OrderTracking() {
                       <div className="bg-gray-50 rounded-lg px-4 py-3 text-sm font-mono font-semibold text-gray-800 border border-gray-200 inline-block">
                         {payment.upi_id}
                       </div>
-                      <p className="text-xs text-gray-400 mt-2">Send payment directly to this UPI ID from any UPI app.</p>
+                      <p className="text-xs text-gray-500 mt-2">On mobile, choose GPay, PhonePe, Paytm, or another installed UPI app.</p>
+                      <a className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#087F08] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#064B20]" href={`upi://pay?${new URLSearchParams({ pa: payment.upi_id, pn: 'RJ Agri Mart', am: String(payment.expected_amount), cu: 'INR', tn: order.order_number })}`}>Pay using a UPI app</a>
+                      <p className="mt-3 text-xs text-gray-600">Before confirming payment, check that the receiver is RJ Agri Mart and the amount matches your order. If either is different, do not pay.</p>
                     </div>
                   </div>
                 )}

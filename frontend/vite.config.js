@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const devApiTarget = process.env.VITE_DEV_API_TARGET || 'https://rjagrimart.com'
+
 export default defineConfig({
   plugins: [
     react(),
@@ -29,8 +31,8 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     proxy: {
-      '/api': 'https://rjagrimart.com',
-      '/media': 'https://rjagrimart.com',
+      '/api': devApiTarget,
+      '/media': devApiTarget,
     },
   },
   build: { outDir: 'dist', sourcemap: false },

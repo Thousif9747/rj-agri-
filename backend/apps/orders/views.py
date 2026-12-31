@@ -205,6 +205,13 @@ class OrderViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         payment_method = request.data.get('payment_method', 'online')
+        config_payment = Payment.objects.filter(order__isnull=True).first()
+        mode = config_payment.checkout_mode if config_payment else 'both'
+        allowed = ['cod'] if mode in ('both', 'cod') else []
+        if mode in ('both', 'online') and config_payment and (config_payment.upi_id or config_payment.qr_code_image):
+            allowed.append('online')
+        if payment_method not in allowed:
+            return Response({'detail': 'This payment method is not available. Please refresh checkout.'}, status=status.HTTP_400_BAD_REQUEST)
 
         customer_gst = getattr(request.user.profile, 'gst_number', '') if hasattr(request.user, 'profile') else ''
         admin_user = User.objects.filter(
@@ -346,7 +353,6 @@ class OrderViewSet(viewsets.ModelViewSet):
                 expires_at=datetime.now(),
             )
 
-            config_payment = Payment.objects.filter(order__isnull=True).first()
             if config_payment:
                 payment.qr_code_image = config_payment.qr_code_image
                 payment.upi_id = config_payment.upi_id

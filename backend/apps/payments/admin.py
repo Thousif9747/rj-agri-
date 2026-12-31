@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import Payment, PaymentProof, PaymentStatusHistory, Receipt, PaymentConfig, PaymentConfig
+from .models import Payment, PaymentProof, PaymentStatusHistory, Receipt, PaymentConfig
 
 
 class PaymentProofInline(admin.TabularInline):
@@ -36,7 +36,7 @@ class PaymentConfigAdmin(admin.ModelAdmin):
     list_display = ['config_badge_sm', 'qr_code_thumb', 'upi_id', 'bank_summary', 'updated_at']
     fieldsets = [
         ('⚙️ Global Payment Configuration', {
-            'fields': ['config_badge', 'qr_code_preview', 'upi_id', 'payment_details'],
+            'fields': ['config_badge', 'checkout_mode', 'qr_code_preview', 'upi_id', 'payment_details'],
             'description': 'This is the global payment configuration. Customers see these methods during checkout. Changes here apply to all FUTURE orders.',
         }),
     ]

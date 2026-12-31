@@ -27,10 +27,16 @@ async function request(endpoint, options = {}) {
         return request(endpoint, { ...options, _retry: true })
       }
     }
-    sessionStorage.setItem('redirect_after_login', window.location.pathname)
+    const wasSignedIn = Boolean(token)
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
-    window.location.href = /^\/(admin|delivery)(?:\/|$)/.test(window.location.pathname) ? '/staff/login' : '/'
+    if (/^\/(admin|delivery)(?:\/|$)/.test(window.location.pathname)) {
+      sessionStorage.setItem('redirect_after_login', window.location.pathname)
+      window.location.href = '/staff/login'
+    } else if (wasSignedIn) {
+      // Reload the current storefront page so auth and cart state become guest state.
+      window.location.reload()
+    }
   }
 
   const text = await res.text()

@@ -8,6 +8,8 @@ import { AdminPageHeader } from '../../components/admin/AdminSurface'
 
 export default function PaymentSettings() {
   const [loading, setLoading] = useState(true)
+  const [checkoutMode, setCheckoutMode] = useState('both')
+  const [modeSaving, setModeSaving] = useState(false)
 
   // QR Code state
   const [qrFile, setQrFile] = useState(null)
@@ -34,6 +36,7 @@ export default function PaymentSettings() {
       .then(res => {
         if (res.ok) {
           setQrPreview(res.data.qr_code_image)
+          setCheckoutMode(res.data.checkout_mode || 'both')
           setUpiId(res.data.upi_id || '')
 
           const details = res.data.payment_details || ''
@@ -61,6 +64,21 @@ export default function PaymentSettings() {
       setQrFile(f)
       setQrPreview(URL.createObjectURL(f))
     }
+  }
+
+  async function saveCheckoutMode(e) {
+    e.preventDefault()
+    setModeSaving(true)
+    try {
+      const fd = new FormData()
+      fd.append('checkout_mode', checkoutMode)
+      const res = await patch('/payments/config/', fd)
+      if (!res.ok) throw new Error(res.data?.detail || 'Could not save payment methods')
+      setCheckoutMode(res.data.checkout_mode)
+      showToast({ title: 'Saved', message: 'Checkout payment methods updated', type: 'success' })
+    } catch (error) {
+      showToast({ title: 'Error', message: error.message, type: 'error' })
+    } finally { setModeSaving(false) }
   }
 
   async function saveQrCode(e) {
@@ -135,6 +153,18 @@ export default function PaymentSettings() {
       />
 
       <div className="grid gap-4 xl:grid-cols-2 2xl:gap-5">
+        <Card className="p-4 lg:p-5 bg-white/90 xl:col-span-2">
+          <form onSubmit={saveCheckoutMode} className="space-y-3">
+            <h2 className="text-base font-semibold text-gray-900">Checkout payment methods</h2>
+            <p className="text-xs text-gray-500">Choose which methods customers can use. UPI needs a saved UPI ID or QR code.</p>
+            <select value={checkoutMode} onChange={e => setCheckoutMode(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+              <option value="both">Cash on Delivery + UPI / GPay</option>
+              <option value="cod">Cash on Delivery only</option>
+              <option value="online">UPI / GPay only</option>
+            </select>
+            <Button type="submit" disabled={modeSaving} size="sm">{modeSaving ? 'Saving...' : 'Save payment methods'}</Button>
+          </form>
+        </Card>
         <Card className="p-4 lg:p-5 bg-white/90">
           <div className="flex items-start gap-4">
             <span className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 text-sm font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>

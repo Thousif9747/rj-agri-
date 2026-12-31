@@ -51,10 +51,10 @@ export default function Home() {
       .sort((a, b) => Number(a.display_order || 0) - Number(b.display_order || 0))
       .map((a) => ({
         image: a.image_url,
-        headline: a.title || 'Featured at RJ Agri Mart',
-        subtext: 'Discover this featured offer, selected for the RJ Agri Mart community.',
+        headline: a.title || 'Advertisement',
         link: a.link_url?.trim() || '/products',
-        tag: 'Featured',
+        objectPosition: a.object_position || 'center',
+        isAdvertisement: true,
       }))
     return [...slides, ...active]
   }, [advertisements])

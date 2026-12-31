@@ -46,7 +46,8 @@ export default function HeroCarousel({ slides = [] }) {
   return (
     <section className="relative w-full overflow-hidden rounded-[var(--radius-banner)] border border-[#E5E7EB] bg-white shadow-card">
       {/* Hero image / banner */}
-      <div className="relative w-full h-[200px] md:h-[320px]">
+      <div className={`relative w-full ${slide?.isAdvertisement ? 'h-[270px] md:h-[360px]' : 'h-[200px] md:h-[320px]'}`}
+        onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
         {slide?.image ? (
           <img
             src={slide.image}
@@ -60,9 +61,8 @@ export default function HeroCarousel({ slides = [] }) {
             <span className="text-[#647067] text-sm">Banner image</span>
           </div>
         )}
-        {/* Overlay gradient */}
+        {!slide?.isAdvertisement && <>
         <div className="absolute inset-0 bg-gradient-to-t from-[#064B20]/70 to-transparent" />
-        {/* Content overlay */}
         <div className="absolute inset-0 flex flex-col justify-end p-4 md:p-6">
           {slide?.tag && (
             <span className="mb-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#087F08]/10 text-[#087F08] text-[10px] font-black uppercase tracking-wider">
@@ -88,6 +88,10 @@ export default function HeroCarousel({ slides = [] }) {
             </button>
           )}
         </div>
+        </>}
+        {slide?.isAdvertisement && slide.link && (
+          <a href={slide.link} className="absolute inset-0" aria-label={`Open ${slide.headline}`} />
+        )}
         {playing && slides.length > 1 && (
           <button
             type="button"
@@ -116,13 +120,6 @@ export default function HeroCarousel({ slides = [] }) {
         </div>
       )}
 
-      {/* Touch handlers */}
-      <div
-        className="absolute inset-0 z-10"
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-      />
     </section>
   )
 }

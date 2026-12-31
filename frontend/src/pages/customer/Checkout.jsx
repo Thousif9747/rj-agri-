@@ -53,7 +53,10 @@ export default function Checkout() {
       setFetchingConfig(true)
       get('/payments/config/')
         .then(res => {
-          if (res.ok) setPaymentConfig(res.data)
+          if (res.ok) {
+            setPaymentConfig(res.data)
+            setPaymentMethod(current => res.data.available_methods?.includes(current) ? current : (res.data.available_methods?.[0] || ''))
+          }
           else setPaymentConfig(null)
         })
         .catch(() => setPaymentConfig(null))
@@ -162,10 +165,8 @@ export default function Checkout() {
 
   function handleContinueToReview() {
     setError('')
-    if (paymentMethod === 'online') {
-      if (!proofFile) { setError('Please upload a payment proof screenshot or PDF'); return }
-      if (!chosenMethod) { setError('Please select the payment method you used'); return }
-    }
+    if (!paymentConfig?.available_methods?.includes(paymentMethod)) { setError('Select an available payment method.'); return }
+    if (paymentMethod === 'online' && proofFile && !chosenMethod) { setError('Select the payment method you used for the uploaded proof.'); return }
     setStep(3)
   }
 
@@ -361,7 +362,7 @@ export default function Checkout() {
           <section className="rounded-[var(--radius-md)] bg-white border border-[#E5E7EB] p-5 shadow-card">
             <h2 className="text-base font-extrabold text-[#17251C] mb-3">Select Payment Method</h2>
             <div className="space-y-2.5">
-              <button
+              {paymentConfig?.available_methods?.includes('online') && <button
                 type="button"
                 onClick={() => setPaymentMethod('online')}
                 className={`w-full flex items-center gap-3 p-4 rounded-[var(--radius-sm)] border-2 text-left ${paymentMethod === 'online' ? 'border-[#087F08] bg-[#EAF5E3]' : 'border-[#E5E7EB] bg-white'}`}
@@ -373,9 +374,9 @@ export default function Checkout() {
                   <p className="text-sm font-extrabold text-[#17251C]">UPI (GPay, PhonePe, Paytm)</p>
                   <p className="text-xs text-[#647067]">Scan QR / UPI ID / Bank Transfer</p>
                 </div>
-              </button>
+              </button>}
 
-              <button
+              {paymentConfig?.available_methods?.includes('cod') && <button
                 type="button"
                 onClick={() => setPaymentMethod('cod')}
                 className={`w-full flex items-center gap-3 p-4 rounded-[var(--radius-sm)] border-2 text-left ${paymentMethod === 'cod' ? 'border-[#087F08] bg-[#EAF5E3]' : 'border-[#E5E7EB] bg-white'}`}
@@ -387,14 +388,15 @@ export default function Checkout() {
                   <p className="text-sm font-extrabold text-[#17251C]">Cash on Delivery (COD)</p>
                   <p className="text-xs text-[#647067]">Pay when your order arrives</p>
                 </div>
-              </button>
+              </button>}
+              {!fetchingConfig && paymentConfig?.available_methods?.length === 0 && <p className="text-sm text-red-600">No payment method is configured. Please contact the shop.</p>}
             </div>
           </section>
 
           {paymentMethod === 'online' && (
             <section className="rounded-[var(--radius-md)] bg-white border border-[#E5E7EB] p-5 shadow-card space-y-4">
-              <h2 className="text-base font-extrabold text-[#17251C]">Upload Payment Proof</h2>
-              <p className="text-xs text-[#647067]">Pay {formatPrice(grandTotal)} using the merchant details below, then upload your receipt screenshot.</p>
+              <h2 className="text-base font-extrabold text-[#17251C]">UPI / GPay payment</h2>
+              <p className="text-xs text-[#647067]">Place your order, then pay {formatPrice(grandTotal)} and upload your screenshot from the order page. The shop will verify it.</p>
               {fetchingConfig ? (
                 <p className="text-xs text-[#647067]">Loading payment details...</p>
               ) : paymentConfig ? (
@@ -423,7 +425,7 @@ export default function Checkout() {
                     )}
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#17251C] mb-1">Payment method used *</label>
+                    <label className="block text-xs font-bold text-[#17251C] mb-1">Payment method used (if already paid)</label>
                     <select value={chosenMethod} onChange={e => setChosenMethod(e.target.value)} className="w-full rounded-lg border border-[#E5E7EB] px-3 py-2.5 text-sm">
                       <option value="">-- Select method --</option>
                       {paymentConfig.qr_code_image && <option value="qr_code">UPI QR Code</option>}
@@ -432,7 +434,7 @@ export default function Checkout() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#17251C] mb-1">Screenshot / PDF *</label>
+                    <label className="block text-xs font-bold text-[#17251C] mb-1">Screenshot / PDF (optional now)</label>
                     <input type="file" accept="image/*,.pdf" onChange={e => setProofFile(e.target.files[0])} className="w-full text-xs text-[#647067] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#EAF5E3] file:text-[#064B20] file:font-bold" />
                   </div>
                   <div>

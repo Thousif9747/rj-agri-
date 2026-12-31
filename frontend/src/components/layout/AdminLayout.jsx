@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, ShoppingBag, Package, Boxes, Tags, Megaphone, RotateCcw,
-  Users, Truck, CreditCard, FolderTree, Search, Bell, Menu, X, LogOut,
+  Users, Truck, CreditCard, FolderTree, Search, Bell, Menu, X, LogOut, Flower2,
   ChevronRight, Activity, Command, ReceiptText,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -25,6 +25,7 @@ const groups = [
     { to: '/admin/offers', label: 'Offers', icon: Tags },
     { to: '/admin/advertisements', label: 'Advertisements', icon: Megaphone },
     { to: '/admin/announcements', label: 'Announcements', icon: Bell },
+    { to: '/admin/festival-themes', label: 'Festival themes', icon: Flower2 },
   ] },
   { label: 'Operations', links: [
     { to: '/admin/returns', label: 'Returns', icon: RotateCcw },

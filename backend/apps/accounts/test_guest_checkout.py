@@ -5,6 +5,8 @@ from rest_framework.test import APIClient
 from .models import User
 from apps.catalog.models import Category, Product
 from apps.orders.models import Order
+from apps.payments.models import Payment
+from django.utils import timezone
 
 
 class GuestCheckoutTests(TestCase):
@@ -38,6 +40,27 @@ class GuestCheckoutTests(TestCase):
         self.assertFalse(User.objects.exists())
         self.assertEqual(self.client.get('/api/payments/config/').status_code, 200)
         self.assertEqual(self.client.patch('/api/payments/config/', {'upi_id': 'bad'}, format='json').status_code, 401)
+
+    def test_admin_payment_mode_controls_guest_options_and_order_method(self):
+        config = Payment.objects.create(expected_amount=0, qr_reference='CONFIG-METHODS', expires_at=timezone.now(), checkout_mode='online', upi_id='merchant@upi')
+        response = self.client.get('/api/payments/config/')
+        self.assertEqual(response.data['available_methods'], ['online'])
+        data = self.session()
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + data['access'])
+        response = self.client.post('/api/orders/', {'payment_method': 'cod'}, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('payment method', response.data['detail'])
+        config.upi_id = ''
+        config.save(update_fields=['upi_id'])
+        self.assertEqual(self.client.get('/api/payments/config/').data['available_methods'], [])
+
+    def test_admin_can_switch_checkout_payment_methods(self):
+        admin = User.objects.create_user(email='admin@example.com', role='ADM')
+        self.client.force_authenticate(user=admin)
+        response = self.client.patch('/api/payments/config/', {'checkout_mode': 'cod'}, format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['available_methods'], ['cod'])
+        self.assertEqual(Payment.objects.get(order__isnull=True).checkout_mode, 'cod')
 
     @patch('apps.orders.views.check_postal_code_serviceability')
     def test_guest_places_and_tracks_order_without_registration(self, serviceability):

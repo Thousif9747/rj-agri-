@@ -61,7 +61,7 @@ export default function OrderPlaced() {
       </div>
 
       <Link to={`/orders/${id}`} className="block mt-6">
-        <button className="btn-orange w-full">Track Order <ArrowRight size={17} className="ml-2" /></button>
+        <button className="btn-orange w-full">{order?.payment?.chosen_method === 'cod' ? 'Track Order' : 'Pay by UPI / GPay and upload proof'} <ArrowRight size={17} className="ml-2" /></button>
       </Link>
       <Link to="/" className="block mt-3">
         <button className="btn-ghost w-full">Continue Shopping</button>

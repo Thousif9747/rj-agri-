@@ -66,7 +66,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def get_payment(self, obj):
         try:
-            return {'id': str(obj.payment.id), 'current_status': obj.payment.current_status}
+            return {'id': str(obj.payment.id), 'current_status': obj.payment.current_status, 'chosen_method': obj.payment.chosen_method}
         except Exception:
             return None
 

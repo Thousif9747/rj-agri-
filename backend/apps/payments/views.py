@@ -704,6 +704,9 @@ class PaymentViewSet(viewsets.ModelViewSet):
             if request.user.role != 'ADM':
                 return Response({'detail': 'Only admins can update payment config'}, status=status.HTTP_403_FORBIDDEN)
 
+            mode = request.data.get('checkout_mode')
+            if mode is not None and mode not in ('both', 'cod', 'online'):
+                return Response({'detail': 'Choose COD, UPI, or both.'}, status=status.HTTP_400_BAD_REQUEST)
             image = request.FILES.get('qr_code_image')
             upi_id = request.data.get('upi_id', '')
             payment_details = request.data.get('payment_details', '')
@@ -721,6 +724,8 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
             if image:
                 payment.qr_code_image = image
+            if mode is not None:
+                payment.checkout_mode = mode
             if 'upi_id' in request.data:
                 payment.upi_id = upi_id
             if 'payment_details' in request.data:
@@ -728,6 +733,8 @@ class PaymentViewSet(viewsets.ModelViewSet):
             payment.save()
 
             return Response({
+                'checkout_mode': payment.checkout_mode,
+                'available_methods': self.available_checkout_methods(payment),
                 'qr_code_image': request.build_absolute_uri(payment.qr_code_image.url) if payment.qr_code_image else None,
                 'upi_id': payment.upi_id or '',
                 'payment_details': payment.payment_details or '',
@@ -737,10 +744,20 @@ class PaymentViewSet(viewsets.ModelViewSet):
         payment = Payment.objects.filter(order__isnull=True).first()
 
         return Response({
+            'checkout_mode': payment.checkout_mode if payment else 'both',
+            'available_methods': self.available_checkout_methods(payment),
             'qr_code_image': request.build_absolute_uri(payment.qr_code_image.url) if payment and payment.qr_code_image else None,
             'upi_id': payment.upi_id if payment else '',
             'payment_details': payment.payment_details if payment else '',
         })
+
+    @staticmethod
+    def available_checkout_methods(payment):
+        mode = payment.checkout_mode if payment else 'both'
+        methods = ['cod'] if mode in ('both', 'cod') else []
+        if mode in ('both', 'online') and payment and (payment.upi_id or payment.qr_code_image):
+            methods.append('online')
+        return methods
 
 
 class PaymentProofViewSet(viewsets.ReadOnlyModelViewSet):

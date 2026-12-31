@@ -1,0 +1,27 @@
+.festival-shell{--festival-primary:#087f08;--festival-accent:#ff6b00;--festival-background:#fff8e8}
+.festival-shell .festival-banner{position:relative;display:flex;min-height:70px;align-items:center;justify-content:center;gap:16px;overflow:hidden;padding:12px 20px;border-bottom:3px solid var(--festival-accent);background:var(--festival-background);color:var(--festival-primary);text-align:center}
+.festival-banner>div{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px}
+.festival-banner strong{font-size:clamp(1rem,3vw,1.4rem);font-weight:900}
+.festival-banner span:not(.festival-banner-icon){font-size:clamp(.72rem,2vw,.9rem);font-weight:600}
+.festival-banner-icon{position:relative;z-index:1;color:var(--festival-accent);font-size:1.5rem}
+.festival-banner-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.19}
+.festival-shell header{border-bottom:2px solid var(--festival-accent)}
+.festival-toran{position:relative;z-index:2;height:82px;background-image:url('/images/festival/marigold-toran.png');background-repeat:repeat-x;background-size:auto 155px;background-position:center -12px;filter:drop-shadow(0 4px 4px #17251c33)}
+.festival-toran-jasmine{background-image:url('/images/festival/jasmine-mango-toran.png')}
+.festival-particles{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+.festival-particles span{position:absolute;top:-25px;left:var(--left);width:12px;height:12px;background:var(--festival-accent);opacity:0;animation:festival-fall var(--duration) linear var(--delay) infinite}
+.festival-effect-petals span{width:28px;height:28px;background:url('/images/festival/marigold-flower.png') center/contain no-repeat}
+.festival-effect-petals span:nth-child(3n){width:22px;height:22px}
+.festival-effect-leaves span{width:23px;height:36px;background:url('/images/festival/mango-leaf.png') center/contain no-repeat}
+.festival-effect-confetti span{width:8px;height:13px;border-radius:2px;background:var(--festival-accent)}
+.festival-effect-confetti span:nth-child(3n){background:var(--festival-primary)}
+.festival-effect-stars span{width:9px;height:9px;border-radius:50%;background:var(--festival-accent);box-shadow:0 0 9px 3px var(--festival-accent)}
+.festival-fireworks{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+.festival-fireworks span{position:absolute;top:12%;left:14%;width:min(24vw,190px);aspect-ratio:1;background:url('/images/festival/firework-burst.png') center/contain no-repeat;opacity:0;transform:scale(.15);animation:festival-burst 5.5s ease-out infinite}
+.festival-fireworks span:nth-child(2){top:23%;left:auto;right:8%;animation-delay:1.8s;filter:hue-rotate(35deg)}
+.festival-fireworks span:nth-child(3){top:50%;left:28%;animation-delay:3.6s;filter:hue-rotate(95deg)}
+@keyframes festival-fall{0%{opacity:0;transform:translate3d(0,-20px,0) rotate(0)}8%{opacity:.8}88%{opacity:.8}100%{opacity:0;transform:translate3d(55px,105vh,0) rotate(640deg)}}
+@keyframes festival-burst{0%,8%{opacity:0;transform:scale(.15)}19%{opacity:.85;transform:scale(1)}33%{opacity:0;transform:scale(1.18)}100%{opacity:0;transform:scale(1.18)}}
+@media(max-width:699px){.festival-toran{height:60px;background-size:auto 115px;background-position:center -10px}}
+@media(max-width:699px){.festival-fireworks span{width:120px}}
+@media(prefers-reduced-motion:reduce){.festival-particles,.festival-fireworks{display:none}}

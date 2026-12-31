@@ -186,7 +186,14 @@ export function CartProvider({ children }) {
   function clearCart() { setItems([]) }
 
   /* ── Direct Buy (Buy Now) support ── */
-  const [directCheckoutItem, setDirectCheckoutItem] = useState(null)
+  const [directCheckoutItem, setDirectCheckoutItemState] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('direct_checkout_item') || 'null') } catch { return null }
+  })
+  function setDirectCheckoutItem(item) {
+    setDirectCheckoutItemState(item)
+    if (item) sessionStorage.setItem('direct_checkout_item', JSON.stringify(item))
+    else sessionStorage.removeItem('direct_checkout_item')
+  }
   function clearDirectCheckout() { setDirectCheckoutItem(null) }
 
   const totalItems = items.reduce((s, i) => s + (i.quantity || 0), 0)

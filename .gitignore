@@ -36,6 +36,13 @@ nginx/ssl/*.crt
 
 # Django migrations
 **/migrations/
+!backend/apps/payments/migrations/
+backend/apps/payments/migrations/*
+!backend/apps/payments/migrations/0002_payment_checkout_mode.py
+!backend/apps/announcements/migrations/
+backend/apps/announcements/migrations/*
+!backend/apps/announcements/migrations/0002_festivaltheme.py
+!backend/apps/announcements/migrations/0003_festivaltheme_toran_style_alter_festivaltheme_effect.py
 !**/migrations/__init__.py
 !**/migrations/__pycache__/
 

@@ -46,6 +46,7 @@ const ReturnManagement = lazy(() => import('./pages/admin/ReturnManagement'))
 const AdvertisementsManagement = lazy(() => import('./pages/admin/AdvertisementsManagement'))
 const BillGenerator = lazy(() => import('./pages/admin/BillGenerator'))
 const AnnouncementsManagement = lazy(() => import('./pages/admin/AnnouncementsManagement'))
+const FestivalThemesManagement = lazy(() => import('./pages/admin/FestivalThemesManagement'))
 
 function isAdminPreviewMode() {
   return import.meta.env.DEV && typeof window !== 'undefined'
@@ -141,6 +142,7 @@ function AppRoutes() {
         <Route path="returns" element={<ReturnManagement />} />
         <Route path="advertisements" element={<AdvertisementsManagement />} />
         <Route path="announcements" element={<AnnouncementsManagement />} />
+        <Route path="festival-themes" element={<FestivalThemesManagement />} />
         <Route path="bill-generator" element={<BillGenerator />} />
       </Route>
       <Route path="/delivery" element={<ProtectedRoute><DeliveryLayout /></ProtectedRoute>}>

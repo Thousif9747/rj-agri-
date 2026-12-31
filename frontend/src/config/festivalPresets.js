@@ -1,0 +1,40 @@
+const preset = (key, name, primary, accent, background, effect = 'petals', message = '') => ({
+  key, name, primary, accent, background, effect, message: message || `Happy ${name}!`,
+  toranStyle: ['diwali', 'ugadi', 'onam', 'basant_panchami'].includes(key) ? 'jasmine' : 'marigold',
+})
+
+export const FESTIVAL_PRESETS = [
+  preset('sankranti', 'Makar Sankranti', '#17683A', '#E9A11B', '#FFF5DA', 'none'),
+  preset('pongal', 'Pongal', '#28652D', '#D88915', '#FFF6DE', 'leaves'),
+  preset('lohri', 'Lohri', '#7B2C18', '#F7A127', '#FFF1DD', 'confetti'),
+  preset('basant_panchami', 'Basant Panchami', '#676018', '#E7BC27', '#FFFBE0', 'petals'),
+  preset('maha_shivaratri', 'Maha Shivaratri', '#263C70', '#B7A6E8', '#F1EEFF', 'stars'),
+  preset('holi', 'Holi', '#9A226B', '#F0A529', '#FFF1F8', 'confetti'),
+  preset('ugadi', 'Ugadi', '#267148', '#E2A427', '#F5FBE8', 'petals'),
+  preset('gudi_padwa', 'Gudi Padwa', '#8A391F', '#E5A230', '#FFF4E4', 'petals'),
+  preset('ram_navami', 'Ram Navami', '#8A4B17', '#E6AB35', '#FFF6E7', 'petals'),
+  preset('hanuman_jayanti', 'Hanuman Jayanti', '#A33F1C', '#EAA52E', '#FFF1E5', 'petals'),
+  preset('akshaya_tritiya', 'Akshaya Tritiya', '#806018', '#D9B64A', '#FFF9E5', 'stars'),
+  preset('baisakhi', 'Baisakhi', '#3D7426', '#E2AB27', '#F6FBE8', 'leaves'),
+  preset('rath_yatra', 'Rath Yatra', '#8F351D', '#E9A02B', '#FFF2E3', 'confetti'),
+  preset('nag_panchami', 'Nag Panchami', '#236C50', '#E3B53F', '#EFFAEF', 'leaves'),
+  preset('raksha_bandhan', 'Raksha Bandhan', '#8C3558', '#DDA663', '#FFF1F4', 'petals'),
+  preset('janmashtami', 'Krishna Janmashtami', '#274F91', '#D9AF36', '#EFF4FF', 'petals'),
+  preset('ganesh_chaturthi', 'Ganesh Chaturthi', '#A34B1A', '#E9AC30', '#FFF4E5', 'petals'),
+  preset('onam', 'Onam', '#37703C', '#E8AF23', '#FFF8DF', 'petals'),
+  preset('navaratri', 'Navaratri', '#83284E', '#DEA52D', '#FFF1F5', 'petals'),
+  preset('dasara', 'Dasara', '#75312A', '#E4A221', '#FFF5E6', 'confetti'),
+  preset('diwali', 'Diwali', '#762C5F', '#E8B439', '#FFF5E7', 'fireworks'),
+  preset('govardhan_puja', 'Govardhan Puja', '#42702E', '#D6A332', '#F7FAE8', 'leaves'),
+  preset('bhai_dooj', 'Bhai Dooj', '#8A3751', '#DAAD42', '#FFF2EF', 'petals'),
+  preset('chhath_puja', 'Chhath Puja', '#83501D', '#E9AF2B', '#FFF4DE', 'stars'),
+  preset('kartik_purnima', 'Kartik Purnima', '#374872', '#E1BA62', '#F3F5FF', 'stars'),
+  preset('farmers_day', 'Farmers’ Day', '#17633A', '#E0A52A', '#F1F9E7', 'leaves', 'Celebrating the farmers who feed us.'),
+  preset('independence_day', 'Independence Day', '#176442', '#F28C28', '#F6FAF5', 'confetti'),
+  preset('republic_day', 'Republic Day', '#1E4E7B', '#F28C28', '#F6FAF5', 'confetti'),
+  preset('karnataka_rajyotsava', 'Karnataka Formation Day', '#9C2226', '#E6BB32', '#FFF5E6', 'confetti'),
+  preset('gandhi_jayanti', 'Gandhi Jayanti', '#4B683C', '#D9A451', '#F8F7ED', 'leaves'),
+  preset('custom', 'Custom theme', '#087F08', '#FF6B00', '#FFF8E8', 'petals', ''),
+]
+
+export const getFestivalPreset = key => FESTIVAL_PRESETS.find(item => item.key === key) || FESTIVAL_PRESETS.at(-1)
