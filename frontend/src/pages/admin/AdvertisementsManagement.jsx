@@ -60,7 +60,10 @@ export default function AdvertisementsManagement() {
 
   async function handleAdSave(e) {
     e.preventDefault()
-    if (!adForm.image) return
+    if (!adForm.image) {
+      showToast({ title: 'Image required', message: 'Please upload a banner image or select a product image before saving.', type: 'error' })
+      return
+    }
     setAdSaving(true)
     const fd = new FormData()
     fd.append('title', adForm.title)
@@ -186,8 +189,8 @@ export default function AdvertisementsManagement() {
             value={adForm.display_order}
             onChange={e => setAdForm(prev => ({ ...prev, display_order: e.target.value }))}
           />
-          <Button type="submit" disabled={adSaving || !adForm.image} className="h-[48px]">
-            {adSaving ? 'Saving...' : 'Add Ad'}
+          <Button type="submit" disabled={adSaving} className="h-[48px]">
+            {adSaving ? 'Saving...' : 'Save Ad'}
           </Button>
 
           <div className="lg:col-span-3 grid gap-4 lg:grid-cols-[1fr_1.1fr]">
@@ -346,6 +349,16 @@ export default function AdvertisementsManagement() {
               <p className="text-[10px] text-gray-400 italic">Shown without text overlays — matches the new clean homepage ad style.</p>
             </div>
           )}
+
+          {/* Save button at the bottom of the form, after image + crop + active toggle */}
+          <div className="lg:col-span-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2 border-t border-beige-200">
+            {!adForm.image && (
+              <p className="text-xs text-gray-500 sm:mr-auto">Upload a banner image or choose a product image to enable saving.</p>
+            )}
+            <Button type="submit" disabled={adSaving} className="h-[48px] !bg-[#087F08] hover:!bg-[#064B20] !text-white font-bold">
+              {adSaving ? 'Saving Advertisement...' : 'Save Advertisement'}
+            </Button>
+          </div>
         </form>
 
         {/* Ad Banners List */}
