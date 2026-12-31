@@ -46,14 +46,14 @@ export default function HeroCarousel({ slides = [] }) {
   return (
     <section className="relative w-full overflow-hidden rounded-[var(--radius-banner)] border border-[#E5E7EB] bg-white shadow-card">
       {/* Hero image / banner */}
-      <div className={`relative w-full ${slide?.isAdvertisement ? 'h-[270px] md:h-[360px]' : 'h-[200px] md:h-[320px]'}`}
+      <div className={`relative w-full ${slide?.isAdvertisement ? 'aspect-[2.7/1] bg-[#EAF5E3]' : 'h-[200px] md:h-[320px]'}`}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
         {slide?.image ? (
           <img
             src={slide.image}
             alt={slide.headline || 'Hero banner'}
-            className="w-full h-full object-cover"
-            style={{ objectPosition: slide.objectPosition || 'center' }}
+            className={`w-full h-full ${slide?.isAdvertisement ? 'object-contain' : 'object-cover'}`}
+            style={slide?.isAdvertisement ? undefined : { objectPosition: slide.objectPosition || 'center' }}
             loading="lazy"
           />
         ) : (
@@ -96,7 +96,7 @@ export default function HeroCarousel({ slides = [] }) {
           <button
             type="button"
             onClick={() => setPlaying((p) => !p)}
-            className="absolute top-3 right-3 p-2 rounded-full bg-white/20 backdrop-blur text-white hover:bg-white/30 transition-colors"
+            className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur text-white transition-colors ${slide?.isAdvertisement ? 'bg-[#064B20]/50 hover:bg-[#064B20]/70' : 'bg-white/20 hover:bg-white/30'}`}
             aria-label={playing ? 'Pause carousel' : 'Resume carousel'}
           >
             {playing ? <Pause width={16} height={16} /> : <Play width={16} height={16} />}
